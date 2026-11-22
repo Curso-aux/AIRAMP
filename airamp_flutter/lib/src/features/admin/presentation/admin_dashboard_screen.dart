@@ -734,25 +734,25 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         AnalyticsLollipopChart(
           items: [
             LollipopItem(
-              label: 'Regular Track Cohort',
-              subtitle: 'Full-load curriculum',
+              label: 'Standard Curriculum Students',
+              subtitle: 'Students taking standard full-load curriculum',
               value: (totalStudents > 0 ? (regular / totalStudents * 100) : 100).toDouble().clamp(0, 100),
               color: AppTheme.primary,
               badgeText: '$regular Students',
             ),
             LollipopItem(
-              label: 'Section Placement',
-              subtitle: 'Assigned to class sections',
+              label: 'Classroom Section Placement',
+              subtitle: '$assignedStudents of $totalStudents enrolled in active class sections',
               value: placementRate.toDouble().clamp(0, 100),
               color: AppTheme.accent,
-              badgeText: '$assignedStudents / $totalStudents',
+              badgeText: '$assignedStudents / $totalStudents Assigned',
             ),
             LollipopItem(
-              label: 'Diverse Learners & Transferees',
-              subtitle: 'SPED & Transferee accommodations',
+              label: 'Transferees & Irregular Students',
+              subtitle: 'Learners requiring custom scheduling or accommodations',
               value: (totalStudents > 0 ? ((irregular + transferee + sped) / totalStudents * 100) : 0).toDouble().clamp(0, 100),
               color: const Color(0xFFF59E0B),
-              badgeText: '${irregular + transferee + sped} Learners',
+              badgeText: '${irregular + transferee + sped} Students',
             ),
           ],
           maxValue: 100.0,

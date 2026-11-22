@@ -572,7 +572,7 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
       final completedLos = (c['completed_los'] as num?)?.toInt() ?? 0;
       final pct = totalLos > 0 ? ((completedLos / totalLos) * 100).round() : 0;
       final color = lollipopColors[idx % lollipopColors.length];
-      final badge = pct >= 80 ? '⭐ Mastered' : (pct >= 50 ? '✅ Passing' : '🔄 Needs Practice');
+      final badge = pct >= 80 ? 'Mastered' : (pct >= 50 ? 'Passing' : 'Needs Practice');
 
       return LollipopItem(
         label: code.isNotEmpty ? '$code • $name' : name,
@@ -647,15 +647,28 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
                               ]
                             : null,
                       ),
-                      child: Text(
-                        '📚 Subjects',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.bold,
-                          color: _diagnosticSubView == 0
-                              ? (isDark ? Colors.white : AppTheme.lightTextBright)
-                              : (isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted),
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.auto_stories_outlined,
+                            size: 12,
+                            color: _diagnosticSubView == 0
+                                ? (isDark ? Colors.white : AppTheme.lightTextBright)
+                                : (isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Subjects',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.bold,
+                              color: _diagnosticSubView == 0
+                                  ? (isDark ? Colors.white : AppTheme.lightTextBright)
+                                  : (isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -678,15 +691,28 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
                               ]
                             : null,
                       ),
-                      child: Text(
-                        '🧠 Thinking Skills',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.bold,
-                          color: _diagnosticSubView == 1
-                              ? (isDark ? Colors.white : AppTheme.lightTextBright)
-                              : (isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted),
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.psychology_outlined,
+                            size: 13,
+                            color: _diagnosticSubView == 1
+                                ? (isDark ? Colors.white : AppTheme.lightTextBright)
+                                : (isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Thinking Skills',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.bold,
+                              color: _diagnosticSubView == 1
+                                  ? (isDark ? Colors.white : AppTheme.lightTextBright)
+                                  : (isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -1257,7 +1283,7 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
     final gauge = AnalyticsGaugeMeter(
       value: projectedPassRate.toDouble(),
       label: 'Expected: ${projectedPassRate >= 80 ? 'Grade A' : (projectedPassRate >= 75 ? 'Grade B' : 'Grade C')}',
-      statusText: isHigh ? 'Safe to Pass ✅' : 'Needs Review ⚠️',
+      statusText: isHigh ? 'Safe to Pass' : 'Needs Review',
       size: isDesktop ? 150 : 115,
       isDark: isDark,
     );
@@ -1583,8 +1609,8 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
                   children: [
                     Text(
                       overdueQuizzes.isNotEmpty
-                          ? '⚠️ Needs Review: ${overdueQuizzes.length} Waiting Quiz'
-                          : 'Passing Status: Safe to Pass ✅',
+                          ? 'Needs Review: ${overdueQuizzes.length} Waiting Quiz'
+                          : 'Passing Status: Safe to Pass',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
@@ -1758,9 +1784,9 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
         // Priority 1: Overdue Quiz or Pending Quiz
         if (overdueQuizzes.isNotEmpty) ...[
           _buildPrescriptiveActionCard(
-            priorityBadge: '⚡ DUE SOON',
+            priorityBadge: 'DUE SOON',
             badgeColor: const Color(0xFFEF4444),
-            title: '📝 Answer Waiting Quiz: ${overdueQuizzes.first['title']}',
+            title: 'Answer Waiting Quiz: ${overdueQuizzes.first['title']}',
             description: 'Due date passed for ${overdueQuizzes.first['subject_code']}. Complete this quiz now to raise your expected grade!',
             actionLabel: 'Take Quiz Now',
             icon: Icons.error_outline_rounded,
@@ -1772,9 +1798,9 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
           ),
         ] else if (quizzes.any((q) => q['status'] == 'pending')) ...[
           _buildPrescriptiveActionCard(
-            priorityBadge: '📝 NEXT QUIZ',
+            priorityBadge: 'NEXT QUIZ',
             badgeColor: const Color(0xFFF59E0B),
-            title: '📝 Prepare Quiz: ${quizzes.firstWhere((q) => q['status'] == 'pending')['title']}',
+            title: 'Prepare Quiz: ${quizzes.firstWhere((q) => q['status'] == 'pending')['title']}',
             description: 'Scheduled quiz coming up. Review your lesson notes to get high marks.',
             actionLabel: 'Review Quizzes',
             icon: Icons.assignment_outlined,
@@ -1786,9 +1812,9 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
           ),
         ] else ...[
           _buildPrescriptiveActionCard(
-            priorityBadge: '✅ ALL CAUGHT UP',
+            priorityBadge: 'ALL CAUGHT UP',
             badgeColor: const Color(0xFF10B981),
-            title: '🎉 All Quizzes Answered',
+            title: 'All Quizzes Answered',
             description: 'Awesome job! You have answered all available quizzes.',
             actionLabel: 'View Scores',
             icon: Icons.check_circle_outline_rounded,
@@ -1805,9 +1831,9 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
         // Priority 2: High Yield Lesson Action
         if (lowestCourse != null) ...[
           _buildPrescriptiveActionCard(
-            priorityBadge: '📖 NEXT LESSON',
+            priorityBadge: 'NEXT LESSON',
             badgeColor: const Color(0xFF0D9488),
-            title: '📖 Read Next Lesson: ${lowestCourse['subject_code'] ?? lowestCourse['code']}',
+            title: 'Read Next Lesson: ${lowestCourse['subject_code'] ?? lowestCourse['code']}',
             description: 'Read the next lesson topic to stay ahead in class and boost your score.',
             actionLabel: 'Open Subject',
             icon: Icons.play_circle_outline_rounded,
@@ -1823,9 +1849,9 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
 
         // Priority 3: Schedule Gap Strategy
         _buildPrescriptiveActionCard(
-          priorityBadge: '⏰ STUDY TIP',
+          priorityBadge: 'STUDY TIP',
           badgeColor: const Color(0xFF6366F1),
-          title: '💡 Daily 15-Minute Review',
+          title: 'Daily 15-Minute Review',
           description: 'Spending 15 minutes reviewing lesson notes and flashcards every day helps you remember lessons easily.',
           actionLabel: 'View Schedule',
           icon: Icons.calendar_today_outlined,
@@ -2029,7 +2055,7 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '💡 Smart Study Tip: Switch Subjects',
+                      'Smart Study Tip: Switch Subjects',
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.bold,

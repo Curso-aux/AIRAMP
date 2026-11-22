@@ -353,8 +353,10 @@ class _AnalyticsBarChartState extends State<AnalyticsBarChart> {
                                                   width: barThickness,
                                                   alignment: Alignment.bottomCenter,
                                                   decoration: BoxDecoration(
-                                                    color: trackColor,
-                                                    borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+                                                    color: isHovered
+                                                        ? trackColor.withValues(alpha: 0.35)
+                                                        : Colors.transparent,
+                                                    borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
                                                   ),
                                                   child: FractionallySizedBox(
                                                     heightFactor: pct,
@@ -362,24 +364,10 @@ class _AnalyticsBarChartState extends State<AnalyticsBarChart> {
                                                     child: Container(
                                                       width: double.infinity,
                                                       decoration: BoxDecoration(
-                                                        borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
-                                                        gradient: LinearGradient(
-                                                          begin: Alignment.bottomCenter,
-                                                          end: Alignment.topCenter,
-                                                          colors: [
-                                                            activeColor.withValues(alpha: isHovered ? 0.95 : 0.80),
-                                                            activeColor,
-                                                          ],
-                                                        ),
-                                                        boxShadow: isHovered
-                                                            ? [
-                                                                BoxShadow(
-                                                                  color: activeColor.withValues(alpha: 0.4),
-                                                                  blurRadius: 10,
-                                                                  offset: const Offset(0, 2),
-                                                                ),
-                                                              ]
-                                                            : null,
+                                                        borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+                                                        color: isHovered
+                                                            ? activeColor
+                                                            : activeColor.withValues(alpha: 0.88),
                                                       ),
                                                     ),
                                                   ),
@@ -462,8 +450,8 @@ class _AnalyticsBarChartState extends State<AnalyticsBarChart> {
                                                           width: barThickness * 0.48,
                                                           alignment: Alignment.bottomCenter,
                                                           decoration: BoxDecoration(
-                                                            color: trackColor,
-                                                            borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+                                                            color: isHovered ? trackColor.withValues(alpha: 0.35) : Colors.transparent,
+                                                            borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
                                                           ),
                                                           child: FractionallySizedBox(
                                                             heightFactor: pct,
@@ -471,15 +459,8 @@ class _AnalyticsBarChartState extends State<AnalyticsBarChart> {
                                                             child: Container(
                                                               width: double.infinity,
                                                               decoration: BoxDecoration(
-                                                                borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-                                                                gradient: LinearGradient(
-                                                                  begin: Alignment.bottomCenter,
-                                                                  end: Alignment.topCenter,
-                                                                  colors: [
-                                                                    activeColor.withValues(alpha: 0.8),
-                                                                    activeColor,
-                                                                  ],
-                                                                ),
+                                                                borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+                                                                color: isHovered ? activeColor : activeColor.withValues(alpha: 0.88),
                                                               ),
                                                             ),
                                                           ),
@@ -490,8 +471,8 @@ class _AnalyticsBarChartState extends State<AnalyticsBarChart> {
                                                           width: barThickness * 0.48,
                                                           alignment: Alignment.bottomCenter,
                                                           decoration: BoxDecoration(
-                                                            color: trackColor,
-                                                            borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+                                                            color: isHovered ? trackColor.withValues(alpha: 0.35) : Colors.transparent,
+                                                            borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
                                                           ),
                                                           child: FractionallySizedBox(
                                                             heightFactor: secPct,
@@ -499,15 +480,8 @@ class _AnalyticsBarChartState extends State<AnalyticsBarChart> {
                                                             child: Container(
                                                               width: double.infinity,
                                                               decoration: BoxDecoration(
-                                                                borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-                                                                gradient: LinearGradient(
-                                                                  begin: Alignment.bottomCenter,
-                                                                  end: Alignment.topCenter,
-                                                                  colors: [
-                                                                    secActiveColor.withValues(alpha: 0.8),
-                                                                    secActiveColor,
-                                                                  ],
-                                                                ),
+                                                                borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+                                                                color: isHovered ? secActiveColor : secActiveColor.withValues(alpha: 0.88),
                                                               ),
                                                             ),
                                                           ),

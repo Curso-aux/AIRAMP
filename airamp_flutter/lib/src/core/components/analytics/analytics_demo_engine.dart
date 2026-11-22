@@ -503,29 +503,29 @@ final teacherDemoAnalyticsProvider = Provider<TeacherDemoAnalytics>((ref) {
 
   // Topic mastery bar items
   final topicBars = [
-    BarChartItem(label: 'Algebra', value: (avg + 6.0).clamp(45.0, 98.0), color: const Color(0xFF10B981)),
-    BarChartItem(label: 'Equations', value: (avg + 2.0).clamp(45.0, 96.0), color: const Color(0xFF0EA5E9)),
-    BarChartItem(label: 'Functions', value: (avg - 8.0).clamp(35.0, 92.0), color: const Color(0xFFF59E0B)),
-    BarChartItem(label: 'Polynomials', value: (avg - 12.0).clamp(30.0, 90.0), color: const Color(0xFFEF4444)),
-    BarChartItem(label: 'Word Probs', value: (avg - 2.0).clamp(40.0, 95.0), color: const Color(0xFF8B5CF6)),
+    BarChartItem(label: 'UI Layout', value: (avg + 6.0).clamp(45.0, 98.0), color: const Color(0xFF10B981)),
+    BarChartItem(label: 'State Mgmt', value: (avg + 2.0).clamp(45.0, 96.0), color: const Color(0xFF0EA5E9)),
+    BarChartItem(label: 'Navigation', value: (avg - 8.0).clamp(35.0, 92.0), color: const Color(0xFFF59E0B)),
+    BarChartItem(label: 'Local SQLite', value: (avg - 12.0).clamp(30.0, 90.0), color: const Color(0xFFEF4444)),
+    BarChartItem(label: 'Form & API', value: (avg - 2.0).clamp(40.0, 95.0), color: const Color(0xFF8B5CF6)),
   ];
 
   final atRiskList = filter.scenario == DemoScenario.atRisk
       ? [
-          {'name': 'Marcus Vance', 'grade': '58%', 'gap': 'Polynomials & Functions', 'missed': 3},
-          {'name': 'Sophia Reyes', 'grade': '64%', 'gap': 'Word Problem Application', 'missed': 2},
-          {'name': 'Liam Santos', 'grade': '68%', 'gap': 'Quadratic Formulations', 'missed': 1},
-          {'name': 'Chloe Bautista', 'grade': '71%', 'gap': 'Quiz 3 Retake Required', 'missed': 1},
+          {'name': 'Marcus Vance', 'grade': '58%', 'gap': 'Local SQLite Storage & State', 'missed': 3, 'section': 'Grade 12 - Sapphire'},
+          {'name': 'Sophia Reyes', 'grade': '64%', 'gap': 'Form & API Validation', 'missed': 2, 'section': 'Grade 12 - Ruby'},
+          {'name': 'Liam Santos', 'grade': '68%', 'gap': 'App Navigation & Routing', 'missed': 1, 'section': 'Grade 12 - Sapphire'},
+          {'name': 'Chloe Bautista', 'grade': '71%', 'gap': 'Quiz 3 Retake Required', 'missed': 1, 'section': 'Grade 12 - Ruby'},
         ]
       : [
-          {'name': 'Marcus Vance', 'grade': '68%', 'gap': 'Polynomials Review', 'missed': 1},
-          {'name': 'Liam Santos', 'grade': '72%', 'gap': 'Functions Homework Pending', 'missed': 0},
+          {'name': 'Marcus Vance', 'grade': '68%', 'gap': 'Local SQLite Storage Review', 'missed': 1, 'section': 'Grade 12 - Sapphire'},
+          {'name': 'Liam Santos', 'grade': '72%', 'gap': 'App Navigation Homework Pending', 'missed': 0, 'section': 'Grade 12 - Ruby'},
         ];
 
   final actions = [
     {
-      'title': 'Schedule Remedial Workshop: Polynomials',
-      'subtitle': '${filter.scenario == DemoScenario.atRisk ? "14" : "5"} students scored below 70% in factoring polynomials.',
+      'title': 'Schedule Targeted Remedial Workshop: Local SQLite',
+      'subtitle': '${filter.scenario == DemoScenario.atRisk ? "14" : "5"} students scored below 70% in local storage.',
       'urgency': 'High Priority',
       'color': const Color(0xFFEF4444),
       'icon': Icons.warning_amber_rounded,
@@ -538,8 +538,8 @@ final teacherDemoAnalyticsProvider = Provider<TeacherDemoAnalytics>((ref) {
       'icon': Icons.replay_circle_filled_rounded,
     },
     {
-      'title': 'Distribute Topic 4 Advanced Extension',
-      'subtitle': '78% of the class mastered Quadratic Formulations ahead of schedule.',
+      'title': 'Distribute UI Architecture Advanced Extension',
+      'subtitle': '78% of the class mastered UI Layout & State Management ahead of schedule.',
       'urgency': 'Enrichment',
       'color': const Color(0xFF10B981),
       'icon': Icons.stars_rounded,
@@ -598,31 +598,31 @@ final studentDemoAnalyticsProvider = Provider<StudentDemoAnalytics>((ref) {
   ];
 
   final subjectBars = [
-    BarChartItem(label: 'Math', value: (myGrade + 4.0).clamp(40.0, 99.0), color: const Color(0xFF0D9488)),
-    BarChartItem(label: 'Science', value: (myGrade - 6.0).clamp(40.0, 96.0), color: const Color(0xFF0284C7)),
-    BarChartItem(label: 'English', value: (myGrade + 8.0).clamp(40.0, 100.0), color: const Color(0xFF10B981)),
-    BarChartItem(label: 'History', value: (myGrade - 10.0).clamp(35.0, 92.0), color: const Color(0xFFF59E0B)),
+    BarChartItem(label: 'Mobile UI', value: (myGrade + 4.0).clamp(40.0, 99.0), color: const Color(0xFF0D9488)),
+    BarChartItem(label: 'Dart Lang', value: (myGrade - 6.0).clamp(40.0, 96.0), color: const Color(0xFF0284C7)),
+    BarChartItem(label: 'Web Dev', value: (myGrade + 8.0).clamp(40.0, 100.0), color: const Color(0xFF10B981)),
+    BarChartItem(label: 'Database', value: (myGrade - 10.0).clamp(35.0, 92.0), color: const Color(0xFFF59E0B)),
   ];
 
   final steps = [
     {
-      'title': 'Upcoming: Science Quiz on Ecosystems',
+      'title': 'Upcoming: Quiz on UI Navigation & Routing',
       'detail': 'Scheduled for Friday • 15 questions • Estimated 20 mins',
-      'tag': '⚡ Due Friday',
+      'tag': 'Due Friday',
       'color': const Color(0xFF0284C7),
       'icon': Icons.quiz_outlined,
     },
     {
-      'title': 'Practice Topic: Factoring Polynomials',
-      'detail': 'Your last score was 64%. Review the flashcards to boost your average above 80%!',
-      'tag': '🎯 Recommended Practice',
+      'title': 'Practice Topic: Local SQLite Storage',
+      'detail': 'Your last score was 68%. Review the code examples to boost your average above 80%!',
+      'tag': 'Recommended Practice',
       'color': const Color(0xFFF59E0B),
       'icon': Icons.menu_book_rounded,
     },
     {
-      'title': 'Great Job in English Grammar!',
+      'title': 'Great Job in State Management!',
       'detail': 'You scored 96% on the Midterm Assessment. You are in the top 5% of the class!',
-      'tag': '🏆 Achievement',
+      'tag': 'Achievement',
       'color': const Color(0xFF10B981),
       'icon': Icons.emoji_events_outlined,
     },

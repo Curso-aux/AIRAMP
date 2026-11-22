@@ -17,8 +17,9 @@ class LollipopItem {
   });
 }
 
-/// A modern horizontal capsule bar chart with glowing circular knob endpoints
-/// directly inspired by modern telemetry and cyberpunk analytics aesthetics.
+/// A clean, professional horizontal progress bar component compliant with
+/// DepEd institutional reporting standards. Replaces glowing arcade/video-game
+/// knobs with crisp, high-contrast administrative progress metrics.
 class AnalyticsLollipopChart extends StatelessWidget {
   final List<LollipopItem> items;
   final double maxValue;
@@ -111,20 +112,36 @@ class AnalyticsLollipopChart extends StatelessWidget {
                             ),
                           ),
                           if (item.badgeText != null) ...[
-                            const SizedBox(width: 6),
+                            const SizedBox(width: 8),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: item.color.withValues(alpha: 0.15),
+                                color: item.color.withValues(alpha: isDark ? 0.20 : 0.10),
                                 borderRadius: BorderRadius.circular(4),
+                                border: Border.all(color: item.color.withValues(alpha: 0.35)),
                               ),
-                              child: Text(
-                                item.badgeText!,
-                                style: TextStyle(
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: item.color,
-                                ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    item.badgeText!.toLowerCase().contains('master')
+                                        ? Icons.verified_rounded
+                                        : (item.badgeText!.toLowerCase().contains('pass')
+                                            ? Icons.check_circle_rounded
+                                            : Icons.sync_problem_rounded),
+                                    size: 10,
+                                    color: item.color,
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    item.badgeText!.replaceAll(RegExp(r'[^\x00-\x7F]+'), '').trim(),
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: item.color,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
@@ -147,18 +164,18 @@ class AnalyticsLollipopChart extends StatelessWidget {
                   Text(
                     item.subtitle!,
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: 11,
                       color: textMuted,
                     ),
                   ),
                 ],
                 const SizedBox(height: 6),
                 SizedBox(
-                  height: 14,
+                  height: 10,
                   child: LayoutBuilder(
                     builder: (context, constraints) {
                       final totalW = constraints.maxWidth;
-                      final barW = (totalW * pct).clamp(12.0, totalW);
+                      final barW = (totalW * pct).clamp(0.0, totalW);
                       final baselineX = baselineValue != null
                           ? (totalW * (baselineValue! / maxValue)).clamp(0.0, totalW)
                           : null;
@@ -167,63 +184,41 @@ class AnalyticsLollipopChart extends StatelessWidget {
                         clipBehavior: Clip.none,
                         alignment: Alignment.centerLeft,
                         children: [
-                          // 1. Background Track
+                          // 1. Background Track (Subtle institutional neutral)
                           Container(
-                            height: 6,
+                            height: 8,
                             width: totalW,
                             decoration: BoxDecoration(
                               color: trackColor,
-                              borderRadius: BorderRadius.circular(3),
+                              borderRadius: BorderRadius.circular(4),
                             ),
                           ),
 
-                          // 2. Baseline Benchmark Marker (Dashed Tick)
+                          // 2. Colored Progress Bar (Clean, solid institutional bar)
+                          if (barW > 0)
+                            Container(
+                              height: 8,
+                              width: barW,
+                              decoration: BoxDecoration(
+                                color: item.color,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+
+                          // 3. Baseline Benchmark Marker (Clean, precise indicator tick)
                           if (baselineX != null)
                             Positioned(
                               left: baselineX - 1,
                               top: -2,
                               child: Container(
                                 width: 2,
-                                height: 10,
-                                color: AppTheme.warning.withValues(alpha: 0.7),
+                                height: 12,
+                                decoration: BoxDecoration(
+                                  color: AppTheme.warning,
+                                  borderRadius: BorderRadius.circular(1),
+                                ),
                               ),
                             ),
-
-                          // 3. Colored Progress Capsule
-                          Container(
-                            height: 6,
-                            width: barW,
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  item.color.withValues(alpha: 0.7),
-                                  item.color,
-                                ],
-                              ),
-                              borderRadius: BorderRadius.circular(3),
-                            ),
-                          ),
-
-                          // 4. Glowing End Knob / Lollipop Pin
-                          Positioned(
-                            left: barW - 7,
-                            child: Container(
-                              width: 14,
-                              height: 14,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: isDark ? const Color(0xFF0F172A) : Colors.white,
-                                border: Border.all(color: item.color, width: 3),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: item.color.withValues(alpha: 0.45),
-                                    blurRadius: 6,
-                                    spreadRadius: 1,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
                         ],
                       );
                     },

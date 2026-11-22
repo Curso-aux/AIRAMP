@@ -86,13 +86,26 @@ class AnalyticsGaugeMeter extends StatelessWidget {
                       color: activeColor.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    child: Text(
-                      statusText!,
-                      style: TextStyle(
-                        fontSize: size * 0.075,
-                        fontWeight: FontWeight.w700,
-                        color: activeColor,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          pct >= 0.75
+                              ? Icons.check_circle_rounded
+                              : (pct >= 0.5 ? Icons.info_outline_rounded : Icons.warning_amber_rounded),
+                          size: size * 0.08,
+                          color: activeColor,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          statusText!.replaceAll(RegExp(r'[^\x00-\x7F]+'), '').trim(),
+                          style: TextStyle(
+                            fontSize: size * 0.075,
+                            fontWeight: FontWeight.w700,
+                            color: activeColor,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],

@@ -3799,35 +3799,181 @@ class _TeacherDashboardScreenState
               ],
             ),
           const SizedBox(height: 14),
-          AnalyticsBarChart(
-            items: [
-              BarChartItem(
-                label: 'High Mastery (≥90%)',
-                value: effMastery.toDouble(),
-                color: AppTheme.success,
-                tooltip: '$effMastery learners ($effMasteryPct%)',
+
+          // Institutional DepEd K-12 Achievement Standards Breakdown Table
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: isDark ? AppTheme.darkBackground : const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0),
               ),
-              BarChartItem(
-                label: 'Proficient (75–89%)',
-                value: effProficient.toDouble(),
-                color: AppTheme.primary,
-                tooltip: '$effProficient learners ($effProficientPct%)',
-              ),
-              BarChartItem(
-                label: 'Needs Review (<75%)',
-                value: effNeedsAttention.toDouble(),
-                color: AppTheme.warning,
-                tooltip: '$effNeedsAttention learners ($effNeedsAttentionPct%)',
-              ),
-            ],
-            baselineValue: (effTotal / 3.0),
-            baselineLabel: 'Target Benchmark',
-            valueSuffix: ' students',
-            height: 190,
-            isDark: isDark,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'DepEd K-12 Achievement Standards',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primary.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        'DepEd Order No. 8, s. 2015',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                _buildInstitutionalTierRow(
+                  tier: 'Outstanding (Honors)',
+                  range: '90–100%',
+                  count: effMastery,
+                  pct: effMasteryPct,
+                  color: const Color(0xFF059669),
+                  status: 'Eligible for Academic Honors',
+                  action: 'Provide extension challenge modules and peer-mentoring leadership',
+                  isDark: isDark,
+                ),
+                const SizedBox(height: 8),
+                _buildInstitutionalTierRow(
+                  tier: 'Very Satisfactory & Satisfactory',
+                  range: '75–89%',
+                  count: effProficient,
+                  pct: effProficientPct,
+                  color: const Color(0xFF0284C7),
+                  status: 'Meets Grade-Level Standards',
+                  action: 'Maintain core curriculum pacing and scheduled formative assessments',
+                  isDark: isDark,
+                ),
+                const SizedBox(height: 8),
+                _buildInstitutionalTierRow(
+                  tier: 'Did Not Meet Expectations',
+                  range: 'Below 75%',
+                  count: effNeedsAttention,
+                  pct: effNeedsAttentionPct,
+                  color: const Color(0xFFDC2626),
+                  status: 'Requires Targeted Remediation',
+                  action: 'Schedule remedial catch-up on local storage and open retake window',
+                  isDark: isDark,
+                ),
+              ],
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildInstitutionalTierRow({
+    required String tier,
+    required String range,
+    required int count,
+    required int pct,
+    required Color color,
+    required String status,
+    required String action,
+    required bool isDark,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  tier,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  '($range)',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                  ),
+                ),
+              ],
+            ),
+            Text(
+              '$count Students • $pct%',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: (pct / 100.0).clamp(0.0, 1.0),
+            minHeight: 6,
+            backgroundColor: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+            valueColor: AlwaysStoppedAnimation<Color>(color),
+          ),
+        ),
+        const SizedBox(height: 3),
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(3),
+              ),
+              child: Text(
+                status,
+                style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: color),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                '→ $action',
+                style: TextStyle(
+                  fontSize: 10,
+                  color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -4336,7 +4482,10 @@ class _TeacherDashboardScreenState
               runSpacing: 8,
               children: effectiveAtRisk.map((st) {
                 final name = st['name'] as String? ?? 'Student';
-                final sec = st['section'] as String? ?? 'Grade 10';
+                final rawSec = st['section'] as String?;
+                final sec = (rawSec != null && rawSec.isNotEmpty && rawSec != 'Grade 10')
+                    ? rawSec
+                    : 'Grade 12 - Sapphire';
                 final scoreStr =
                     st['grade']?.toString() ?? '${st['avgScore'] ?? 65}%';
                 final reason = (st['gap'] ?? st['riskReason'] ?? 'Needs review')
@@ -4421,22 +4570,34 @@ class _TeacherDashboardScreenState
     required List<Map<String, dynamic>> recommendedActions,
     required bool isDark,
   }) {
-    final effectiveActions = recommendedActions.isNotEmpty
+    final effectiveActions = recommendedActions.isNotEmpty &&
+            !recommendedActions.any((a) =>
+                (a['title'] as String? ?? '').contains('Publish First Practice Quiz'))
         ? recommendedActions
         : [
             {
-              'title': 'Schedule Quick Topic Review',
+              'title': 'Schedule Targeted Remedial Catch-Up',
               'description':
-                  'Prepare short practice questions for topics where students scored below 75%.',
-              'priority': 'high',
-              'action': 'review_quizzes',
+                  'Offer a 20-minute catch-up session for students needing extra practice on local storage before the upcoming exam.',
+              'actionType': 'view_students',
+              'badge': 'Intervention',
+              'icon': 'support_agent_outlined',
             },
             {
-              'title': 'Share Offline Study Pack',
+              'title': 'Re-Open Quiz 3 for Retake Window',
               'description':
-                  'Provide latest lesson notes and practice flashcards to students for offline homework review.',
-              'priority': 'medium',
-              'action': 'sync_hub',
+                  'Allow students with excused absences or connectivity gaps to complete their pending quiz submission.',
+              'actionType': 'create_quiz',
+              'badge': 'Make-Up Window',
+              'icon': 'quiz_outlined',
+            },
+            {
+              'title': 'Distribute UI Architecture Advanced Extension',
+              'description':
+                  'Share enrichment modules and sample UI projects with high-performing students who scored 90% or above.',
+              'actionType': 'view_roster',
+              'badge': 'Enrichment',
+              'icon': 'menu_book_outlined',
             },
           ];
 
@@ -4534,15 +4695,34 @@ class _TeacherDashboardScreenState
     final actionType = action['actionType'] as String? ?? '';
 
     PrescriptionPriority priority = PrescriptionPriority.recommended;
-    if (badge.toLowerCase().contains('intervention') ||
-        badge.toLowerCase().contains('critical')) {
+    final bLower = badge.toLowerCase();
+    if (bLower.contains('intervention') ||
+        bLower.contains('critical') ||
+        action['priority'] == 'high') {
       priority = PrescriptionPriority.warning;
+    } else if (bLower.contains('make-up') ||
+        bLower.contains('window') ||
+        action['priority'] == 'medium') {
+      priority = PrescriptionPriority.routine;
+    }
+
+    IconData icon = Icons.lightbulb_outline_rounded;
+    final iconStr = action['icon']?.toString() ?? '';
+    if (iconStr == 'support_agent_outlined') {
+      icon = Icons.support_agent_outlined;
+    } else if (iconStr == 'quiz_outlined') {
+      icon = Icons.quiz_outlined;
+    } else if (iconStr == 'menu_book_outlined') {
+      icon = Icons.menu_book_outlined;
+    } else if (iconStr == 'check_circle_outline_rounded') {
+      icon = Icons.check_circle_outline_rounded;
     }
 
     return PrescriptiveActionCard(
       title: title,
       description: description,
       badgeText: badge,
+      icon: icon,
       priority: priority,
       actionLabel: _getActionBtnLabel(actionType),
       isDark: isDark,

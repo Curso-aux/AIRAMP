@@ -168,7 +168,11 @@ class _StudentFourTierAnalyticsWidgetState
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('🔥', style: TextStyle(fontSize: 16)),
+                    Icon(
+                      Icons.local_fire_department_rounded,
+                      size: 17,
+                      color: Colors.orange.shade700,
+                    ),
                     const SizedBox(width: 6),
                     Text(
                       '3 Quizzes Passed in a row!',
@@ -183,7 +187,11 @@ class _StudentFourTierAnalyticsWidgetState
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('📅', style: TextStyle(fontSize: 16)),
+                    Icon(
+                      Icons.calendar_month_outlined,
+                      size: 15,
+                      color: cyanColor,
+                    ),
                     const SizedBox(width: 6),
                     Text(
                       'Next: General Math Quiz on Friday • 80% prepared',
@@ -327,8 +335,8 @@ class _StudentFourTierAnalyticsWidgetState
                     final compL = s['completedLos'] ?? 0;
                     final totL = s['totalLos'] ?? 4;
                     final badge = score >= 85
-                        ? '⭐ Mastered'
-                        : (score >= 75 ? '✅ Passing' : '🔄 Needs Practice');
+                        ? 'Mastered'
+                        : (score >= 75 ? 'Passing' : 'Needs Practice');
 
                     return LollipopItem(
                       label: code.isNotEmpty ? '$code • $name' : name,
@@ -404,19 +412,36 @@ class _StudentFourTierAnalyticsWidgetState
                                   ]
                                 : null,
                           ),
-                          child: Text(
-                            '📚 Subjects',
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.bold,
-                              color: _diagnosticView == 0
-                                  ? (isDark
-                                        ? Colors.white
-                                        : AppTheme.lightTextBright)
-                                  : (isDark
-                                        ? AppTheme.darkTextMuted
-                                        : AppTheme.lightTextMuted),
-                            ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.auto_stories_outlined,
+                                size: 12,
+                                color: _diagnosticView == 0
+                                    ? (isDark
+                                          ? Colors.white
+                                          : AppTheme.lightTextBright)
+                                    : (isDark
+                                          ? AppTheme.darkTextMuted
+                                          : AppTheme.lightTextMuted),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Subjects',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: _diagnosticView == 0
+                                      ? (isDark
+                                            ? Colors.white
+                                            : AppTheme.lightTextBright)
+                                      : (isDark
+                                            ? AppTheme.darkTextMuted
+                                            : AppTheme.lightTextMuted),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -446,19 +471,36 @@ class _StudentFourTierAnalyticsWidgetState
                                   ]
                                 : null,
                           ),
-                          child: Text(
-                            '🧠 Thinking Skills',
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.bold,
-                              color: _diagnosticView == 1
-                                  ? (isDark
-                                        ? Colors.white
-                                        : AppTheme.lightTextBright)
-                                  : (isDark
-                                        ? AppTheme.darkTextMuted
-                                        : AppTheme.lightTextMuted),
-                            ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.psychology_outlined,
+                                size: 13,
+                                color: _diagnosticView == 1
+                                    ? (isDark
+                                          ? Colors.white
+                                          : AppTheme.lightTextBright)
+                                    : (isDark
+                                          ? AppTheme.darkTextMuted
+                                          : AppTheme.lightTextMuted),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Thinking Skills',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: _diagnosticView == 1
+                                      ? (isDark
+                                            ? Colors.white
+                                            : AppTheme.lightTextBright)
+                                      : (isDark
+                                            ? AppTheme.darkTextMuted
+                                            : AppTheme.lightTextMuted),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -506,10 +548,10 @@ class _StudentFourTierAnalyticsWidgetState
                   .toList();
 
               final friendlyRiskStatus = riskLevel.contains('Low')
-                  ? 'Safe to Pass ✅'
+                  ? 'Safe to Pass'
                   : (riskLevel.contains('Moderate')
-                      ? 'Needs Attention ⚠️'
-                      : 'At Risk of Failing 🚨');
+                      ? 'Needs Attention'
+                      : 'At Risk of Failing');
 
               final tier3Card = _buildTierCard(
                 isDark: isDark,
@@ -647,60 +689,66 @@ class _StudentFourTierAnalyticsWidgetState
               final fallbackDirectives = demoStudent.overallGrade < 75
                   ? [
                       {
-                        'title': '🚨 Urgent: Retake General Mathematics Quiz',
+                        'title': 'Urgent: Retake Assessment',
                         'description':
-                            'Your average in General Math is below the 75% passing threshold. Take the remedial quiz window to lift your standing.',
-                        'badge': '⚡ High Priority',
+                            'Your average is below the 75% passing threshold. Take the remedial quiz window to lift your standing.',
+                        'badge': 'High Priority',
                         'priority': 'critical',
                         'actionLabel': 'Start Retake',
                         'actionType': 'start_quiz',
+                        'icon': Icons.assignment_late_outlined,
                       },
                       {
-                        'title': '📖 Review Polynomial Factoring Flashcards',
+                        'title': 'Review Lesson Flashcards & Modules',
                         'description':
-                            'Study the Topic 3 summary cards and review key formulas.',
-                        'badge': '📖 Flashcards',
+                            'Study the module summary flashcards and review key course concepts.',
+                        'badge': 'Flashcards',
                         'priority': 'warning',
                         'actionLabel': 'Open Flashcards',
                         'actionType': 'open_modules',
+                        'icon': Icons.menu_book_outlined,
                       },
                       {
-                        'title': '💾 Download Offline Study Pack',
+                        'title': 'Download Offline Study Pack',
                         'description':
                             'Save lesson flashcards and practice worksheets to your device so you can study offline anywhere.',
-                        'badge': '💾 Offline Study',
+                        'badge': 'Offline Study',
                         'priority': 'routine',
                         'actionLabel': 'Download Files',
                         'actionType': 'open_hub',
+                        'icon': Icons.download_for_offline_outlined,
                       },
                     ]
                   : [
                       {
-                        'title': '📝 Take Waiting Quiz',
+                        'title': 'Take Pending Quiz',
                         'description':
                             'You have quizzes ready in your class section. Complete them now to raise your expected grade!',
-                        'badge': '⚡ Due Soon',
+                        'badge': 'Due Soon',
                         'priority': 'critical',
                         'actionLabel': 'Start Quiz',
                         'actionType': 'start_quiz',
+                        'icon': Icons.quiz_outlined,
                       },
                       {
-                        'title': '📖 Read Next Lesson Modules',
+                        'title': 'Read Next Lesson Modules',
                         'description':
                             'Advance your lesson topics to prepare for upcoming tests and quarterly exams.',
-                        'badge': '📖 Lessons',
+                        'badge': 'Lessons',
                         'priority': 'recommended',
                         'actionLabel': 'Open Lessons',
                         'actionType': 'open_modules',
+                        'icon': Icons.menu_book_outlined,
                       },
                       {
-                        'title': '💾 Download Offline Study Pack',
+                        'title': 'Download Offline Study Pack',
                         'description':
                             'Save lesson flashcards and study packs to your device so you can study offline at home.',
-                        'badge': '💾 Offline Study',
+                        'badge': 'Offline Study',
                         'priority': 'routine',
                         'actionLabel': 'Download Files',
                         'actionType': 'open_hub',
+                        'icon': Icons.download_for_offline_outlined,
                       },
                     ];
 
@@ -729,13 +777,45 @@ class _StudentFourTierAnalyticsWidgetState
                       priority = PrescriptionPriority.routine;
                     }
 
+                    IconData icon = Icons.lightbulb_outline_rounded;
+                    final iconVal = rec['icon'];
+                    if (iconVal is IconData) {
+                      icon = iconVal;
+                    } else if (iconVal is String) {
+                      if (iconVal == 'assignment_late_outlined') {
+                        icon = Icons.assignment_late_outlined;
+                      } else if (iconVal == 'menu_book_outlined') {
+                        icon = Icons.menu_book_outlined;
+                      } else if (iconVal == 'download_for_offline_outlined') {
+                        icon = Icons.download_for_offline_outlined;
+                      } else if (iconVal == 'quiz_outlined') {
+                        icon = Icons.quiz_outlined;
+                      }
+                    } else {
+                      final type = rec['actionType'] as String?;
+                      if (type == 'start_quiz') {
+                        icon = Icons.quiz_outlined;
+                      } else if (type == 'open_modules' || type == 'open_course') {
+                        icon = Icons.menu_book_outlined;
+                      } else if (type == 'open_hub') {
+                        icon = Icons.download_for_offline_outlined;
+                      }
+                    }
+
+                    // Clean any stray emojis in title and badge
+                    final rawTitle = rec['title'] as String? ?? 'Action Directive';
+                    final cleanTitle = rawTitle.replaceAll(RegExp(r'[^\x00-\x7F]+'), '').trim();
+                    final rawBadge = rec['badge'] as String? ?? 'Directive';
+                    final cleanBadge = rawBadge.replaceAll(RegExp(r'[^\x00-\x7F]+'), '').trim();
+
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: PrescriptiveActionCard(
-                        title: rec['title'] as String? ?? 'Action Directive',
+                        title: cleanTitle.isNotEmpty ? cleanTitle : rawTitle,
                         description: rec['description'] as String? ?? '',
-                        badgeText: rec['badge'] as String? ?? 'Directive',
+                        badgeText: cleanBadge.isNotEmpty ? cleanBadge : rawBadge,
                         actionLabel: rec['actionLabel'] as String? ?? 'Open',
+                        icon: icon,
                         priority: priority,
                         isDark: isDark,
                         onAction: () {

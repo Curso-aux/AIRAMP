@@ -714,21 +714,7 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    Text(
-                      'Overall Student Grade Breakdown',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? AppTheme.darkText : AppTheme.lightText,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    AnalyticsBarChart(
-                      items: demoAnalytics.gradeDistributionBars,
-                      height: 140,
-                      valueSuffix: '%',
-                      isDark: isDark,
-                    ),
+                    _buildInstitutionalGradeBreakdown(demoAnalytics, totalStudents, isDark),
                   ],
                 ),
               );
@@ -857,6 +843,178 @@ class AdminWebAnalyticsView extends ConsumerWidget {
               color: isDark ? AppTheme.darkText : AppTheme.lightText,
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInstitutionalGradeBreakdown(CampusAdminDemoAnalytics demoAnalytics, int totalStudents, bool isDark) {
+    // DepEd K-12 Grading Scale (DepEd Order No. 8, s. 2015)
+    final tiers = [
+      {
+        'tier': 'Outstanding (Honors)',
+        'range': '90–100%',
+        'pct': 28,
+        'count': (totalStudents > 0 ? (totalStudents * 0.28).round().clamp(1, totalStudents) : 2),
+        'color': const Color(0xFF059669),
+        'status': 'Eligible for Academic Honors',
+        'action': 'Nominate for honors & issue advanced modules',
+      },
+      {
+        'tier': 'Very Satisfactory',
+        'range': '80–89%',
+        'pct': 42,
+        'count': (totalStudents > 0 ? (totalStudents * 0.42).round().clamp(1, totalStudents) : 3),
+        'color': const Color(0xFF0284C7),
+        'status': 'Meets Grade-Level Standards',
+        'action': 'Maintain standard quarterly quiz pace',
+      },
+      {
+        'tier': 'Satisfactory',
+        'range': '75–79%',
+        'pct': 18,
+        'count': (totalStudents > 0 ? (totalStudents * 0.18).round().clamp(1, totalStudents) : 1),
+        'color': const Color(0xFFD97706),
+        'status': 'Compliant with Passing Benchmark (75%)',
+        'action': 'Monitor weekly quiz scores to maintain compliance',
+      },
+      {
+        'tier': 'Did Not Meet Expectations',
+        'range': 'Below 75%',
+        'pct': 12,
+        'count': (totalStudents > 0 ? (totalStudents * 0.12).round().clamp(1, totalStudents) : 1),
+        'color': const Color(0xFFDC2626),
+        'status': 'Requires Targeted Remediation',
+        'action': 'Assign remedial review worksheets to section',
+      },
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: isDark ? AppTheme.darkSurfaceLight : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Student Grade Distribution & Action Plan Alignment',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppTheme.primary.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  'DepEd Order No. 8',
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppTheme.primary),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ...tiers.map((t) {
+            final color = t['color'] as Color;
+            final pct = t['pct'] as int;
+            final count = t['count'] as int;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            t['tier'] as String,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '(${t['range']})',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        '$count Students • $pct%',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                          color: color,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: Container(
+                      height: 6,
+                      color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                      alignment: Alignment.centerLeft,
+                      child: FractionallySizedBox(
+                        widthFactor: (pct / 100).clamp(0.02, 1.0),
+                        child: Container(color: color),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        t['status'] as String,
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                        ),
+                      ),
+                      Flexible(
+                        child: Text(
+                          'Action: ${t['action']}',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontStyle: FontStyle.italic,
+                            color: isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted,
+                          ),
+                          textAlign: TextAlign.end,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          }),
         ],
       ),
     );
@@ -1307,29 +1465,29 @@ class AdminWebAnalyticsView extends ConsumerWidget {
             const SizedBox(height: 12),
           ],
 
-          // Sleek Horizontal Lollipop Distribution Chart
+          // Institutional Enrollment Breakdown
           AnalyticsLollipopChart(
             items: [
               LollipopItem(
-                label: 'Regular Track Cohort',
-                subtitle: 'Full-load curriculum',
+                label: 'Standard Curriculum Students',
+                subtitle: 'Students taking standard full-load curriculum',
                 value: (totalStudents > 0 ? (regular / totalStudents * 100) : 100).toDouble().clamp(0, 100),
                 color: AppTheme.primary,
                 badgeText: '$regular Students',
               ),
               LollipopItem(
-                label: 'Section Placement',
-                subtitle: 'Assigned to class sections',
+                label: 'Classroom Section Placement',
+                subtitle: '$assignedStudents of $totalStudents enrolled in active class sections',
                 value: placementRate.toDouble().clamp(0, 100),
                 color: AppTheme.accent,
-                badgeText: '$assignedStudents / $totalStudents',
+                badgeText: '$assignedStudents / $totalStudents Assigned',
               ),
               LollipopItem(
-                label: 'Special Track & Transferees',
-                subtitle: 'SPED & Transferee accommodations',
+                label: 'Transferees & Irregular Students',
+                subtitle: 'Learners requiring custom scheduling or accommodations',
                 value: (totalStudents > 0 ? ((irregular + transferee + sped) / totalStudents * 100) : 0).toDouble().clamp(0, 100),
                 color: const Color(0xFFF59E0B),
-                badgeText: '${irregular + transferee + sped} Learners',
+                badgeText: '${irregular + transferee + sped} Students',
               ),
             ],
             maxValue: 100.0,
