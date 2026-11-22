@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../theme/app_theme.dart';
 import 'analytics_bar_chart.dart';
 import 'analytics_trend_chart.dart';
 import 'analytics_multi_line_chart.dart';
@@ -177,9 +178,9 @@ final superAdminDemoAnalyticsProvider = Provider<SuperAdminDemoAnalytics>((ref) 
       value: sCount,
       secondaryValue: tCount,
       tertiaryValue: aCount,
-      color: const Color(0xFF0D9488), // Teal = Students
-      secondaryColor: const Color(0xFF0284C7), // Blue = Faculty
-      tertiaryColor: const Color(0xFF8B5CF6), // Purple = Admins
+      color: AppTheme.primary, // Students
+      secondaryColor: AppTheme.accent, // Faculty
+      tertiaryColor: const Color(0xFF7C3AED), // Admins
       tooltip: '${c['name']}: ${sCount.toInt()} Students, ${tCount.toInt()} Faculty, ${aCount.toInt()} Admins',
     );
   }).toList();
@@ -256,13 +257,13 @@ final superAdminDemoAnalyticsProvider = Provider<SuperAdminDemoAnalytics>((ref) 
     networkGrowthSeries = [
       LineSeries(
         name: 'Enrolled Students',
-        color: const Color(0xFF0D9488),
+        color: AppTheme.primary,
         points: weeklyStudents,
         showArea: true,
       ),
       LineSeries(
         name: 'Quizzes Taken',
-        color: const Color(0xFFF59E0B),
+        color: const Color(0xFF2563EB),
         points: weeklyAttempts,
       ),
     ];
@@ -270,13 +271,13 @@ final superAdminDemoAnalyticsProvider = Provider<SuperAdminDemoAnalytics>((ref) 
     networkGrowthSeries = [
       LineSeries(
         name: 'Enrolled Students',
-        color: const Color(0xFF0D9488),
+        color: AppTheme.primary,
         points: studentPoints,
         showArea: true,
       ),
       LineSeries(
         name: 'Quizzes Taken',
-        color: const Color(0xFFF59E0B),
+        color: const Color(0xFF2563EB),
         points: attemptPoints,
       ),
     ];
@@ -374,8 +375,8 @@ final campusAdminDemoAnalyticsProvider = Provider<CampusAdminDemoAnalytics>((ref
       label: name.replaceAll('10-', ''),
       value: sc,
       secondaryValue: pr,
-      color: const Color(0xFF0D9488),
-      secondaryColor: const Color(0xFF0284C7),
+      color: AppTheme.primary,
+      secondaryColor: AppTheme.accent,
       tooltip: '$name: Avg Score ${sc.toStringAsFixed(1)}%, Pass Rate ${pr.toStringAsFixed(0)}%',
     );
   }).toList();
@@ -419,22 +420,22 @@ final campusAdminDemoAnalyticsProvider = Provider<CampusAdminDemoAnalytics>((ref
       TrendPoint(label: '$targetMonth W4', value: (mSt * 1.01).roundToDouble()),
     ];
     monthlyAttemptSeries = [
-      LineSeries(name: 'Quiz Attempts', color: const Color(0xFF0D9488), points: weeklyAttempts, showArea: true),
-      LineSeries(name: 'Active Learners', color: const Color(0xFF0284C7), points: weeklyStudents),
+      LineSeries(name: 'Quiz Attempts', color: AppTheme.primary, points: weeklyAttempts, showArea: true),
+      LineSeries(name: 'Active Learners', color: AppTheme.accent, points: weeklyStudents),
     ];
   } else {
     monthlyAttemptSeries = [
-      LineSeries(name: 'Quiz Attempts', color: const Color(0xFF0D9488), points: attemptPoints, showArea: true),
-      LineSeries(name: 'Active Learners', color: const Color(0xFF0284C7), points: activeStudentPoints),
+      LineSeries(name: 'Quiz Attempts', color: AppTheme.primary, points: attemptPoints, showArea: true),
+      LineSeries(name: 'Active Learners', color: AppTheme.accent, points: activeStudentPoints),
     ];
   }
 
   // Grade Distribution Histogram
   final gradeBars = [
-    BarChartItem(label: '90-100%', value: filter.scenario == DemoScenario.highPerforming ? 42 : (filter.scenario == DemoScenario.atRisk ? 12 : 28), color: const Color(0xFF10B981)),
-    BarChartItem(label: '80-89%', value: filter.scenario == DemoScenario.highPerforming ? 44 : (filter.scenario == DemoScenario.atRisk ? 28 : 42), color: const Color(0xFF0EA5E9)),
-    BarChartItem(label: '75-79%', value: filter.scenario == DemoScenario.atRisk ? 32 : 18, color: const Color(0xFFF59E0B)),
-    BarChartItem(label: '<75%', value: filter.scenario == DemoScenario.atRisk ? 28 : (filter.scenario == DemoScenario.highPerforming ? 2 : 12), color: const Color(0xFFEF4444)),
+    BarChartItem(label: '90-100%', value: filter.scenario == DemoScenario.highPerforming ? 42 : (filter.scenario == DemoScenario.atRisk ? 12 : 28), color: AppTheme.success),
+    BarChartItem(label: '80-89%', value: filter.scenario == DemoScenario.highPerforming ? 44 : (filter.scenario == DemoScenario.atRisk ? 28 : 42), color: AppTheme.info),
+    BarChartItem(label: '75-79%', value: filter.scenario == DemoScenario.atRisk ? 32 : 18, color: AppTheme.warning),
+    BarChartItem(label: '<75%', value: filter.scenario == DemoScenario.atRisk ? 28 : (filter.scenario == DemoScenario.highPerforming ? 2 : 12), color: AppTheme.error),
   ];
 
   return CampusAdminDemoAnalytics(
@@ -503,11 +504,11 @@ final teacherDemoAnalyticsProvider = Provider<TeacherDemoAnalytics>((ref) {
 
   // Topic mastery bar items
   final topicBars = [
-    BarChartItem(label: 'UI Layout', value: (avg + 6.0).clamp(45.0, 98.0), color: const Color(0xFF10B981)),
-    BarChartItem(label: 'State Mgmt', value: (avg + 2.0).clamp(45.0, 96.0), color: const Color(0xFF0EA5E9)),
-    BarChartItem(label: 'Navigation', value: (avg - 8.0).clamp(35.0, 92.0), color: const Color(0xFFF59E0B)),
-    BarChartItem(label: 'Local SQLite', value: (avg - 12.0).clamp(30.0, 90.0), color: const Color(0xFFEF4444)),
-    BarChartItem(label: 'Form & API', value: (avg - 2.0).clamp(40.0, 95.0), color: const Color(0xFF8B5CF6)),
+    BarChartItem(label: 'UI Layout', value: (avg + 6.0).clamp(45.0, 98.0), color: AppTheme.primary),
+    BarChartItem(label: 'State Mgmt', value: (avg + 2.0).clamp(45.0, 96.0), color: AppTheme.accent),
+    BarChartItem(label: 'Navigation', value: (avg - 8.0).clamp(35.0, 92.0), color: AppTheme.info),
+    BarChartItem(label: 'Local SQLite', value: (avg - 12.0).clamp(30.0, 90.0), color: AppTheme.warning),
+    BarChartItem(label: 'Form & API', value: (avg - 2.0).clamp(40.0, 95.0), color: const Color(0xFF7C3AED)),
   ];
 
   final atRiskList = filter.scenario == DemoScenario.atRisk
@@ -527,21 +528,21 @@ final teacherDemoAnalyticsProvider = Provider<TeacherDemoAnalytics>((ref) {
       'title': 'Schedule Targeted Remedial Workshop: Local SQLite',
       'subtitle': '${filter.scenario == DemoScenario.atRisk ? "14" : "5"} students scored below 70% in local storage.',
       'urgency': 'High Priority',
-      'color': const Color(0xFFEF4444),
+      'color': AppTheme.error,
       'icon': Icons.warning_amber_rounded,
     },
     {
       'title': 'Re-Open Quiz 3 for Retake Window',
       'subtitle': 'Allow 4 students with verified absences to complete their assessment.',
       'urgency': 'Action Needed',
-      'color': const Color(0xFFF59E0B),
+      'color': AppTheme.warning,
       'icon': Icons.replay_circle_filled_rounded,
     },
     {
       'title': 'Distribute UI Architecture Advanced Extension',
       'subtitle': '78% of the class mastered UI Layout & State Management ahead of schedule.',
       'urgency': 'Enrichment',
-      'color': const Color(0xFF10B981),
+      'color': AppTheme.success,
       'icon': Icons.stars_rounded,
     },
   ];
@@ -551,7 +552,7 @@ final teacherDemoAnalyticsProvider = Provider<TeacherDemoAnalytics>((ref) {
     classAverage: avg,
     classPassRate: pass,
     classAssessmentTrajectory: [
-      LineSeries(name: 'Class Average', color: const Color(0xFF0D9488), points: assessments, showArea: true),
+      LineSeries(name: 'Class Average', color: AppTheme.primary, points: assessments, showArea: true),
     ],
     topicMasteryBars: topicBars,
     atRiskStudents: atRiskList,
@@ -598,10 +599,10 @@ final studentDemoAnalyticsProvider = Provider<StudentDemoAnalytics>((ref) {
   ];
 
   final subjectBars = [
-    BarChartItem(label: 'Mobile UI', value: (myGrade + 4.0).clamp(40.0, 99.0), color: const Color(0xFF0D9488)),
-    BarChartItem(label: 'Dart Lang', value: (myGrade - 6.0).clamp(40.0, 96.0), color: const Color(0xFF0284C7)),
-    BarChartItem(label: 'Web Dev', value: (myGrade + 8.0).clamp(40.0, 100.0), color: const Color(0xFF10B981)),
-    BarChartItem(label: 'Database', value: (myGrade - 10.0).clamp(35.0, 92.0), color: const Color(0xFFF59E0B)),
+    BarChartItem(label: 'Mobile UI', value: (myGrade + 4.0).clamp(40.0, 99.0), color: AppTheme.primary),
+    BarChartItem(label: 'Dart Lang', value: (myGrade - 6.0).clamp(40.0, 96.0), color: AppTheme.accent),
+    BarChartItem(label: 'Web Dev', value: (myGrade + 8.0).clamp(40.0, 100.0), color: AppTheme.success),
+    BarChartItem(label: 'Database', value: (myGrade - 10.0).clamp(35.0, 92.0), color: AppTheme.warning),
   ];
 
   final steps = [
@@ -609,21 +610,21 @@ final studentDemoAnalyticsProvider = Provider<StudentDemoAnalytics>((ref) {
       'title': 'Upcoming: Quiz on UI Navigation & Routing',
       'detail': 'Scheduled for Friday • 15 questions • Estimated 20 mins',
       'tag': 'Due Friday',
-      'color': const Color(0xFF0284C7),
+      'color': AppTheme.accent,
       'icon': Icons.quiz_outlined,
     },
     {
       'title': 'Practice Topic: Local SQLite Storage',
       'detail': 'Your last score was 68%. Review the code examples to boost your average above 80%!',
       'tag': 'Recommended Practice',
-      'color': const Color(0xFFF59E0B),
+      'color': AppTheme.warning,
       'icon': Icons.menu_book_rounded,
     },
     {
       'title': 'Great Job in State Management!',
       'detail': 'You scored 96% on the Midterm Assessment. You are in the top 5% of the class!',
       'tag': 'Achievement',
-      'color': const Color(0xFF10B981),
+      'color': AppTheme.success,
       'icon': Icons.emoji_events_outlined,
     },
   ];

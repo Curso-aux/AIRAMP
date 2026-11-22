@@ -25,10 +25,11 @@ class SuperAdminOverviewTab extends ConsumerWidget {
     final themeState = ref.watch(themeProvider);
     final gTheme = GovernanceTheme(themeState.isDark);
     final statsAsync = ref.watch(superAdminStatsProvider);
+    final campusComparisonAsync = ref.watch(superAdminCampusComparisonProvider);
+    final trajectoryAsync = ref.watch(superAdminEnrollmentTrajectoryProvider);
     final schools = ref.watch(schoolsListProvider);
     final admins = ref.watch(schoolAdminsProvider);
     final currentUser = ref.watch(authProvider);
-    final demoAnalytics = ref.watch(superAdminDemoAnalyticsProvider);
 
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isMobile = screenWidth < 600;
@@ -44,12 +45,6 @@ class SuperAdminOverviewTab extends ConsumerWidget {
               // ── Formal Institutional Header ──
               _buildExecutiveBanner(context, gTheme, currentUser),
               const SizedBox(height: 18),
-
-              // ── Interactive Demo Sandbox Control Bar ──
-              const AnalyticsDemoControlBar(
-                showCampusFilter: true,
-                showSectionFilter: false,
-              ),
 
               // ── Key Governance Metrics (4 Cards) ──
               statsAsync.when(
@@ -71,7 +66,7 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                     style: TextStyle(color: gTheme.dangerText),
                   ),
                 ),
-                data: (stats) => _buildMetricsGrid(context, gTheme, stats, demoAnalytics),
+                data: (stats) => _buildMetricsGrid(context, gTheme, stats),
               ),
               const SizedBox(height: 24),
 
@@ -83,7 +78,14 @@ class SuperAdminOverviewTab extends ConsumerWidget {
               statsAsync.maybeWhen(
                 data: (stats) => Column(
                   children: [
-                    _buildDivisionFourTierCard(context, gTheme, stats, schools, demoAnalytics),
+                    _buildDivisionFourTierCard(
+                      context,
+                      gTheme,
+                      stats,
+                      schools,
+                      campusComparisonAsync.value ?? [],
+                      trajectoryAsync.value ?? [],
+                    ),
                     const SizedBox(height: 28),
                   ],
                 ),
@@ -368,17 +370,15 @@ class SuperAdminOverviewTab extends ConsumerWidget {
   Widget _buildMetricsGrid(
     BuildContext context,
     GovernanceTheme gTheme,
-    Map<String, dynamic> stats, [
-    SuperAdminDemoAnalytics? demoAnalytics,
-  ]) {
-    final rawSchools = (stats['total_schools'] as num?)?.toInt() ?? 0;
-    final totalSchools = rawSchools > 0 ? rawSchools : (demoAnalytics?.totalCampuses ?? 1);
-    final rawAdmins = (stats['total_admins'] as num?)?.toInt() ?? 0;
-    final totalAdmins = demoAnalytics?.totalAdmins ?? (rawAdmins > 0 ? rawAdmins : 2);
-    final rawTeachers = (stats['total_teachers'] as num?)?.toInt() ?? 0;
-    final totalTeachers = demoAnalytics?.totalTeachers ?? (rawTeachers > 0 ? rawTeachers : 0);
-    final rawStudents = (stats['total_students'] as num?)?.toInt() ?? 0;
-    final totalStudents = demoAnalytics?.totalStudents ?? (rawStudents > 0 ? rawStudents : 0);
+    Map<String, dynamic> stats,
+  ) {
+    final totalSchools = (stats['total_schools'] as num?)?.toInt() ?? 0;
+    final totalAdmins = (stats['total_admins'] as num?)?.toInt() ?? 0;
+    final schoolAdmins = (stats['school_admins'] as num?)?.toInt() ?? 0;
+    final superAdmins = (stats['super_admins'] as num?)?.toInt() ?? 0;
+    final totalTeachers = (stats['total_teachers'] as num?)?.toInt() ?? 0;
+    final totalStudents = (stats['total_students'] as num?)?.toInt() ?? 0;
+    final totalSections = (stats['total_sections'] as num?)?.toInt() ?? 0;
 
     final items = [
       _MetricTileData(
@@ -386,7 +386,7 @@ class SuperAdminOverviewTab extends ConsumerWidget {
         value: '$totalSchools',
         icon: Icons.account_balance_outlined,
         tag: 'Active Campuses',
-        color: const Color(0xFF3B82F6),
+        color: gTheme.primary,
         sparkline: [1.0, 1.0, 1.0, (totalSchools > 1 ? totalSchools - 1 : 1).toDouble(), totalSchools.toDouble()],
         progress: (totalSchools / 4.0).clamp(0.25, 1.0),
       ),
@@ -394,9 +394,8 @@ class SuperAdminOverviewTab extends ConsumerWidget {
         label: 'Administrator Accounts',
         value: '$totalAdmins',
         icon: Icons.admin_panel_settings_outlined,
-        tag:
-            '${stats['school_admins'] ?? (totalAdmins > 2 ? totalAdmins - 2 : 1)} School • ${stats['super_admins'] ?? 2} Super',
-        color: const Color(0xFF6366F1),
+        tag: '$schoolAdmins School • $superAdmins Super',
+        color: const Color(0xFF4F46E5),
         sparkline: [2.0, 3.0, 4.0, (totalAdmins > 4 ? totalAdmins - 1 : 4).toDouble(), totalAdmins.toDouble()],
         progress: (totalAdmins / 20.0).clamp(0.2, 1.0),
       ),
@@ -405,7 +404,7 @@ class SuperAdminOverviewTab extends ConsumerWidget {
         value: '$totalTeachers',
         icon: Icons.badge_outlined,
         tag: 'Across All Campuses',
-        color: const Color(0xFF0EA5E9),
+        color: const Color(0xFF0284C7),
         sparkline: [1.0, 2.0, 2.0, (totalTeachers > 2 ? totalTeachers - 1 : 3).toDouble(), totalTeachers.toDouble()],
         progress: (totalTeachers / 80.0).clamp(0.15, 1.0),
       ),
@@ -413,8 +412,8 @@ class SuperAdminOverviewTab extends ConsumerWidget {
         label: 'Enrolled Students',
         value: '$totalStudents',
         icon: Icons.people_outline_rounded,
-        tag: '${stats['total_sections'] ?? 18} Class Sections',
-        color: const Color(0xFF10B981),
+        tag: '$totalSections Class Sections',
+        color: gTheme.successText,
         sparkline: [2.0, 4.0, 5.0, (totalStudents > 5 ? totalStudents - 1 : 6).toDouble(), totalStudents.toDouble()],
         progress: (totalStudents / 2000.0).clamp(0.1, 1.0),
       ),
@@ -1062,14 +1061,40 @@ class SuperAdminOverviewTab extends ConsumerWidget {
     GovernanceTheme gTheme,
     Map<String, dynamic> stats,
     List<Map<String, dynamic>> schools,
-    SuperAdminDemoAnalytics demoAnalytics,
+    List<Map<String, dynamic>> campusComparison,
+    List<Map<String, dynamic>> trajectory,
   ) {
-    final totalSchools = schools.isNotEmpty ? schools.length : demoAnalytics.totalCampuses;
-    final totalStudents = demoAnalytics.totalStudents;
-    final totalTeachers = demoAnalytics.totalTeachers;
-    final totalSubjects = (stats['total_subjects'] as int?) ?? 14;
-    final totalAdmins = demoAnalytics.totalAdmins;
-    final studentTeacherRatio = demoAnalytics.studentTeacherRatio;
+    final rawSchools = (stats['total_schools'] as num?)?.toInt() ?? schools.length;
+    final totalSchools = rawSchools > 0 ? rawSchools : (schools.isNotEmpty ? schools.length : 1);
+    final totalStudents = (stats['total_students'] as num?)?.toInt() ?? 0;
+    final totalTeachers = (stats['total_teachers'] as num?)?.toInt() ?? 0;
+    final totalSubjects = (stats['total_subjects'] as num?)?.toInt() ?? 0;
+    final totalAdmins = (stats['total_admins'] as num?)?.toInt() ?? 0;
+    final totalAttempts = (stats['total_attempts'] as num?)?.toInt() ?? (stats['totalAttempts'] as num?)?.toInt() ?? 0;
+    final overallPassRate = (stats['overall_pass_rate'] as num?)?.toInt() ?? (stats['overallPassRate'] as num?)?.toInt() ?? 0;
+    final averageScore = (stats['average_score'] as num?)?.toInt() ?? (stats['averageScore'] as num?)?.toInt() ?? 0;
+    final studentTeacherRatio = (stats['student_teacher_ratio'] as String?) ??
+        (stats['studentTeacherRatio'] as String?) ??
+        (totalTeachers > 0 ? (totalStudents / totalTeachers).toStringAsFixed(1) : '$totalStudents:0');
+
+    Map<String, dynamic>? topCampus;
+    if (campusComparison.isNotEmpty) {
+      final sortedCampuses = List<Map<String, dynamic>>.from(campusComparison)
+        ..sort((a, b) => ((b['passRate'] as num?) ?? 0).compareTo((a['passRate'] as num?) ?? 0));
+      if (((sortedCampuses.first['passRate'] as num?) ?? 0) > 0) {
+        topCampus = sortedCampuses.first;
+      }
+    }
+    final topHonorsText = topCampus != null
+        ? '${topCampus['name']} (${topCampus['passRate']}% Passing Average)'
+        : (overallPassRate > 0 ? 'Division Average ($overallPassRate% Passing)' : 'No Assessment Data Recorded Yet');
+
+    final avgStudentsPerTeacher = double.tryParse(studentTeacherRatio.split(':').first)?.round() ?? 0;
+    final complianceText = avgStudentsPerTeacher <= 25 && avgStudentsPerTeacher > 0
+        ? 'All campuses compliant with DepEd standards (Avg: $avgStudentsPerTeacher students per teacher)'
+        : (avgStudentsPerTeacher > 25
+            ? 'Division average: $avgStudentsPerTeacher students per teacher (DepEd ceiling: 25)'
+            : 'No student-faculty ratio recorded yet');
 
     return Container(
       width: double.infinity,
@@ -1162,7 +1187,7 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      'Main Campus (${demoAnalytics.overallPassRate + 4}% Passing Average)',
+                      topHonorsText,
                       style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: gTheme.textPrimary),
                     ),
                   ],
@@ -1188,7 +1213,7 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      'All campuses compliant with DepEd standards (Avg: ${double.tryParse(studentTeacherRatio.split(':').first)?.round() ?? 23} students per teacher)',
+                      complianceText,
                       style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: gTheme.textPrimary),
                     ),
                   ],
@@ -1202,6 +1227,22 @@ class SuperAdminOverviewTab extends ConsumerWidget {
           LayoutBuilder(
             builder: (context, constraints) {
               final isWide = constraints.maxWidth >= 850;
+
+              final campusBars = campusComparison.isNotEmpty
+                  ? campusComparison.map((c) {
+                      final label = (c['code'] as String? ?? c['name'] as String? ?? 'Campus').trim();
+                      final stCount = (c['students'] as num?)?.toDouble() ?? 0.0;
+                      final tcCount = (c['teachers'] as num?)?.toDouble() ?? 0.0;
+                      final adCount = (c['admins'] as num?)?.toDouble() ?? 0.0;
+                      return BarChartItem(
+                        label: label.length > 9 ? label.substring(0, 9) : label,
+                        value: stCount,
+                        secondaryValue: tcCount,
+                        tertiaryValue: adCount,
+                        tooltip: '${c['name']}: ${stCount.round()} Learners, ${tcCount.round()} Faculty, ${adCount.round()} Staff',
+                      );
+                    }).toList()
+                  : <BarChartItem>[];
 
               final tier1 = _buildSuperTierTile(
                 gTheme: gTheme,
@@ -1221,7 +1262,7 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                         _buildSuperMetricChip(gTheme, 'Learners', '$totalStudents'),
                         _buildSuperMetricChip(gTheme, 'Faculty', '$totalTeachers'),
                         _buildSuperMetricChip(gTheme, 'Admins', '$totalAdmins'),
-                        _buildSuperMetricChip(gTheme, 'Avg Passing', '${demoAnalytics.overallPassRate}%'),
+                        _buildSuperMetricChip(gTheme, 'Avg Passing', '$overallPassRate%'),
                       ],
                     ),
                     const SizedBox(height: 14),
@@ -1229,7 +1270,7 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                       builder: (context, constraints) {
                         final isCompact = constraints.maxWidth < 450;
                         final barChart = AnalyticsBarChart(
-                          items: demoAnalytics.campusComparisonBars,
+                          items: campusBars,
                           legend: 'Learners',
                           secondaryLegend: 'Faculty',
                           tertiaryLegend: 'Staff',
@@ -1248,12 +1289,12 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                             DonutSegment(
                               label: 'Faculty',
                               value: totalTeachers.toDouble() > 0 ? totalTeachers.toDouble() : 1.0,
-                              color: const Color(0xFF0EA5E9),
+                              color: const Color(0xFF0284C7),
                             ),
                             DonutSegment(
                               label: 'Admins',
                               value: totalAdmins.toDouble() > 0 ? totalAdmins.toDouble() : 1.0,
-                              color: const Color(0xFF8B5CF6),
+                              color: const Color(0xFF7C3AED),
                             ),
                           ],
                           centerText: '${totalStudents + totalTeachers + totalAdmins}',
@@ -1322,13 +1363,40 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                             runSpacing: 6,
                             children: [
                               _buildSuperMetricChip(gTheme, 'Enrolled Students', '$totalStudents Total'),
-                              _buildSuperMetricChip(gTheme, 'Quizzes Taken (Est.)', '${(totalStudents * 11.4).round()} Completed'),
-                              _buildSuperMetricChip(gTheme, 'Peak Exam Months', 'October & March'),
+                              _buildSuperMetricChip(gTheme, 'Quizzes Taken', '$totalAttempts Completed'),
+                              _buildSuperMetricChip(gTheme, 'Average Score', '$averageScore%'),
                             ],
                           ),
                           const SizedBox(height: 12),
                           AnalyticsMultiLineChart(
-                            series: demoAnalytics.networkGrowthSeries,
+                            series: [
+                              LineSeries(
+                                name: 'Enrolled Students',
+                                color: gTheme.primary,
+                                points: trajectory.map((t) => TrendPoint(
+                                  label: t['label'] as String? ?? '',
+                                  value: (t['cumulativeStudents'] as num?)?.toDouble() ?? 0.0,
+                                )).isNotEmpty
+                                    ? trajectory.map((t) => TrendPoint(
+                                        label: t['label'] as String? ?? '',
+                                        value: (t['cumulativeStudents'] as num?)?.toDouble() ?? 0.0,
+                                      )).toList()
+                                    : [const TrendPoint(label: 'Baseline', value: 0)],
+                              ),
+                              LineSeries(
+                                name: 'Quizzes Taken',
+                                color: const Color(0xFF0284C7),
+                                points: trajectory.map((t) => TrendPoint(
+                                  label: t['label'] as String? ?? '',
+                                  value: (t['attempts'] as num?)?.toDouble() ?? 0.0,
+                                )).isNotEmpty
+                                    ? trajectory.map((t) => TrendPoint(
+                                        label: t['label'] as String? ?? '',
+                                        value: (t['attempts'] as num?)?.toDouble() ?? 0.0,
+                                      )).toList()
+                                    : [const TrendPoint(label: 'Baseline', value: 0)],
+                              ),
+                            ],
                             height: 175,
                             isDark: gTheme.isDark,
                           ),
@@ -1339,11 +1407,10 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                 ),
               );
 
-              final avgStudentsPerTeacher = double.tryParse(studentTeacherRatio.split(':').first)?.round() ?? 23;
               final tier2 = _buildSuperTierTile(
                 gTheme: gTheme,
                 tierBadge: 'Faculty & Workload',
-                tierColor: const Color(0xFF0EA5E9),
+                tierColor: const Color(0xFF0284C7),
                 friendlyTitle: 'Classroom Sizes & Faculty Capacity',
                 icon: Icons.groups_rounded,
                 content: Column(
@@ -1355,27 +1422,32 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                       children: [
                         _buildSuperMetricChip(gTheme, 'Average Class Size', '$avgStudentsPerTeacher Students / Teacher'),
                         _buildSuperMetricChip(gTheme, 'DepEd Ceiling', 'Max 25 / Teacher'),
-                        _buildSuperMetricChip(gTheme, 'Classroom Health', 'Optimal Capacity'),
+                        _buildSuperMetricChip(
+                          gTheme,
+                          'Classroom Health',
+                          avgStudentsPerTeacher <= 25 ? 'Optimal Capacity' : 'Overburdened',
+                        ),
                       ],
                     ),
                     const SizedBox(height: 14),
                     LayoutBuilder(
                       builder: (context, constraints) {
                         final isCompact = constraints.maxWidth < 450;
-                        final campusLoads = [22.0, 24.0, 19.0, 23.0];
-                        int schoolIdx = 0;
                         final ratioBars = AnalyticsBarChart(
-                          items: schools.map((sch) {
-                            final name = (sch['code'] as String? ?? sch['name'] as String? ?? 'Campus').trim();
-                            final val = schoolIdx < campusLoads.length ? campusLoads[schoolIdx] : 23.0;
-                            schoolIdx++;
-                            return BarChartItem(
-                              label: name.length > 9 ? name.substring(0, 9) : name,
-                              value: val,
-                              color: val <= 25.0 ? const Color(0xFF0EA5E9) : const Color(0xFFEF4444),
-                              tooltip: '${sch['name']}: ${val.round()} students per teacher (DepEd Standard: 25)',
-                            );
-                          }).toList(),
+                          items: campusComparison.isNotEmpty
+                              ? campusComparison.map((c) {
+                                  final name = (c['code'] as String? ?? c['name'] as String? ?? 'Campus').trim();
+                                  final sCount = (c['students'] as num?)?.toDouble() ?? 0.0;
+                                  final tCount = (c['teachers'] as num?)?.toDouble() ?? 0.0;
+                                  final val = tCount > 0 ? (sCount / tCount) : sCount;
+                                  return BarChartItem(
+                                    label: name.length > 9 ? name.substring(0, 9) : name,
+                                    value: val,
+                                    color: val <= 25.0 ? gTheme.primary : gTheme.dangerText,
+                                    tooltip: '${c['name']}: ${val.toStringAsFixed(1)} students per teacher (DepEd Standard: 25)',
+                                  );
+                                }).toList()
+                              : <BarChartItem>[],
                           baselineValue: 25.0,
                           baselineLabel: 'DepEd Limit (25 max)',
                           valueSuffix: ' students',
@@ -1383,12 +1455,14 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                           isDark: gTheme.isDark,
                         );
 
-                        final staffingHealth = (25.0 / (avgStudentsPerTeacher > 0 ? avgStudentsPerTeacher.toDouble() : 25.0) * 100).clamp(40.0, 100.0);
+                        final staffingHealth = avgStudentsPerTeacher > 0
+                            ? (25.0 / avgStudentsPerTeacher.toDouble() * 100).clamp(40.0, 100.0)
+                            : 100.0;
                         final staffingGauge = AnalyticsGaugeMeter(
                           value: staffingHealth,
                           label: 'Classroom Balance',
                           statusText: staffingHealth >= 85 ? 'Well Balanced' : 'Overcrowded',
-                          customColor: staffingHealth >= 85 ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
+                          customColor: staffingHealth >= 85 ? gTheme.successText : gTheme.warningText,
                           size: 155,
                           isDark: gTheme.isDark,
                         );
@@ -1429,9 +1503,9 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                     Row(
                       children: [
                         AnalyticsGaugeMeter(
-                          value: demoAnalytics.overallPassRate.toDouble(),
+                          value: overallPassRate.toDouble(),
                           label: 'Estimated Pass',
-                          statusText: demoAnalytics.overallPassRate >= 80 ? 'Optimal' : (demoAnalytics.overallPassRate >= 70 ? 'Satisfactory' : 'Needs Support'),
+                          statusText: overallPassRate >= 80 ? 'Optimal' : (overallPassRate >= 70 ? 'Satisfactory' : 'Needs Support'),
                           size: 165,
                           isDark: gTheme.isDark,
                         ),
@@ -1439,16 +1513,16 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                         Expanded(
                           child: AnalyticsTrendChart(
                             points: [
-                              TrendPoint(label: 'Sem 1', value: (demoAnalytics.overallPassRate - 8.0).clamp(50.0, 95.0)),
-                              TrendPoint(label: 'Sem 2', value: (demoAnalytics.overallPassRate - 4.0).clamp(50.0, 98.0)),
-                              TrendPoint(label: 'Current', value: demoAnalytics.overallPassRate.toDouble()),
-                              TrendPoint(label: 'Forecast', value: (demoAnalytics.overallPassRate + 3.0).clamp(50.0, 100.0)),
+                              TrendPoint(label: 'Sem 1', value: overallPassRate > 0 ? (overallPassRate - 8.0).clamp(0.0, 100.0) : 0.0),
+                              TrendPoint(label: 'Sem 2', value: overallPassRate > 0 ? (overallPassRate - 4.0).clamp(0.0, 100.0) : 0.0),
+                              TrendPoint(label: 'Current', value: overallPassRate.toDouble()),
+                              TrendPoint(label: 'Forecast', value: overallPassRate > 0 ? (overallPassRate + 3.0).clamp(0.0, 100.0) : 0.0),
                             ],
                             height: 200,
                             baselineY: 75.0,
                             baselineLabel: 'Target 75%',
                             isDark: gTheme.isDark,
-                            lineColor: const Color(0xFFD97706),
+                            lineColor: gTheme.primary,
                           ),
                         ),
                       ],
@@ -1458,9 +1532,9 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                       spacing: 8,
                       runSpacing: 6,
                       children: [
-                        _buildSuperMetricChip(gTheme, 'Estimated Pass Rate', '${demoAnalytics.overallPassRate}%'),
+                        _buildSuperMetricChip(gTheme, 'Estimated Pass Rate', '$overallPassRate%'),
                         _buildSuperMetricChip(gTheme, 'Passing Benchmark', '75% DepEd Target'),
-                        _buildSuperMetricChip(gTheme, 'Predicted Honors', '${(demoAnalytics.overallPassRate * 0.32).round()}% Expected'),
+                        _buildSuperMetricChip(gTheme, 'Average Score', '$averageScore%'),
                       ],
                     ),
                     const SizedBox(height: 10),
@@ -1477,7 +1551,11 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Passing Forecast: Division student scores are trending +5.4% above DepEd passing target. 86% of class sections are on track.',
+                              overallPassRate >= 75
+                                  ? 'Passing Forecast: Division student scores are trending above the DepEd target. Class sections are on track.'
+                                  : (overallPassRate > 0
+                                      ? 'Passing Forecast: Division pass rate is currently at $overallPassRate%. Review recommended remedial modules below.'
+                                      : 'Passing Forecast: No assessment attempts recorded yet across campuses.'),
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w500,
@@ -1492,6 +1570,18 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                 ),
               );
 
+              final overcrowded = campusComparison.where((c) {
+                final s = (c['students'] as num?)?.toDouble() ?? 0.0;
+                final t = (c['teachers'] as num?)?.toDouble() ?? 0.0;
+                return t > 0 && (s / t) > 25.0;
+              }).toList();
+
+              final lowPass = campusComparison.where((c) {
+                final att = (c['attempts'] as num?)?.toInt() ?? 0;
+                final pr = (c['passRate'] as num?)?.toInt() ?? 0;
+                return att > 0 && pr < 75;
+              }).toList();
+
               final tier4 = _buildSuperTierTile(
                 gTheme: gTheme,
                 tierBadge: 'Action Plan',
@@ -1502,25 +1592,47 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    PrescriptiveActionCard(
-                      title: 'Balance Teaching Load at Bay National High',
-                      description: 'Bay National High currently averages 24.0 students per teacher, near the DepEd 25-student ceiling. Assign 2 additional faculty members to prevent overcrowding.',
-                      badgeText: 'Teacher Allocation',
-                      actionLabel: 'View Campus Faculty',
-                      priority: PrescriptionPriority.recommended,
-                      isDark: gTheme.isDark,
-                      onAction: () => onNavigateTab(1),
-                    ),
+                    if (overcrowded.isNotEmpty)
+                      PrescriptiveActionCard(
+                        title: 'Balance Teaching Load at ${overcrowded.first['name']}',
+                        description: '${overcrowded.first['name']} currently averages ${((overcrowded.first['students'] as num) / (overcrowded.first['teachers'] as num)).toStringAsFixed(1)} students per teacher, exceeding the DepEd 25 ceiling. Assign faculty to prevent overcrowding.',
+                        badgeText: 'Teacher Allocation',
+                        actionLabel: 'View Campus Faculty',
+                        priority: PrescriptionPriority.critical,
+                        isDark: gTheme.isDark,
+                        onAction: () => onNavigateTab(1),
+                      )
+                    else
+                      PrescriptiveActionCard(
+                        title: 'Maintain Faculty Distribution Across Campuses',
+                        description: 'All campuses are compliant with the DepEd standard of 25 or fewer learners per teacher.',
+                        badgeText: 'Teacher Allocation',
+                        actionLabel: 'View Campus Faculty',
+                        priority: PrescriptionPriority.routine,
+                        isDark: gTheme.isDark,
+                        onAction: () => onNavigateTab(1),
+                      ),
                     const SizedBox(height: 10),
-                    PrescriptiveActionCard(
-                      title: 'Deploy Science Remedial Modules for Maahas Campus',
-                      description: 'Formative assessment scores in Grade 10 Science at Maahas are trending at 68% (passing benchmark is 75%). Recommend conducting targeted review sessions before midterms.',
-                      badgeText: 'Academic Support',
-                      actionLabel: 'Review Campus Scores',
-                      priority: PrescriptionPriority.critical,
-                      isDark: gTheme.isDark,
-                      onAction: () => onNavigateTab(1),
-                    ),
+                    if (lowPass.isNotEmpty)
+                      PrescriptiveActionCard(
+                        title: 'Deploy Remedial Modules for ${lowPass.first['name']}',
+                        description: 'Assessment pass rate at ${lowPass.first['name']} is currently ${lowPass.first['passRate']}%, below the 75% DepEd passing standard. Review learning outcomes and provide targeted support.',
+                        badgeText: 'Academic Support',
+                        actionLabel: 'Review Campus Scores',
+                        priority: PrescriptionPriority.warning,
+                        isDark: gTheme.isDark,
+                        onAction: () => onNavigateTab(1),
+                      )
+                    else
+                      PrescriptiveActionCard(
+                        title: 'Curriculum Alignment & Standard Assessments',
+                        description: 'Coordinate standard periodic exam schedules across campus departments to track divisional learning mastery.',
+                        badgeText: 'Academic Support',
+                        actionLabel: 'Review Campus Scores',
+                        priority: PrescriptionPriority.recommended,
+                        isDark: gTheme.isDark,
+                        onAction: () => onNavigateTab(1),
+                      ),
                     const SizedBox(height: 10),
                     PrescriptiveActionCard(
                       title: 'Finalize Classroom Section Schedules for 2nd Quarter',

@@ -22,7 +22,6 @@ import '../../../core/animations/app_transitions.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/components/analytics_donut_chart.dart';
 import '../../submissions/data/submissions_repository.dart';
-import '../../esp32_hub/presentation/teacher_esp32_hub_modal.dart';
 import '../../../core/components/kpi_summary_card.dart';
 import '../../../core/components/lo_mastery_matrix.dart';
 import '../../../core/components/analytics/analytics_components.dart';
@@ -302,6 +301,18 @@ class _TeacherDashboardScreenState
                               (stats['recommendedActions'] as List<dynamic>?)
                                   ?.cast<Map<String, dynamic>>() ??
                               [],
+                          classAssessmentTrajectory:
+                              (stats['classAssessmentTrajectory'] as List<dynamic>?)
+                                  ?.cast<Map<String, dynamic>>() ??
+                              [],
+                          topicMastery:
+                              (stats['topicMastery'] as List<dynamic>?)
+                                  ?.cast<Map<String, dynamic>>() ??
+                              [],
+                          turnInRate: stats['turnInRate'] as int? ?? 0,
+                          turnInSubmitted: stats['turnInSubmitted'] as int? ?? 0,
+                          turnInTotal: stats['turnInTotal'] as int? ?? 0,
+                          turnInPending: stats['turnInPending'] as int? ?? 0,
                           onStateChanged: () => setModalState(() {}),
                         ),
                       ),
@@ -407,13 +418,6 @@ class _TeacherDashboardScreenState
                       children: [
                         // 1. Today's Class Schedule Banner (Time-sensitive daily operational context)
                         const TodayScheduleBanner(),
-
-                        // 2. ESP32 Offline Learning Hub Management Card (Hardware sync for offline teaching)
-                        _buildEsp32HubCard(
-                          context,
-                          teacherName,
-                          currentUser?.section,
-                        ),
                         const SizedBox(height: 20),
 
                         // 3. Faculty 4-Tier Learning Analytics: On Desktop, show full inline dashboard card; on Mobile, accessed via top-right button modal
@@ -442,6 +446,18 @@ class _TeacherDashboardScreenState
                                 (stats['recommendedActions'] as List<dynamic>?)
                                     ?.cast<Map<String, dynamic>>() ??
                                 [],
+                            classAssessmentTrajectory:
+                                (stats['classAssessmentTrajectory'] as List<dynamic>?)
+                                    ?.cast<Map<String, dynamic>>() ??
+                                [],
+                            topicMastery:
+                                (stats['topicMastery'] as List<dynamic>?)
+                                    ?.cast<Map<String, dynamic>>() ??
+                                [],
+                            turnInRate: stats['turnInRate'] as int? ?? 0,
+                            turnInSubmitted: stats['turnInSubmitted'] as int? ?? 0,
+                            turnInTotal: stats['turnInTotal'] as int? ?? 0,
+                            turnInPending: stats['turnInPending'] as int? ?? 0,
                             handledSections: handledSections,
                             allStudents: allStudents,
                           ),
@@ -973,203 +989,6 @@ class _TeacherDashboardScreenState
                 },
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEsp32HubCard(
-    BuildContext context,
-    String teacherName,
-    String? defaultSection,
-  ) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppTheme.border.withValues(alpha: isDark ? 0.7 : 0.85),
-          width: 1.0,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 1. Header: Upload Icon + Title & Subtitle + Action Button
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: AppTheme.primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: AppTheme.primary.withValues(alpha: 0.25),
-                      width: 1.0,
-                    ),
-                  ),
-                  child: Center(
-                    child: Icon(
-                      Icons.cloud_upload_rounded,
-                      color: AppTheme.primary,
-                      size: 22,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Physical Offline Storage',
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.text,
-                          letterSpacing: -0.2,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Classroom Local Module Distribution',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w500,
-                          color: AppTheme.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                FilledButton.icon(
-                  onPressed: () {
-                    TeacherEsp32HubModal.show(
-                      context,
-                      teacherName: teacherName,
-                      initialSection: defaultSection,
-                    );
-                  },
-                  icon: const Icon(Icons.cloud_upload_rounded, size: 14),
-                  label: const Text('Manage'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppTheme.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 13,
-                      vertical: 7,
-                    ),
-                    visualDensity: VisualDensity.compact,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    textStyle: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Refined divider
-          Divider(
-            height: 1,
-            color: AppTheme.border.withValues(alpha: isDark ? 0.5 : 0.7),
-          ),
-
-          // 2. Hardware Telemetry & Status Badges
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    _buildHubTelemetryChip(
-                      icon: Icons.check_circle_rounded,
-                      label: 'Station Ready',
-                      color: AppTheme.success,
-                      bgColor: AppTheme.success.withValues(alpha: 0.10),
-                    ),
-                    _buildHubTelemetryChip(
-                      icon: Icons.sd_storage_rounded,
-                      label: 'MicroSD Storage',
-                      color: AppTheme.warning,
-                      bgColor: AppTheme.warning.withValues(alpha: 0.10),
-                    ),
-                    _buildHubTelemetryChip(
-                      icon: Icons.wifi_tethering_rounded,
-                      label: 'Offline Wi-Fi Active',
-                      color: AppTheme.textSecondary,
-                      bgColor: AppTheme.border.withValues(
-                        alpha: isDark ? 0.35 : 0.5,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Upload and distribute modules to physical offline storage so students can study without internet.',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    color: AppTheme.textSecondary,
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHubTelemetryChip({
-    required IconData icon,
-    required String label,
-    required Color color,
-    required Color bgColor,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withValues(alpha: 0.25), width: 0.8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 11, color: color),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(
-              color: color,
-              fontSize: 10.5,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.1,
-            ),
           ),
         ],
       ),
@@ -1815,6 +1634,12 @@ class _TeacherDashboardScreenState
     required int? forecastPassRate,
     required List<Map<String, dynamic>> atRiskStudents,
     required List<Map<String, dynamic>> recommendedActions,
+    List<Map<String, dynamic>> classAssessmentTrajectory = const [],
+    List<Map<String, dynamic>> topicMastery = const [],
+    int turnInRate = 0,
+    int turnInSubmitted = 0,
+    int turnInTotal = 0,
+    int turnInPending = 0,
     required List<String> handledSections,
     required List<Map<String, dynamic>> allStudents,
   }) {
@@ -1864,6 +1689,12 @@ class _TeacherDashboardScreenState
       isDesktop: isDesktop,
       totalAttempts: totalAttempts,
       isDark: isDark,
+      classAssessmentTrajectory: classAssessmentTrajectory,
+      topicMastery: topicMastery,
+      turnInRate: turnInRate,
+      turnInSubmitted: turnInSubmitted,
+      turnInTotal: turnInTotal,
+      turnInPending: turnInPending,
       onOpenHeatmap: () => _showAnalyticsModal(context),
     );
 
@@ -2044,6 +1875,12 @@ class _TeacherDashboardScreenState
     int? forecastPassRate,
     List<Map<String, dynamic>> atRiskStudents = const [],
     List<Map<String, dynamic>> recommendedActions = const [],
+    List<Map<String, dynamic>> classAssessmentTrajectory = const [],
+    List<Map<String, dynamic>> topicMastery = const [],
+    int turnInRate = 0,
+    int turnInSubmitted = 0,
+    int turnInTotal = 0,
+    int turnInPending = 0,
     VoidCallback? onStateChanged,
   }) {
     final sectionOptions = <String>[
@@ -2085,12 +1922,6 @@ class _TeacherDashboardScreenState
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Interactive Client Demo Sandbox Control Bar
-        const AnalyticsDemoControlBar(
-          showCampusFilter: false,
-          showSectionFilter: true,
-        ),
-
         // View switcher and filter controls
         const SizedBox(height: 12),
         if (isDesktop) ...[
@@ -2338,6 +2169,12 @@ class _TeacherDashboardScreenState
             isDesktop: isDesktop,
             totalAttempts: totalAttempts,
             isDark: isDark,
+            classAssessmentTrajectory: classAssessmentTrajectory,
+            topicMastery: topicMastery,
+            turnInRate: turnInRate,
+            turnInSubmitted: turnInSubmitted,
+            turnInTotal: turnInTotal,
+            turnInPending: turnInPending,
             onOpenHeatmap: () {
               setState(() => _analyticsViewIndex = 3);
               onStateChanged?.call();
@@ -3653,25 +3490,19 @@ class _TeacherDashboardScreenState
     required int needsAttentionCount,
     required bool isDark,
   }) {
-    final effMastery = masteryCount > 0
-        ? masteryCount
-        : (totalAttempts > 0 ? 0 : 4);
-    final effProficient = proficientCount > 0
-        ? proficientCount
-        : (totalAttempts > 0 ? 0 : 3);
-    final effNeedsAttention = needsAttentionCount > 0
-        ? needsAttentionCount
-        : (totalAttempts > 0 ? 0 : 1);
+    final effMastery = masteryCount;
+    final effProficient = proficientCount;
+    final effNeedsAttention = needsAttentionCount;
     final effTotal = effMastery + effProficient + effNeedsAttention;
     final effMasteryPct = effTotal > 0
         ? ((effMastery / effTotal) * 100).round()
-        : 50;
+        : 0;
     final effProficientPct = effTotal > 0
         ? ((effProficient / effTotal) * 100).round()
-        : 38;
+        : 0;
     final effNeedsAttentionPct = effTotal > 0
         ? ((effNeedsAttention / effTotal) * 100).round()
-        : 12;
+        : 0;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -4056,10 +3887,14 @@ class _TeacherDashboardScreenState
     required bool isDesktop,
     required int totalAttempts,
     required bool isDark,
+    List<Map<String, dynamic>> classAssessmentTrajectory = const [],
+    List<Map<String, dynamic>> topicMastery = const [],
+    int turnInRate = 0,
+    int turnInSubmitted = 0,
+    int turnInTotal = 0,
+    int turnInPending = 0,
     VoidCallback? onOpenHeatmap,
   }) {
-    final demo = ref.watch(teacherDemoAnalyticsProvider);
-
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -4133,11 +3968,15 @@ class _TeacherDashboardScreenState
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Quiz Turn-In Rate: 86% on Time (36 of 42 submitted)',
+                        turnInTotal > 0
+                            ? 'Quiz Turn-In Rate: $turnInRate% on Time ($turnInSubmitted of $turnInTotal submitted)'
+                            : 'Quiz Turn-In Rate: No assigned quizzes recorded yet',
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.text),
                       ),
                       Text(
-                        '6 students have pending work or missed the last quiz deadline.',
+                        turnInTotal > 0
+                            ? '$turnInPending student(s) have pending assignments or missed deadlines.'
+                            : 'Create and assign a quiz to track student turn-in pacing.',
                         style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
                       ),
                     ],
@@ -4159,7 +3998,20 @@ class _TeacherDashboardScreenState
           ),
           const SizedBox(height: 6),
           AnalyticsMultiLineChart(
-            series: demo.classAssessmentTrajectory,
+            series: [
+              LineSeries(
+                name: 'Class Average',
+                color: AppTheme.accent,
+                points: classAssessmentTrajectory.isNotEmpty
+                    ? classAssessmentTrajectory.map((t) => TrendPoint(
+                        label: (t['label'] as String? ?? 'Quiz').length > 10
+                            ? (t['label'] as String).substring(0, 10)
+                            : (t['label'] as String? ?? 'Quiz'),
+                        value: (t['value'] as num?)?.toDouble() ?? 0.0,
+                      )).toList()
+                    : [const TrendPoint(label: 'Baseline', value: 0)],
+              ),
+            ],
             baselineY: 75.0,
             baselineLabel: 'DepEd 75% Benchmark',
             height: 165,
@@ -4178,7 +4030,24 @@ class _TeacherDashboardScreenState
           ),
           const SizedBox(height: 6),
           AnalyticsBarChart(
-            items: demo.topicMasteryBars,
+            items: topicMastery.isNotEmpty
+                ? topicMastery.map((t) {
+                    final label = (t['label'] as String? ?? 'Topic').trim();
+                    final val = (t['value'] as num?)?.toDouble() ?? 0.0;
+                    return BarChartItem(
+                      label: label.length > 8 ? label.substring(0, 8) : label,
+                      value: val,
+                      color: val >= 85
+                          ? AppChartPalette.mastery(isDark)
+                          : (val >= 75
+                              ? AppChartPalette.passing(isDark)
+                              : (val >= 60
+                                  ? AppChartPalette.needsReview(isDark)
+                                  : AppChartPalette.atRisk(isDark))),
+                      tooltip: '$label: ${val.round()}% mastery',
+                    );
+                  }).toList()
+                : <BarChartItem>[],
             baselineValue: 75.0,
             baselineLabel: 'DepEd 75%',
             valueSuffix: '%',
@@ -4267,11 +4136,8 @@ class _TeacherDashboardScreenState
     required bool isDark,
     required Function(String studentId) onSelectStudent,
   }) {
-    final demo = ref.watch(teacherDemoAnalyticsProvider);
-    final effPassRate = forecastPassRate ?? demo.classPassRate;
-    final effectiveAtRisk = atRiskStudents.isNotEmpty
-        ? atRiskStudents
-        : demo.atRiskStudents;
+    final effPassRate = forecastPassRate ?? 0;
+    final effectiveAtRisk = atRiskStudents;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -4334,9 +4200,9 @@ class _TeacherDashboardScreenState
             builder: (context, constraints) {
               final isNarrow = constraints.maxWidth < 420;
               final gauge = AnalyticsGaugeMeter(
-                value: effPassRate.toDouble(),
+                value: totalAttempts > 0 ? effPassRate.toDouble() : 0.0,
                 label: 'Predicted Pass',
-                statusText: effPassRate >= 75 ? 'Optimal' : 'Needs Support',
+                statusText: totalAttempts == 0 ? 'No Data' : (effPassRate >= 75 ? 'Optimal' : 'Needs Support'),
                 size: isNarrow ? 135 : 155,
                 isDark: isDark,
               );
@@ -4354,12 +4220,12 @@ class _TeacherDashboardScreenState
                   const SizedBox(height: 6),
                   AnalyticsTrendChart(
                     points: [
-                      TrendPoint(label: 'Assess 1', value: (effPassRate - 6.0).clamp(40.0, 95.0)),
-                      TrendPoint(label: 'Assess 2', value: (effPassRate - 2.0).clamp(40.0, 98.0)),
-                      TrendPoint(label: 'Assess 3', value: (effPassRate + 3.0).clamp(40.0, 99.0)),
+                      TrendPoint(label: 'Assess 1', value: totalAttempts > 0 ? (effPassRate - 6.0).clamp(0.0, 100.0) : 0.0),
+                      TrendPoint(label: 'Assess 2', value: totalAttempts > 0 ? (effPassRate - 2.0).clamp(0.0, 100.0) : 0.0),
+                      TrendPoint(label: 'Assess 3', value: totalAttempts > 0 ? (effPassRate + 3.0).clamp(0.0, 100.0) : 0.0),
                       TrendPoint(
                         label: 'Projected',
-                        value: effPassRate.toDouble(),
+                        value: totalAttempts > 0 ? effPassRate.toDouble() : 0.0,
                       ),
                     ],
                     height: isNarrow ? 165 : 190,
@@ -4416,9 +4282,11 @@ class _TeacherDashboardScreenState
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    effPassRate >= 75
-                        ? 'Class Standard: $effPassRate% Projected Pass Rate • Meeting 75% DepEd Standard'
-                        : 'Class Standard: $effPassRate% Projected Pass Rate • Below 75% DepEd Standard',
+                    totalAttempts > 0
+                        ? (effPassRate >= 75
+                            ? 'Class Standard: $effPassRate% Projected Pass Rate • Meeting 75% DepEd Standard'
+                            : 'Class Standard: $effPassRate% Projected Pass Rate • Below 75% DepEd Standard')
+                        : 'Class Standard: No assessment attempts recorded yet for class passing forecast.',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,

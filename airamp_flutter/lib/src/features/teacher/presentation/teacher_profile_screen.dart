@@ -2080,19 +2080,19 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen>
               _buildHelpItem(
                 title: 'Offline Quiz Submissions',
                 desc:
-                    'Students submit quizzes directly to the ESP32 Hub. Scores and answers will synchronize to your device view once connected to the classroom mesh.',
+                    'Students can take and submit quizzes offline. Scores and answers will synchronize directly to your grade records once connectivity is active.',
               ),
               const SizedBox(height: 10),
               _buildHelpItem(
                 title: 'Managing Sections & Roster',
                 desc:
-                    'Class sections and student rosters are provisioned by the School Admin. Tap "Station Hub" above to review live connected student clients.',
+                    'Class sections and student rosters are provisioned by the School Admin. Review student progress and quiz submissions in your teacher dashboard.',
               ),
               const SizedBox(height: 10),
               _buildHelpItem(
-                title: 'ESP32 Classroom Hub',
+                title: 'Lesson Distribution',
                 desc:
-                    'Ensure your device is connected to the Classroom Hub Wi-Fi (scan the QR code on the physical ESP32 screen) to distribute lesson materials and activate timed quizzes.',
+                    'Publish topics and learning materials through your Course detail view to keep student lesson caches up to date.',
               ),
             ],
           ),

@@ -59,9 +59,8 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
     final courses = ref.watch(studentCoursesProvider);
     final progress = ref.watch(studentProgressProvider);
     final quizzes = ref.watch(studentQuizAssignmentsProvider);
-    final demoStudent = ref.watch(studentDemoAnalyticsProvider);
 
-    final activeCourses = courses.isNotEmpty ? courses.length : demoStudent.activeCourses;
+    final activeCourses = courses.length;
     final lessonsDone = progress['completed'] ?? 0;
     final pending = progress['pending'] ?? 0;
     final total = lessonsDone + pending;
@@ -206,13 +205,6 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Interactive Client Demo Sandbox Control Bar
-                  const AnalyticsDemoControlBar(
-                    showCampusFilter: false,
-                    showSectionFilter: false,
-                    showSubjectFilter: true,
-                  ),
-
                   // Four-Tier Analytics Switcher: My Record, Strengths, Expected Grade, Next Steps
                   Container(
                     padding: const EdgeInsets.all(3),
@@ -547,28 +539,21 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
     bool isDesktop,
   ) {
     final lollipopColors = [
-      AppTheme.primary,
-      const Color(0xFF0D9488),
-      const Color(0xFFF59E0B),
-      const Color(0xFF10B981),
-      const Color(0xFF8B5CF6),
-      const Color(0xFFEC4899),
+      AppChartPalette.series1(isDark),
+      AppChartPalette.series2(isDark),
+      AppChartPalette.series3(isDark),
+      AppChartPalette.series4(isDark),
+      AppChartPalette.series5(isDark),
     ];
 
-    final effectiveCourses = courses.isNotEmpty
-        ? courses
-        : [
-            {'code': 'CORE-01', 'name': 'Oral Communication', 'completed_los': 3, 'total_los': 4},
-            {'code': 'CORE-02', 'name': 'General Mathematics', 'completed_los': 2, 'total_los': 4},
-            {'code': 'CORE-03', 'name': 'Earth & Life Science', 'completed_los': 3, 'total_los': 4},
-          ];
+    final effectiveCourses = courses;
 
     final lollipopItems = effectiveCourses.asMap().entries.map((entry) {
       final idx = entry.key;
       final c = entry.value;
       final name = (c['name'] ?? c['subject_name'] ?? 'Subject').toString().trim();
       final code = (c['code'] ?? c['subject_code'] ?? '').toString().trim();
-      final totalLos = (c['total_los'] as num?)?.toInt() ?? 4;
+      final totalLos = (c['total_los'] as num?)?.toInt() ?? 0;
       final completedLos = (c['completed_los'] as num?)?.toInt() ?? 0;
       final pct = totalLos > 0 ? ((completedLos / totalLos) * 100).round() : 0;
       final color = lollipopColors[idx % lollipopColors.length];
@@ -576,21 +561,48 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
 
       return LollipopItem(
         label: code.isNotEmpty ? '$code • $name' : name,
-        subtitle: '$completedLos of $totalLos Lessons completed',
+        subtitle: totalLos > 0 ? '$completedLos of $totalLos Lessons completed' : 'No lessons tracked',
         value: pct.toDouble().clamp(0, 100),
         color: color,
         badgeText: badge,
       );
     }).toList();
 
-    final radarDims = const [
-      RadarDimension(label: 'Recalling Facts', value: 80.0),
-      RadarDimension(label: 'Understanding Lessons', value: 75.0),
-      RadarDimension(label: 'Solving Problems', value: 70.0),
-      RadarDimension(label: 'Connecting Ideas', value: 65.0),
-      RadarDimension(label: 'Checking & Judging', value: 60.0),
-      RadarDimension(label: 'Creative Projects', value: 58.0),
-    ];
+    final studentStats = ref.watch(studentFourTierAnalyticsProvider);
+    final bloomsProfile = (studentStats['bloomsProfile'] as List<dynamic>?)
+            ?.cast<Map<String, dynamic>>() ??
+        [];
+    final radarDims = (bloomsProfile.isNotEmpty
+            ? bloomsProfile
+            : [
+                {'label': 'Recalling Facts', 'value': 0.0},
+                {'label': 'Understanding Lessons', 'value': 0.0},
+                {'label': 'Solving Problems', 'value': 0.0},
+                {'label': 'Connecting Ideas', 'value': 0.0},
+                {'label': 'Checking & Judging', 'value': 0.0},
+                {'label': 'Creative Projects', 'value': 0.0},
+              ])
+        .map((b) => RadarDimension(
+              label: b['label'] as String? ?? '',
+              value: (b['value'] as num?)?.toDouble() ?? 0.0,
+            ))
+        .toList();
+
+    final subjectAttainments = (studentStats['subjectAttainments'] as List<dynamic>?)
+            ?.cast<Map<String, dynamic>>() ??
+        [];
+    final subjectMasteryBars = subjectAttainments.map((s) {
+      final name = (s['name'] as String? ?? 'Subject').trim();
+      final code = (s['code'] as String? ?? '').trim();
+      final score = (s['avgScore'] as num?)?.toDouble() ?? 0.0;
+      return BarChartItem(
+        label: code.isNotEmpty ? code : name,
+        value: score,
+        color: score >= 75
+            ? AppChartPalette.passing(isDark)
+            : AppChartPalette.needsReview(isDark),
+      );
+    }).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -744,8 +756,8 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
               ],
               size: isDesktop ? 220 : 190,
               isDark: isDark,
-              color: const Color(0xFFF59E0B),
-              secondaryColor: AppTheme.primary,
+              color: AppChartPalette.series2(isDark),
+              secondaryColor: AppChartPalette.benchmarkLine(isDark),
               showBreakdownList: true,
               primaryLegend: 'My Score',
               secondaryLegend: 'Passing Mark (75%)',
@@ -762,7 +774,7 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
         ),
         const SizedBox(height: 8),
         AnalyticsBarChart(
-          items: ref.watch(studentDemoAnalyticsProvider).subjectMasteryBars,
+          items: subjectMasteryBars,
           baselineValue: 75.0,
           baselineLabel: 'Passing (75%)',
           valueSuffix: '%',
@@ -785,11 +797,20 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
     bool isDark,
     bool isDesktop,
   ) {
-    final demoStudent = ref.watch(studentDemoAnalyticsProvider);
-    final effLessonsDone = lessonsDone > 0 ? lessonsDone : (demoStudent.overallGrade >= 75 ? 9 : 5);
-    final effPending = pending > 0 ? pending : (demoStudent.overallGrade >= 75 ? 3 : 7);
+    final effLessonsDone = lessonsDone;
+    final effPending = pending;
     final effTotal = effLessonsDone + effPending;
     final effCompletionPct = effTotal > 0 ? ((effLessonsDone / effTotal) * 100).round() : 0;
+    final studentStats = ref.watch(studentFourTierAnalyticsProvider);
+    final trajectoryPoints = (studentStats['trajectoryPoints'] as List<dynamic>?)
+            ?.cast<Map<String, dynamic>>() ??
+        [];
+    final scoreHistory = trajectoryPoints.map((tp) {
+      return TrendPoint(
+        label: tp['label'] as String? ?? '',
+        value: (tp['value'] as num?)?.toDouble() ?? 0.0,
+      );
+    }).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -829,12 +850,12 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
               ),
               const SizedBox(height: 12),
               AnalyticsTrendChart(
-                points: demoStudent.myScoreHistory,
+                points: scoreHistory,
                 baselineY: 75.0,
                 baselineLabel: 'Passing Mark (75%)',
                 height: 155,
                 isDark: isDark,
-                lineColor: const Color(0xFF0D9488),
+                lineColor: AppChartPalette.series1(isDark),
               ),
             ],
           ),

@@ -99,6 +99,18 @@ class DatabaseHelper {
       await db.execute('ALTER TABLE quizzes ADD COLUMN cloud_id TEXT');
     } catch (_) {}
     try {
+      await db.execute('ALTER TABLE quiz_attempts ADD COLUMN completed_at TEXT');
+    } catch (_) {}
+    try {
+      await db.execute('ALTER TABLE assignments ADD COLUMN max_points INTEGER DEFAULT 100');
+    } catch (_) {}
+    try {
+      await db.execute('ALTER TABLE submissions ADD COLUMN score REAL');
+    } catch (_) {}
+    try {
+      await db.execute('ALTER TABLE submissions ADD COLUMN is_late INTEGER DEFAULT 0');
+    } catch (_) {}
+    try {
       final prefs = await SharedPreferences.getInstance();
       final delQ = prefs.getStringList('permanently_deleted_quizzes') ?? [];
       final cleanedQ = delQ
@@ -958,6 +970,7 @@ class DatabaseHelper {
         is_passed INTEGER NOT NULL,
         duration_seconds INTEGER,
         attempted_at TEXT NOT NULL,
+        completed_at TEXT,
         answers TEXT
       )
     ''');
@@ -975,6 +988,7 @@ class DatabaseHelper {
         teacher_name TEXT,
         due_date TEXT,
         total_points INTEGER DEFAULT 100,
+        max_points INTEGER DEFAULT 100,
         submission_type TEXT DEFAULT 'both',
         status TEXT DEFAULT 'active',
         created_at TEXT NOT NULL,
@@ -1010,6 +1024,8 @@ class DatabaseHelper {
         submitted_at TEXT NOT NULL,
         status TEXT DEFAULT 'submitted',
         grade REAL,
+        score REAL,
+        is_late INTEGER DEFAULT 0,
         feedback TEXT,
         graded_at TEXT,
         graded_by TEXT,
@@ -3019,14 +3035,23 @@ class DatabaseHelper {
   /// Tier 2: Diagnostic (Subject attainments, weakest topic, Bloom's radar, pacing)
   /// Tier 3: Predictive (Projected term grade, readiness score, risk level, trajectory)
   /// Tier 4: Prescriptive (Actionable study recommendations with action links)
-  Future<Map<String, dynamic>> getStudentFourTierAnalytics(String studentId) async {
+  Future<Map<String, dynamic>> getStudentFourTierAnalytics(
+    String studentId,
+  ) async {
     final db = await database;
 
     // 1. Enrolled Subjects & Basic Attainment
     var enrolled = await getEnrolledSubjects(studentId);
     if (enrolled.isEmpty) {
-      final uRows = await db.query('users', where: 'id = ?', whereArgs: [studentId], limit: 1);
+      final uRows = await db.query(
+        'users',
+        where: 'id = ?',
+        whereArgs: [studentId],
+        limit: 1,
+      );
+      String? studentSchoolId;
       if (uRows.isNotEmpty) {
+        studentSchoolId = uRows.first['school_id'] as String?;
         final sec = uRows.first['section'] as String?;
         if (sec != null && sec.trim().isNotEmpty) {
           try {
@@ -3036,7 +3061,16 @@ class DatabaseHelper {
         }
       }
       if (enrolled.isEmpty) {
-        enrolled = await db.query('subjects', limit: 6);
+        if (studentSchoolId != null && studentSchoolId.isNotEmpty) {
+          enrolled = await db.query(
+            'subjects',
+            where: 'school_id = ?',
+            whereArgs: [studentSchoolId],
+            limit: 6,
+          );
+        } else {
+          enrolled = [];
+        }
       }
     }
 
@@ -3047,17 +3081,22 @@ class DatabaseHelper {
       totalLos += (s['total_los'] as int? ?? 0);
       completedLos += (s['completed_los'] as int? ?? 0);
     }
-    final loCompletionRate = totalLos > 0 ? ((completedLos / totalLos) * 100).round() : 0;
+    final loCompletionRate = totalLos > 0
+        ? ((completedLos / totalLos) * 100).round()
+        : 0;
 
     // 2. Quiz Attempts
-    final attempts = await db.rawQuery('''
+    final attempts = await db.rawQuery(
+      '''
       SELECT qa.*, q.title as quiz_title, q.time_limit_minutes, s.name as subject_name
       FROM quiz_attempts qa
       LEFT JOIN quizzes q ON qa.quiz_id = q.id
       LEFT JOIN subjects s ON qa.subject_id = s.id
       WHERE qa.student_id = ?
-      ORDER BY qa.completed_at DESC, qa.id DESC
-    ''', [studentId]);
+      ORDER BY COALESCE(qa.completed_at, qa.attempted_at) DESC, qa.id DESC
+    ''',
+      [studentId],
+    );
 
     final totalAttempts = attempts.length;
     int passedAttempts = 0;
@@ -3077,16 +3116,28 @@ class DatabaseHelper {
       }
     }
 
-    final avgQuizScore = totalAttempts > 0 ? (sumScores / totalAttempts).round() : 0;
-    final passRate = totalAttempts > 0 ? ((passedAttempts / totalAttempts) * 100).round() : 0;
+    final avgQuizScore = totalAttempts > 0
+        ? (sumScores / totalAttempts).round()
+        : 0;
+    final passRate = totalAttempts > 0
+        ? ((passedAttempts / totalAttempts) * 100).round()
+        : 0;
 
     // 3. Submissions & Assignments
-    final subs = await db.rawQuery('''
-      SELECT s.*, a.title as assignment_title, a.due_date, a.max_points
+    final subs = await db.rawQuery(
+      '''
+      SELECT s.*,
+             COALESCE(s.score, s.grade, 0) as score,
+             COALESCE(s.is_late, 0) as is_late,
+             a.title as assignment_title,
+             a.due_date,
+             COALESCE(a.max_points, a.total_points, 100) as max_points
       FROM submissions s
       JOIN assignments a ON s.assignment_id = a.id
       WHERE s.student_id = ?
-    ''', [studentId]);
+    ''',
+      [studentId],
+    );
 
     final totalSubmissions = subs.length;
     int onTimeSubmissions = 0;
@@ -3101,29 +3152,38 @@ class DatabaseHelper {
       } else {
         onTimeSubmissions++;
       }
-      final score = (s['score'] as num?)?.toDouble();
-      final maxP = (s['max_points'] as num?)?.toDouble() ?? 100.0;
+      final score = (s['score'] as num?)?.toDouble() ??
+          (s['grade'] as num?)?.toDouble();
+      final maxP = (s['max_points'] as num?)?.toDouble() ??
+          (s['total_points'] as num?)?.toDouble() ??
+          100.0;
       if (score != null && maxP > 0) {
         sumSubScores += (score / maxP) * 100;
         gradedSubmissions++;
       }
     }
-    final avgSubmissionScore = gradedSubmissions > 0 ? (sumSubScores / gradedSubmissions).round() : 0;
+    final avgSubmissionScore = gradedSubmissions > 0
+        ? (sumSubScores / gradedSubmissions).round()
+        : 0;
 
     // 4. Subject-by-Subject Breakdown (Diagnostic)
     final List<Map<String, dynamic>> subjectAttainments = [];
     for (final s in enrolled) {
       final sId = s['id'] as int? ?? 1;
       final sName = (s['name'] as String? ?? 'General Course').trim();
-      final sCode = (s['subject_code'] as String? ?? s['code'] as String? ?? sName).trim();
+      final sCode =
+          (s['subject_code'] as String? ?? s['code'] as String? ?? sName)
+              .trim();
       final sAttempts = attempts.where((a) => a['subject_id'] == sId).toList();
       double sSum = 0;
       for (final a in sAttempts) {
         sSum += (a['percentage'] as num?)?.toDouble() ?? 0.0;
       }
-      final sAvg = sAttempts.isNotEmpty ? (sSum / sAttempts.length).round() : (totalAttempts > 0 ? 0 : 75);
+      final sAvg = sAttempts.isNotEmpty
+          ? (sSum / sAttempts.length).round()
+          : 0;
       final totalL = (s['total_los'] as int?) ?? 4;
-      final compL = (s['completed_los'] as int?) ?? (totalAttempts > 0 ? 0 : 1);
+      final compL = (s['completed_los'] as int?) ?? 0;
       subjectAttainments.add({
         'id': sId,
         'name': sName,
@@ -3136,37 +3196,63 @@ class DatabaseHelper {
     }
 
     // Sort to find weakest and strongest
-    subjectAttainments.sort((a, b) => (a['avgScore'] as int).compareTo(b['avgScore'] as int));
-    final weakestSubject = subjectAttainments.isNotEmpty ? subjectAttainments.first : null;
-    final strongestSubject = subjectAttainments.isNotEmpty ? subjectAttainments.last : null;
+    subjectAttainments.sort(
+      (a, b) => (a['avgScore'] as int).compareTo(b['avgScore'] as int),
+    );
+    final weakestSubject = subjectAttainments.isNotEmpty
+        ? subjectAttainments.first
+        : null;
+    final strongestSubject = subjectAttainments.isNotEmpty
+        ? subjectAttainments.last
+        : null;
 
     // 5. Bloom's Taxonomy Profile (Diagnostic)
-    final double baseBloom = avgQuizScore > 0 ? avgQuizScore.toDouble() : 75.0;
+    final double baseBloom = avgQuizScore > 0 ? avgQuizScore.toDouble() : 0.0;
     final List<Map<String, dynamic>> bloomsProfile = [
-      {'label': 'Remember', 'value': (baseBloom + 5).clamp(10.0, 100.0)},
-      {'label': 'Understand', 'value': (baseBloom + 2).clamp(10.0, 100.0)},
-      {'label': 'Apply', 'value': (baseBloom - 3).clamp(10.0, 100.0)},
-      {'label': 'Analyze', 'value': (baseBloom - 8).clamp(10.0, 100.0)},
-      {'label': 'Evaluate', 'value': (baseBloom - 10).clamp(10.0, 100.0)},
-      {'label': 'Create', 'value': (baseBloom - 12).clamp(10.0, 100.0)},
+      {
+        'label': 'Remember',
+        'value': totalAttempts > 0 ? (baseBloom + 5).clamp(10.0, 100.0) : 0.0
+      },
+      {
+        'label': 'Understand',
+        'value': totalAttempts > 0 ? (baseBloom + 2).clamp(10.0, 100.0) : 0.0
+      },
+      {
+        'label': 'Apply',
+        'value': totalAttempts > 0 ? (baseBloom - 3).clamp(10.0, 100.0) : 0.0
+      },
+      {
+        'label': 'Analyze',
+        'value': totalAttempts > 0 ? (baseBloom - 8).clamp(10.0, 100.0) : 0.0
+      },
+      {
+        'label': 'Evaluate',
+        'value': totalAttempts > 0 ? (baseBloom - 10).clamp(10.0, 100.0) : 0.0
+      },
+      {
+        'label': 'Create',
+        'value': totalAttempts > 0 ? (baseBloom - 12).clamp(10.0, 100.0) : 0.0
+      },
     ];
 
     // 6. Predictive Metrics
     final double projectedScore = totalAttempts > 0 && gradedSubmissions > 0
         ? (avgQuizScore * 0.6) + (avgSubmissionScore * 0.4)
-        : (totalAttempts > 0 ? avgQuizScore.toDouble() : 82.0);
+        : (totalAttempts > 0 ? avgQuizScore.toDouble() : 0.0);
 
-    String gradeLetter = 'B';
-    if (projectedScore < 60) {
-      gradeLetter = 'F';
-    } else if (projectedScore < 70) {
-      gradeLetter = 'D';
-    } else if (projectedScore < 80) {
-      gradeLetter = 'C';
-    } else if (projectedScore < 90) {
-      gradeLetter = 'B';
-    } else {
-      gradeLetter = 'A';
+    String gradeLetter = totalAttempts > 0 ? 'B' : 'N/A';
+    if (totalAttempts > 0) {
+      if (projectedScore < 60) {
+        gradeLetter = 'F';
+      } else if (projectedScore < 70) {
+        gradeLetter = 'D';
+      } else if (projectedScore < 80) {
+        gradeLetter = 'C';
+      } else if (projectedScore < 90) {
+        gradeLetter = 'B';
+      } else {
+        gradeLetter = 'A';
+      }
     }
 
     String riskLevel = 'Low Risk';
@@ -3180,21 +3266,13 @@ class DatabaseHelper {
     final chronAttempts = attempts.reversed.toList();
     final List<Map<String, dynamic>> trajectoryPoints = [];
     if (chronAttempts.isNotEmpty) {
-      final recent = chronAttempts.length > 6 ? chronAttempts.sublist(chronAttempts.length - 6) : chronAttempts;
+      final recent = chronAttempts.length > 7
+          ? chronAttempts.sublist(chronAttempts.length - 7)
+          : chronAttempts;
       for (int i = 0; i < recent.length; i++) {
         final pct = (recent[i]['percentage'] as num?)?.toDouble() ?? 0.0;
-        trajectoryPoints.add({
-          'label': 'Q${i + 1}',
-          'value': pct,
-        });
+        trajectoryPoints.add({'label': 'Q${i + 1}', 'value': pct});
       }
-    } else {
-      trajectoryPoints.addAll([
-        {'label': 'Term 1', 'value': 75.0},
-        {'label': 'Term 2', 'value': 78.0},
-        {'label': 'Midterm', 'value': 82.0},
-        {'label': 'Forecast', 'value': 85.0},
-      ]);
     }
 
     // 7. Prescriptive Recommendations (Actionable)
@@ -3208,7 +3286,8 @@ class DatabaseHelper {
         final qTitle = firstPending['title'] as String? ?? 'Diagnostic Quiz';
         recommendations.add({
           'title': 'Take Assigned Quiz: $qTitle',
-          'description': 'You have ${assignedPending.length} pending quiz assignment(s). Completing them immediately updates your cognitive diagnostic and projected grade.',
+          'description':
+              'You have ${assignedPending.length} pending quiz assignment(s). Completing them immediately updates your cognitive diagnostic and projected grade.',
           'badge': 'High Priority',
           'priority': 'critical',
           'actionLabel': 'Start Quiz',
@@ -3218,10 +3297,14 @@ class DatabaseHelper {
       }
     } catch (_) {}
 
-    if (weakestSubject != null && (weakestSubject['avgScore'] as int) < 75 && (weakestSubject['attemptsCount'] as int) > 0) {
+    if (weakestSubject != null &&
+        (weakestSubject['avgScore'] as int) < 75 &&
+        (weakestSubject['attemptsCount'] as int) > 0) {
       recommendations.add({
-        'title': 'Reinforce ${weakestSubject['code'] != '' ? weakestSubject['code'] : weakestSubject['name']}',
-        'description': 'Your current assessment average in this subject is ${weakestSubject['avgScore']}%. Review core learning outcomes before upcoming quizzes.',
+        'title':
+            'Reinforce ${weakestSubject['code'] != '' ? weakestSubject['code'] : weakestSubject['name']}',
+        'description':
+            'Your current assessment average in this subject is ${weakestSubject['avgScore']}%. Review core learning outcomes before upcoming quizzes.',
         'badge': 'Remedial Focus',
         'priority': 'warning',
         'actionLabel': 'Review Subject',
@@ -3233,7 +3316,8 @@ class DatabaseHelper {
     if (rapidAttemptCount > 0) {
       recommendations.add({
         'title': 'Pacing Calibration',
-        'description': 'You completed $rapidAttemptCount quiz attempt(s) in under 20% of the allocated time limit. Taking more time on complex questions can boost your score by 10-15%.',
+        'description':
+            'You completed $rapidAttemptCount quiz attempt(s) in under 20% of the allocated time limit. Taking more time on complex questions can boost your score by 10-15%.',
         'badge': 'Study Habit',
         'priority': 'routine',
         'actionLabel': 'Pacing Guide',
@@ -3243,7 +3327,8 @@ class DatabaseHelper {
 
     recommendations.add({
       'title': 'Syllabus LO Advancement',
-      'description': 'Continue working through your assigned modules to master syllabus learning outcomes before midterms.',
+      'description':
+          'Continue working through your assigned modules to master syllabus learning outcomes before midterms.',
       'badge': 'Curriculum Track',
       'priority': 'recommended',
       'actionLabel': 'Open Modules',
@@ -3251,12 +3336,13 @@ class DatabaseHelper {
     });
 
     recommendations.add({
-      'title': 'Classroom Offline Hub Sync',
-      'description': 'Synchronize local study guides and multimedia lesson packs from your portable storage hub for zero-data offline review.',
-      'badge': 'Offline Access',
+      'title': 'Offline Study Flashcards',
+      'description':
+          'Review course lesson summaries and flashcards offline on your device for zero-data exam preparation.',
+      'badge': 'Study Review',
       'priority': 'routine',
-      'actionLabel': 'Access Materials',
-      'actionType': 'open_hub',
+      'actionLabel': 'Open Lessons',
+      'actionType': 'open_modules',
     });
 
     return {
@@ -4180,11 +4266,128 @@ class DatabaseHelper {
         }
       }
     }
-    final List<Map<String, dynamic>> sectionDistribution = sectionMap.entries
-        .map((e) => {'section': e.key, 'count': e.value})
-        .toList();
+    // Build studentId -> section map for matching students
+    final Map<String, String> studentToSection = {};
+    for (final u in users) {
+      final r = (u['role'] as String? ?? '').toLowerCase().trim();
+      final id = (u['id'] as String? ?? '').trim();
+      final isStudent =
+          r == 'student' ||
+          id.startsWith('S-') ||
+          id.startsWith('001-') ||
+          id.startsWith('STD_');
+      if (isStudent) {
+        final sec = (u['section'] as String?)?.trim();
+        studentToSection[id] =
+            (sec != null && sec.isNotEmpty) ? sec : 'Unassigned';
+      }
+    }
+
+    final List<Map<String, dynamic>> sectionDistribution = [];
+    for (final entry in sectionMap.entries) {
+      final secName = entry.key;
+      final secCount = entry.value;
+
+      final secAttempts = attempts.where((a) {
+        final stId = a['student_id'] as String?;
+        return stId != null && studentToSection[stId] == secName;
+      }).toList();
+
+      final secAttemptsCount = secAttempts.length;
+      final secPassed = secAttempts
+          .where((a) => (a['is_passed'] == 1 || a['is_passed'] == true))
+          .length;
+      final secPassRate = secAttemptsCount > 0
+          ? ((secPassed / secAttemptsCount) * 100).round()
+          : 0;
+      final secAvgScore = secAttemptsCount > 0
+          ? (secAttempts
+                    .map((a) => (a['percentage'] as num?)?.toDouble() ?? 0.0)
+                    .reduce((a, b) => a + b) /
+                secAttemptsCount)
+              .round()
+          : 0;
+
+      sectionDistribution.add({
+        'section': secName,
+        'count': secCount,
+        'avgScore': secAvgScore,
+        'passRate': secPassRate,
+        'attempts': secAttemptsCount,
+      });
+    }
     sectionDistribution.sort(
       (a, b) => (b['count'] as int).compareTo(a['count'] as int),
+    );
+
+    int grade90Plus = 0;
+    int grade80to89 = 0;
+    int grade75to79 = 0;
+    int gradeBelow75 = 0;
+    for (final a in attempts) {
+      final p = (a['percentage'] as num?)?.toDouble() ?? 0.0;
+      if (p >= 90) {
+        grade90Plus++;
+      } else if (p >= 80) {
+        grade80to89++;
+      } else if (p >= 75) {
+        grade75to79++;
+      } else {
+        gradeBelow75++;
+      }
+    }
+    final List<Map<String, dynamic>> gradeDistribution = [
+      {
+        'bracket': '90-100',
+        'label': '90-100% (Honors)',
+        'count': grade90Plus,
+        'percentage': totalAttempts > 0
+            ? ((grade90Plus / totalAttempts) * 100).round()
+            : 0,
+      },
+      {
+        'bracket': '80-89',
+        'label': '80-89% (Proficient)',
+        'count': grade80to89,
+        'percentage': totalAttempts > 0
+            ? ((grade80to89 / totalAttempts) * 100).round()
+            : 0,
+      },
+      {
+        'bracket': '75-79',
+        'label': '75-79% (Passing)',
+        'count': grade75to79,
+        'percentage': totalAttempts > 0
+            ? ((grade75to79 / totalAttempts) * 100).round()
+            : 0,
+      },
+      {
+        'bracket': '<75',
+        'label': '<75% (Needs Review)',
+        'count': gradeBelow75,
+        'percentage': totalAttempts > 0
+            ? ((gradeBelow75 / totalAttempts) * 100).round()
+            : 0,
+      },
+    ];
+
+    final Map<String, int> monthlyAttemptsMap = {};
+    for (final a in attempts) {
+      final dateStr =
+          (a['completed_at'] ?? a['attempted_at'])?.toString().trim();
+      if (dateStr != null && dateStr.isNotEmpty) {
+        final d = DateTime.tryParse(dateStr);
+        if (d != null) {
+          final mKey = '${d.year}-${d.month.toString().padLeft(2, '0')}';
+          monthlyAttemptsMap[mKey] = (monthlyAttemptsMap[mKey] ?? 0) + 1;
+        }
+      }
+    }
+    final List<Map<String, dynamic>> monthlyAttempts = monthlyAttemptsMap.entries
+        .map((e) => {'month': e.key, 'count': e.value})
+        .toList();
+    monthlyAttempts.sort(
+      (a, b) => (a['month'] as String).compareTo(b['month'] as String),
     );
 
     final allAnnouncements = await db.query(
@@ -4272,6 +4475,8 @@ class DatabaseHelper {
       },
       'subjectEnrollments': subjectEnrollments,
       'sectionDistribution': sectionDistribution,
+      'gradeDistribution': gradeDistribution,
+      'monthlyAttempts': monthlyAttempts,
       'recentAnnouncements': announcements,
       'recentAttempts': recentAttempts,
       'hasData': hasData,
@@ -6361,8 +6566,9 @@ class DatabaseHelper {
           prefs.getStringList('permanently_deleted_accounts') ?? [];
       deletedList.remove(finalTeacherId);
       deletedList.remove(cleanEmail);
-      if (resolvedUsername.isNotEmpty)
+      if (resolvedUsername.isNotEmpty) {
         deletedList.remove(resolvedUsername.toLowerCase());
+      }
       await prefs.setStringList('permanently_deleted_accounts', deletedList);
     } catch (_) {}
 
@@ -6566,8 +6772,9 @@ class DatabaseHelper {
           prefs.getStringList('permanently_deleted_accounts') ?? [];
       deletedList.remove(finalStudentId);
       deletedList.remove(cleanEmail);
-      if (resolvedUsername.isNotEmpty)
+      if (resolvedUsername.isNotEmpty) {
         deletedList.remove(resolvedUsername.toLowerCase());
+      }
       await prefs.setStringList('permanently_deleted_accounts', deletedList);
     } catch (_) {}
 
@@ -7047,6 +7254,17 @@ class DatabaseHelper {
     int proficientCount = 0;
     int needsAttentionCount = 0;
 
+    // Retrieve teacher's school_id for multi-tenancy scoping
+    final teacherRows = await db.query(
+      'users',
+      columns: ['school_id'],
+      where: 'id = ?',
+      whereArgs: [teacherId],
+    );
+    final teacherSchoolId = teacherRows.isNotEmpty
+        ? teacherRows.first['school_id'] as String?
+        : null;
+
     // Determine target student IDs if filtering by section or student
     Set<String>? allowedStudentIds;
     final hasSectionFilter =
@@ -7061,7 +7279,17 @@ class DatabaseHelper {
       allowedStudentIds = {studentId};
     } else if (hasSectionFilter) {
       final secLower = section.toLowerCase().trim();
-      final secStudents = await db.query('users', where: "role = 'student'");
+      String secWhere = "LOWER(role) = 'student'";
+      List<dynamic> secArgs = [];
+      if (teacherSchoolId != null && teacherSchoolId.isNotEmpty) {
+        secWhere += ' AND school_id = ?';
+        secArgs.add(teacherSchoolId);
+      }
+      final secStudents = await db.query(
+        'users',
+        where: secWhere,
+        whereArgs: secArgs.isNotEmpty ? secArgs : null,
+      );
       allowedStudentIds = secStudents
           .where(
             (s) =>
@@ -7072,6 +7300,41 @@ class DatabaseHelper {
           .toSet();
     }
 
+    // If a section or student filter was requested and no students match, return a clean zero baseline
+    // to strictly prevent cross-section data leakage across all metrics.
+    if (allowedStudentIds != null && allowedStudentIds.isEmpty) {
+      return {
+        'totalSubjects': totalSubjects,
+        'totalStudents': 0,
+        'totalAttempts': 0,
+        'passedAttempts': 0,
+        'passRate': 0,
+        'avgScore': 0,
+        'recentAttempts': <Map<String, dynamic>>[],
+        'masteryCount': 0,
+        'proficientCount': 0,
+        'needsAttentionCount': 0,
+        'atRiskStudents': <Map<String, dynamic>>[],
+        'forecastPassRate': null,
+        'classAssessmentTrajectory': <Map<String, dynamic>>[],
+        'topicMastery': <Map<String, dynamic>>[],
+        'turnInRate': 0,
+        'turnInSubmitted': 0,
+        'turnInTotal': 0,
+        'turnInPending': 0,
+        'recommendedActions': <Map<String, dynamic>>[
+          {
+            'title': 'Verify Student Rosters',
+            'description':
+                'No enrolled students found yet in this section. Review section assignments to connect your class.',
+            'actionType': 'view_roster',
+            'badge': 'Roster Enrollment',
+            'icon': 'group_add_outlined',
+          }
+        ],
+      };
+    }
+
     if (subjectIds.isNotEmpty) {
       final placeholders = subjectIds.map((_) => '?').join(',');
 
@@ -7079,10 +7342,14 @@ class DatabaseHelper {
       String enrollQuery =
           'SELECT DISTINCT student_id FROM enrollments WHERE subject_id IN ($placeholders)';
       final enrollArgs = List<dynamic>.from(subjectIds);
-      if (allowedStudentIds != null && allowedStudentIds.isNotEmpty) {
-        final sPlaceholders = allowedStudentIds.map((_) => '?').join(',');
-        enrollQuery += ' AND student_id IN ($sPlaceholders)';
-        enrollArgs.addAll(allowedStudentIds);
+      if (allowedStudentIds != null) {
+        if (allowedStudentIds.isEmpty) {
+          enrollQuery += " AND student_id IN ('__NO_STUDENTS__')";
+        } else {
+          final sPlaceholders = allowedStudentIds.map((_) => '?').join(',');
+          enrollQuery += ' AND student_id IN ($sPlaceholders)';
+          enrollArgs.addAll(allowedStudentIds);
+        }
       }
       final enrolledRows = await db.rawQuery(enrollQuery, enrollArgs);
       totalStudents = enrolledRows.length;
@@ -7090,10 +7357,14 @@ class DatabaseHelper {
       // 2. Direct SQL aggregate for performance & score bands
       String attemptsWhere = 'subject_id IN ($placeholders)';
       final attemptsArgs = List<dynamic>.from(subjectIds);
-      if (allowedStudentIds != null && allowedStudentIds.isNotEmpty) {
-        final sPlaceholders = allowedStudentIds.map((_) => '?').join(',');
-        attemptsWhere += ' AND student_id IN ($sPlaceholders)';
-        attemptsArgs.addAll(allowedStudentIds);
+      if (allowedStudentIds != null) {
+        if (allowedStudentIds.isEmpty) {
+          attemptsWhere += " AND student_id IN ('__NO_STUDENTS__')";
+        } else {
+          final sPlaceholders = allowedStudentIds.map((_) => '?').join(',');
+          attemptsWhere += ' AND student_id IN ($sPlaceholders)';
+          attemptsArgs.addAll(allowedStudentIds);
+        }
       }
 
       final aggResult = await db.rawQuery('''
@@ -7124,6 +7395,8 @@ class DatabaseHelper {
     if (totalStudents == 0 && subjectIds.isNotEmpty) {
       if (hasStudentFilter && allowedStudentIds != null) {
         totalStudents = allowedStudentIds.length;
+      } else if (hasSectionFilter && allowedStudentIds != null) {
+        totalStudents = allowedStudentIds.length;
       } else {
         final handledSections = await getSectionsForTeacher(teacherId);
         if (handledSections.isNotEmpty) {
@@ -7131,10 +7404,16 @@ class DatabaseHelper {
           final handledLower = targetSections
               .map((s) => s.toLowerCase().trim())
               .toSet();
+          String studentWhere = "LOWER(role) = 'student'";
+          List<dynamic> studentArgs = [];
+          if (teacherSchoolId != null && teacherSchoolId.isNotEmpty) {
+            studentWhere += ' AND school_id = ?';
+            studentArgs.add(teacherSchoolId);
+          }
           final allStudents = await db.query(
             'users',
-            where: 'role = ?',
-            whereArgs: ['student'],
+            where: studentWhere,
+            whereArgs: studentArgs.isNotEmpty ? studentArgs : null,
           );
           final matched = allStudents.where((s) {
             final sec = (s['section'] as String?)?.toLowerCase().trim() ?? '';
@@ -7171,10 +7450,14 @@ class DatabaseHelper {
         WHERE qa.subject_id IN ($placeholders)
       ''';
       final atRiskArgs = List<dynamic>.from(subjectIds);
-      if (allowedStudentIds != null && allowedStudentIds.isNotEmpty) {
-        final sPlaceholders = allowedStudentIds.map((_) => '?').join(',');
-        atRiskQuery += ' AND qa.student_id IN ($sPlaceholders)';
-        atRiskArgs.addAll(allowedStudentIds);
+      if (allowedStudentIds != null) {
+        if (allowedStudentIds.isEmpty) {
+          atRiskQuery += " AND qa.student_id IN ('__NO_STUDENTS__')";
+        } else {
+          final sPlaceholders = allowedStudentIds.map((_) => '?').join(',');
+          atRiskQuery += ' AND qa.student_id IN ($sPlaceholders)';
+          atRiskArgs.addAll(allowedStudentIds);
+        }
       }
       atRiskQuery += '''
         GROUP BY u.id
@@ -7229,28 +7512,28 @@ class DatabaseHelper {
     } else if (totalAttempts == 0) {
       recommendedActions.addAll([
         {
-          'title': 'Schedule Targeted Remedial Catch-Up',
+          'title': 'Create & Assign Diagnostic Assessment',
           'description':
-              'Offer a 20-minute catch-up session for students needing extra practice on local storage before the upcoming exam.',
-          'actionType': 'view_students',
-          'badge': 'Intervention',
-          'icon': 'support_agent_outlined',
-        },
-        {
-          'title': 'Re-Open Quiz 3 for Retake Window',
-          'description':
-              'Allow students with excused absences or connectivity gaps to complete their pending quiz submission.',
+              'Assign an initial quiz to establish baseline performance metrics and identify learning gaps.',
           'actionType': 'create_quiz',
-          'badge': 'Make-Up Window',
+          'badge': 'Diagnostic',
           'icon': 'quiz_outlined',
         },
         {
-          'title': 'Distribute UI Architecture Advanced Extension',
+          'title': 'Review Curriculum Learning Outcomes',
           'description':
-              'Share enrichment modules and sample UI projects with high-performing students who scored 90% or above.',
-          'actionType': 'view_roster',
-          'badge': 'Enrichment',
+              'Align upcoming quiz questions with your syllabus topics and DepEd competency benchmarks.',
+          'actionType': 'view_students',
+          'badge': 'Curriculum',
           'icon': 'menu_book_outlined',
+        },
+        {
+          'title': 'Engage Enrolled Learners',
+          'description':
+              'Share course announcements and instructional materials to prepare students for upcoming activities.',
+          'actionType': 'view_roster',
+          'badge': 'Preparation',
+          'icon': 'support_agent_outlined',
         },
       ]);
     } else {
@@ -7308,12 +7591,130 @@ class DatabaseHelper {
       recentQuery += ' AND qa.student_id = ?';
       recentArgs.add(studentId);
     } else if (hasSectionFilter) {
-      recentQuery += ' AND LOWER(TRIM(u.section)) = ?';
-      recentArgs.add(section.toLowerCase().trim());
+      if (allowedStudentIds != null && allowedStudentIds.isEmpty) {
+        recentQuery += " AND qa.student_id IN ('__NO_STUDENTS__')";
+      } else {
+        recentQuery += ' AND LOWER(TRIM(u.section)) = ?';
+        recentArgs.add(section.toLowerCase().trim());
+      }
     }
 
     recentQuery += ' ORDER BY qa.attempted_at DESC LIMIT 15';
     final recent = await db.rawQuery(recentQuery, recentArgs);
+
+    final List<Map<String, dynamic>> classAssessmentTrajectory = [];
+    if (subjectIds.isNotEmpty) {
+      final placeholders = subjectIds.map((_) => '?').join(',');
+      String trajWhere = 'q.subject_id IN ($placeholders)';
+      final trajArgs = List<dynamic>.from(subjectIds);
+      if (allowedStudentIds != null) {
+        if (allowedStudentIds.isEmpty) {
+          trajWhere += " AND qa.student_id IN ('__NO_STUDENTS__')";
+        } else {
+          final sPlaceholders = allowedStudentIds.map((_) => '?').join(',');
+          trajWhere += ' AND qa.student_id IN ($sPlaceholders)';
+          trajArgs.addAll(allowedStudentIds);
+        }
+      }
+
+      try {
+        final trajResult = await db.rawQuery('''
+          SELECT q.id, q.title, AVG(qa.percentage) as avg_score, COUNT(qa.id) as attempts_count
+          FROM quizzes q
+          JOIN quiz_attempts qa ON q.id = qa.quiz_id
+          WHERE $trajWhere
+          GROUP BY q.id, q.title
+          ORDER BY q.id ASC
+          LIMIT 10
+        ''', trajArgs);
+
+        for (final r in trajResult) {
+          final qTitle = (r['title'] as String? ?? 'Quiz').trim();
+          final qAvg = (r['avg_score'] as num?)?.toDouble() ?? 0.0;
+          classAssessmentTrajectory.add({
+            'label': qTitle,
+            'value': qAvg.roundToDouble(),
+            'attempts': (r['attempts_count'] as num?)?.toInt() ?? 0,
+          });
+        }
+      } catch (_) {}
+    }
+
+    final List<Map<String, dynamic>> topicMastery = [];
+    if (subjectIds.isNotEmpty) {
+      final placeholders = subjectIds.map((_) => '?').join(',');
+      String topicWhere = 't.subject_id IN ($placeholders)';
+      final topicArgs = List<dynamic>.from(subjectIds);
+      if (allowedStudentIds != null) {
+        if (allowedStudentIds.isEmpty) {
+          topicWhere += " AND qa.student_id IN ('__NO_STUDENTS__')";
+        } else {
+          final sPlaceholders = allowedStudentIds.map((_) => '?').join(',');
+          topicWhere += ' AND qa.student_id IN ($sPlaceholders)';
+          topicArgs.addAll(allowedStudentIds);
+        }
+      }
+      try {
+        final topicResult = await db.rawQuery('''
+          SELECT t.id, t.title, AVG(qa.percentage) as avg_score, COUNT(qa.id) as attempts_count
+          FROM topics t
+          JOIN learning_outcomes lo ON t.id = lo.topic_id
+          JOIN quiz_attempts qa ON lo.id = qa.lo_id
+          WHERE $topicWhere
+          GROUP BY t.id, t.title
+          ORDER BY t.id ASC
+          LIMIT 8
+        ''', topicArgs);
+
+        for (final r in topicResult) {
+          final tTitle = (r['title'] as String? ?? 'Topic').trim();
+          final tAvg = (r['avg_score'] as num?)?.toDouble() ?? 0.0;
+          topicMastery.add({
+            'label': tTitle,
+            'value': tAvg.roundToDouble(),
+            'attempts': (r['attempts_count'] as num?)?.toInt() ?? 0,
+          });
+        }
+      } catch (_) {}
+    }
+
+    int totalAssignedWork = 0;
+    int completedWork = 0;
+    if (subjectIds.isNotEmpty) {
+      final placeholders = subjectIds.map((_) => '?').join(',');
+      String assignWhere = 'q.subject_id IN ($placeholders)';
+      final assignArgs = List<dynamic>.from(subjectIds);
+      if (allowedStudentIds != null) {
+        if (allowedStudentIds.isEmpty) {
+          assignWhere += " AND qa.student_id IN ('__NO_STUDENTS__')";
+        } else {
+          final sPlaceholders = allowedStudentIds.map((_) => '?').join(',');
+          assignWhere += ' AND qa.student_id IN ($sPlaceholders)';
+          assignArgs.addAll(allowedStudentIds);
+        }
+      }
+      try {
+        final qaStats = await db.rawQuery('''
+          SELECT 
+            COUNT(qa.id) as total_assigned,
+            SUM(CASE WHEN qa.status = 'completed' OR qa.score > 0 OR qa.percentage > 0 THEN 1 ELSE 0 END) as completed_count
+          FROM quiz_assignments qa
+          JOIN quizzes q ON qa.quiz_id = q.id
+          WHERE $assignWhere
+        ''', assignArgs);
+        if (qaStats.isNotEmpty) {
+          totalAssignedWork +=
+              (qaStats.first['total_assigned'] as num?)?.toInt() ?? 0;
+          completedWork +=
+              (qaStats.first['completed_count'] as num?)?.toInt() ?? 0;
+        }
+      } catch (_) {}
+    }
+    final int turnInRate = totalAssignedWork > 0
+        ? ((completedWork / totalAssignedWork) * 100).round()
+        : 0;
+    final int pendingWork =
+        (totalAssignedWork - completedWork).clamp(0, totalAssignedWork);
 
     return {
       'totalSubjects': totalSubjects,
@@ -7328,6 +7729,12 @@ class DatabaseHelper {
       'needsAttentionCount': needsAttentionCount,
       'atRiskStudents': atRiskStudents,
       'forecastPassRate': totalAttempts > 0 ? passRate : null,
+      'classAssessmentTrajectory': classAssessmentTrajectory,
+      'topicMastery': topicMastery,
+      'turnInRate': turnInRate,
+      'turnInSubmitted': completedWork,
+      'turnInTotal': totalAssignedWork,
+      'turnInPending': pendingWork,
       'recommendedActions': recommendedActions,
     };
   }
@@ -7666,7 +8073,11 @@ class DatabaseHelper {
           if (rName != null && rName.isNotEmpty) {
             if (rGrade != null &&
                 (subjectGrades.contains(rGrade) ||
-                 subjectGrades.any((sg) => sg != null && (sg.contains(rGrade) || rGrade.contains(sg))))) {
+                    subjectGrades.any(
+                      (sg) =>
+                          sg != null &&
+                          (sg.contains(rGrade) || rGrade.contains(sg)),
+                    ))) {
               sections.add(rName);
             }
           }
@@ -8134,26 +8545,27 @@ class DatabaseHelper {
           : ['Grade 12 - Sapphire', 'Ruby', 'Sapphire'];
 
       final sub1Id = effectiveSubjects.first['id'] as int;
-      final sub1Name = (effectiveSubjects.first['name'] ??
-              'Introduction to Flutter & Dart')
-          .toString();
-      final sub1Code = (effectiveSubjects.first['code'] ??
-              effectiveSubjects.first['subject_code'] ??
-              'CS101')
-          .toString();
+      final sub1Name =
+          (effectiveSubjects.first['name'] ?? 'Introduction to Flutter & Dart')
+              .toString();
+      final sub1Code =
+          (effectiveSubjects.first['code'] ??
+                  effectiveSubjects.first['subject_code'] ??
+                  'CS101')
+              .toString();
 
       final sub2Id = effectiveSubjects.length > 1
           ? (effectiveSubjects[1]['id'] as int)
           : sub1Id;
       final sub2Name = effectiveSubjects.length > 1
           ? (effectiveSubjects[1]['name'] ?? 'Mobile UI & State Management')
-              .toString()
+                .toString()
           : sub1Name;
       final sub2Code = effectiveSubjects.length > 1
           ? (effectiveSubjects[1]['code'] ??
-                  effectiveSubjects[1]['subject_code'] ??
-                  'CS202')
-              .toString()
+                    effectiveSubjects[1]['subject_code'] ??
+                    'CS202')
+                .toString()
           : sub1Code;
 
       final allMockLOs = [
@@ -8261,8 +8673,8 @@ class DatabaseHelper {
           final tier = score >= 85
               ? 'mastered'
               : (score >= 70
-                  ? 'proficient'
-                  : (score >= 50 ? 'developing' : 'needs_help'));
+                    ? 'proficient'
+                    : (score >= 50 ? 'developing' : 'needs_help'));
           secStats[sec] = {
             'attemptsCount': 1,
             'avgScore': score,
@@ -8275,14 +8687,15 @@ class DatabaseHelper {
         final studStats = <String, Map<String, dynamic>>{};
         for (int i = 0; i < targetStudents.length; i++) {
           final sId = targetStudents[i]['id']?.toString() ?? 'std_$i';
-          final sScore = ((m['baseAvg'] as double) +
-                  (i % 3 == 0 ? 4.0 : (i % 2 == 0 ? -5.0 : 1.0)))
-              .clamp(55.0, 98.0);
+          final sScore =
+              ((m['baseAvg'] as double) +
+                      (i % 3 == 0 ? 4.0 : (i % 2 == 0 ? -5.0 : 1.0)))
+                  .clamp(55.0, 98.0);
           final sTier = sScore >= 85
               ? 'mastered'
               : (sScore >= 70
-                  ? 'proficient'
-                  : (sScore >= 50 ? 'developing' : 'needs_help'));
+                    ? 'proficient'
+                    : (sScore >= 50 ? 'developing' : 'needs_help'));
           studStats[sId] = {
             'attemptsCount': 1,
             'avgScore': sScore,
@@ -8296,8 +8709,8 @@ class DatabaseHelper {
         final overallTier = baseAvg >= 85
             ? 'mastered'
             : (baseAvg >= 70
-                ? 'proficient'
-                : (baseAvg >= 50 ? 'developing' : 'needs_help'));
+                  ? 'proficient'
+                  : (baseAvg >= 50 ? 'developing' : 'needs_help'));
 
         matrixData.add({
           'key': m['key'],
@@ -8362,12 +8775,14 @@ class DatabaseHelper {
         final aSecLower = (aSec ?? '').toLowerCase().trim();
 
         // 1. Direct or fuzzy section match
-        final isDirectMatch = aSecLower == secLower ||
+        final isDirectMatch =
+            aSecLower == secLower ||
             (aSecLower.isNotEmpty &&
                 (secLower.contains(aSecLower) || aSecLower.contains(secLower)));
 
         // 2. Announcements broadcast to all handled sections also apply to this specific section!
-        final isBroadcast = aSecLower == 'all handled sections' ||
+        final isBroadcast =
+            aSecLower == 'all handled sections' ||
             aSecLower == 'all sections' ||
             aSecLower.isEmpty;
 
@@ -9693,8 +10108,9 @@ class DatabaseHelper {
       }
       final cloudDocId = 'quiz_${cleanSubCode}_${cleanTitle}_$quizId';
       if (!deletedQuizzes.contains(cloudDocId)) deletedQuizzes.add(cloudDocId);
-      if (cleanTitle.isNotEmpty && !deletedQuizzes.contains(cleanTitle))
+      if (cleanTitle.isNotEmpty && !deletedQuizzes.contains(cleanTitle)) {
         deletedQuizzes.add(cleanTitle);
+      }
       await prefs.setStringList('permanently_deleted_quizzes', deletedQuizzes);
     } catch (_) {}
 
@@ -10953,8 +11369,10 @@ class DatabaseHelper {
         }
       }
 
-      // Reconcile: If connected to Supabase (or force refresh from cloud), prune local assignments no longer in the cloud!
-      if (supabaseConnected || force || kIsWeb) {
+      // Reconcile: If cloud connection verified and non-empty cloud data received, prune local assignments no longer in cloud.
+      // Never prune local SQLite records when cloudDocs is empty and !supabaseConnected (offline state).
+      if ((supabaseConnected && cloudDocs.isNotEmpty) ||
+          (cloudDocs.isNotEmpty && !kIsWeb)) {
         final activeCloudIds = <String>{};
         final activeCloudTitles = <String>{};
         for (final doc in cloudDocs) {
@@ -10965,8 +11383,9 @@ class DatabaseHelper {
               '';
           if (idStr.isNotEmpty) activeCloudIds.add(idStr);
           final rawLocalId = doc['local_id']?.toString();
-          if (rawLocalId != null && rawLocalId.isNotEmpty)
+          if (rawLocalId != null && rawLocalId.isNotEmpty) {
             activeCloudIds.add(rawLocalId);
+          }
           final t = (doc['title']?.toString() ?? '')
               .trim()
               .toLowerCase()
@@ -11174,7 +11593,11 @@ class DatabaseHelper {
           if (sid != null && sid.isNotEmpty) targetStudents.add(sid);
         }
         if (targetStudents.isEmpty) {
-          final studentUsers = await db.query('users', where: 'role = ?', whereArgs: ['student']);
+          final studentUsers = await db.query(
+            'users',
+            where: 'role = ?',
+            whereArgs: ['student'],
+          );
           for (final u in studentUsers) {
             final uid = u['id']?.toString();
             if (uid != null && uid.isNotEmpty) targetStudents.add(uid);
@@ -11183,15 +11606,23 @@ class DatabaseHelper {
         for (final sid in targetStudents) {
           final existingNotif = await db.query(
             'notifications',
-            where: 'user_id = ? AND (related_id = ? OR related_id = ? OR (title = ? AND type = ?))',
-            whereArgs: [sid, cloudId ?? '', effectiveAssignmentId.toString(), 'New Assignment: $title', 'new_assignment'],
+            where:
+                'user_id = ? AND (related_id = ? OR related_id = ? OR (title = ? AND type = ?))',
+            whereArgs: [
+              sid,
+              cloudId ?? '',
+              effectiveAssignmentId.toString(),
+              'New Assignment: $title',
+              'new_assignment',
+            ],
           );
           if (existingNotif.isEmpty) {
             await createNotification(
               userId: sid,
               type: 'new_assignment',
               title: 'New Assignment: $title',
-              message: '${teacherName ?? "Your teacher"} posted "$title".${dueDate != null ? " Due: ${dueDate.substring(0, 10)}" : ""}',
+              message:
+                  '${teacherName ?? "Your teacher"} posted "$title".${dueDate != null ? " Due: ${dueDate.substring(0, 10)}" : ""}',
               relatedId: effectiveAssignmentId.toString(),
               targetRoute: '/student/courses',
               subjectId: targetSubjectId,
@@ -11504,8 +11935,10 @@ class DatabaseHelper {
         }
       }
 
-      // Reconcile: If connected to Supabase (or force refresh from cloud), prune local quizzes no longer in the cloud!
-      if (supabaseConnected || force || kIsWeb) {
+      // Reconcile: If cloud connection verified and non-empty cloud data received, prune local quizzes no longer in cloud.
+      // Never prune local SQLite records when cloudQuizzes is empty and !supabaseConnected (offline state).
+      if ((supabaseConnected && cloudQuizzes.isNotEmpty) ||
+          (cloudQuizzes.isNotEmpty && !kIsWeb)) {
         final activeCloudQuizIds = <String>{};
         final activeCloudQuizTitles = <String>{};
         for (final doc in cloudQuizzes) {
@@ -11513,8 +11946,9 @@ class DatabaseHelper {
               doc['id']?.toString() ?? doc['_docId']?.toString() ?? '';
           if (idStr.isNotEmpty) activeCloudQuizIds.add(idStr);
           final rawLocalId = doc['local_id']?.toString();
-          if (rawLocalId != null && rawLocalId.isNotEmpty)
+          if (rawLocalId != null && rawLocalId.isNotEmpty) {
             activeCloudQuizIds.add(rawLocalId);
+          }
           final t = (doc['title']?.toString() ?? '')
               .trim()
               .toLowerCase()
@@ -11753,7 +12187,11 @@ class DatabaseHelper {
           if (sid != null && sid.isNotEmpty) targetStudents.add(sid);
         }
         if (targetStudents.isEmpty) {
-          final studentUsers = await db.query('users', where: 'role = ?', whereArgs: ['student']);
+          final studentUsers = await db.query(
+            'users',
+            where: 'role = ?',
+            whereArgs: ['student'],
+          );
           for (final u in studentUsers) {
             final uid = u['id']?.toString();
             if (uid != null && uid.isNotEmpty) targetStudents.add(uid);
@@ -11782,15 +12220,23 @@ class DatabaseHelper {
           // Ensure student receives an academic notification for this new quiz
           final existingNotif = await db.query(
             'notifications',
-            where: 'user_id = ? AND (related_id = ? OR related_id = ? OR (title = ? AND type = ?))',
-            whereArgs: [sid, rawQId, localQuizId.toString(), 'New Quiz: $title', 'quiz_assigned'],
+            where:
+                'user_id = ? AND (related_id = ? OR related_id = ? OR (title = ? AND type = ?))',
+            whereArgs: [
+              sid,
+              rawQId,
+              localQuizId.toString(),
+              'New Quiz: $title',
+              'quiz_assigned',
+            ],
           );
           if (existingNotif.isEmpty) {
             await createNotification(
               userId: sid,
               type: 'quiz_assigned',
               title: 'New Quiz: $title',
-              message: '${teacherName ?? "Your teacher"} assigned quiz "$title".${dueDate != null ? " Due: ${dueDate.substring(0, 10)}" : ""}',
+              message:
+                  '${teacherName ?? "Your teacher"} assigned quiz "$title".${dueDate != null ? " Due: ${dueDate.substring(0, 10)}" : ""}',
               relatedId: localQuizId.toString(),
               targetRoute: '/student/courses',
               subjectId: targetSubjectId,
@@ -11801,7 +12247,8 @@ class DatabaseHelper {
             if (!kIsWeb) {
               DeviceNotificationService.instance.showNotification(
                 title: 'New Quiz: $title',
-                body: '${teacherName ?? "Your teacher"} assigned quiz "$title".',
+                body:
+                    '${teacherName ?? "Your teacher"} assigned quiz "$title".',
                 payload: '/student/courses',
                 type: 'quiz_assigned',
               );
@@ -13666,8 +14113,9 @@ class DatabaseHelper {
           status = 'late';
         }
       } catch (e) {
-        if (e is Exception && e.toString().contains('Submission closed'))
+        if (e is Exception && e.toString().contains('Submission closed')) {
           rethrow;
+        }
       }
     }
 
@@ -14207,9 +14655,7 @@ class DatabaseHelper {
 
     // Sync notification to Supabase & Cloud Firestore
     try {
-      unawaited(
-        SupabaseService.instance.saveNotification(notifData),
-      );
+      unawaited(SupabaseService.instance.saveNotification(notifData));
     } catch (_) {}
     try {
       unawaited(
@@ -14298,7 +14744,9 @@ class DatabaseHelper {
 
       // Also sync user notifications from Supabase
       try {
-        final supaNotifs = await SupabaseService.instance.fetchNotifications(cleanUid);
+        final supaNotifs = await SupabaseService.instance.fetchNotifications(
+          cleanUid,
+        );
         if (supaNotifs.isNotEmpty) {
           final db = await database;
           for (final doc in supaNotifs) {
@@ -14312,10 +14760,18 @@ class DatabaseHelper {
             final actorId = doc['actor_id']?.toString();
             final actorName = doc['actor_name']?.toString();
             final targetRoute = doc['target_route']?.toString();
-            final isRead = (doc['is_read'] == true || doc['is_read'] == 1) ? 1 : 0;
-            final createdAt = doc['created_at']?.toString() ?? DateTime.now().toIso8601String();
+            final isRead = (doc['is_read'] == true || doc['is_read'] == 1)
+                ? 1
+                : 0;
+            final createdAt =
+                doc['created_at']?.toString() ??
+                DateTime.now().toIso8601String();
 
-            final existing = await db.query('notifications', where: 'id = ?', whereArgs: [id]);
+            final existing = await db.query(
+              'notifications',
+              where: 'id = ?',
+              whereArgs: [id],
+            );
             if (existing.isEmpty) {
               await db.insert('notifications', {
                 'id': id,
@@ -15980,33 +16436,35 @@ class DatabaseHelper {
     final totalAdmins =
         Sqflite.firstIntValue(
           await db.rawQuery(
-            "SELECT COUNT(*) FROM users WHERE role = 'admin' OR role = 'super_admin'",
+            "SELECT COUNT(*) FROM users WHERE LOWER(role) IN ('admin', 'super_admin') AND (is_archived IS NULL OR is_archived = 0)",
           ),
         ) ??
         0;
     final schoolAdmins =
         Sqflite.firstIntValue(
-          await db.rawQuery("SELECT COUNT(*) FROM users WHERE role = 'admin'"),
+          await db.rawQuery(
+            "SELECT COUNT(*) FROM users WHERE LOWER(role) = 'admin' AND (is_archived IS NULL OR is_archived = 0)",
+          ),
         ) ??
         0;
     final superAdmins =
         Sqflite.firstIntValue(
           await db.rawQuery(
-            "SELECT COUNT(*) FROM users WHERE role = 'super_admin'",
+            "SELECT COUNT(*) FROM users WHERE LOWER(role) = 'super_admin' AND (is_archived IS NULL OR is_archived = 0)",
           ),
         ) ??
         0;
     final totalTeachers =
         Sqflite.firstIntValue(
           await db.rawQuery(
-            "SELECT COUNT(*) FROM users WHERE role = 'teacher'",
+            "SELECT COUNT(*) FROM users WHERE LOWER(role) = 'teacher' AND (is_archived IS NULL OR is_archived = 0)",
           ),
         ) ??
         0;
     final totalStudents =
         Sqflite.firstIntValue(
           await db.rawQuery(
-            "SELECT COUNT(*) FROM users WHERE role = 'student'",
+            "SELECT COUNT(*) FROM users WHERE LOWER(role) = 'student' AND (is_archived IS NULL OR is_archived = 0)",
           ),
         ) ??
         0;
@@ -16031,6 +16489,26 @@ class DatabaseHelper {
         ) ??
         0;
 
+    final allAttempts = await db.query('quiz_attempts');
+    final totalAttempts = allAttempts.length;
+    final passedAttempts = allAttempts
+        .where((a) => (a['is_passed'] as int? ?? 0) == 1)
+        .length;
+    final divisionPassRate = totalAttempts > 0
+        ? ((passedAttempts / totalAttempts) * 100).round()
+        : 0;
+    final divisionAvgScore = totalAttempts > 0
+        ? (allAttempts
+                  .map((a) => (a['percentage'] as num?)?.toDouble() ?? 0.0)
+                  .reduce((a, b) => a + b) /
+              totalAttempts)
+            .round()
+        : 0;
+
+    final String ratio = totalTeachers > 0
+        ? (totalStudents / totalTeachers).toStringAsFixed(1)
+        : '$totalStudents:0';
+
     return {
       'total_schools': totalSchools,
       'total_admins': totalAdmins,
@@ -16043,6 +16521,176 @@ class DatabaseHelper {
       'total_hubs': totalHubs,
       'total_schedules': totalSchedules,
       'total_users': totalAdmins + totalTeachers + totalStudents,
+      'overall_pass_rate': divisionPassRate,
+      'overallPassRate': divisionPassRate,
+      'average_score': divisionAvgScore,
+      'averageScore': divisionAvgScore,
+      'total_attempts': totalAttempts,
+      'totalAttempts': totalAttempts,
+      'student_teacher_ratio': ratio,
+      'studentTeacherRatio': ratio,
     };
+  }
+
+  Future<List<Map<String, dynamic>>> getSuperAdminCampusComparison() async {
+    final db = await database;
+    final schools = await db.query('schools', orderBy: 'id ASC');
+    final allUsers = await db.query(
+      'users',
+      where: 'is_archived IS NULL OR is_archived = 0',
+    );
+    final allAttempts = await db.query('quiz_attempts');
+
+    // Build map of studentId -> schoolId
+    final Map<String, String> userSchoolMap = {};
+    for (final u in allUsers) {
+      final uid = u['id'] as String;
+      final sid = (u['school_id'] as String? ?? 'sch_main').trim();
+      userSchoolMap[uid] = sid.isNotEmpty ? sid : 'sch_main';
+    }
+
+    final effectiveSchools = schools.isNotEmpty
+        ? schools
+        : [
+            {'id': 'sch_main', 'name': 'Main Campus', 'code': 'MAIN'}
+          ];
+
+    final List<Map<String, dynamic>> comparison = [];
+
+    for (final s in effectiveSchools) {
+      final sId = s['id'] as String;
+      final sName = s['name'] as String? ?? sId;
+      final sCode = s['code'] as String? ?? sId;
+
+      final campusUsers = allUsers.where((u) {
+        final uSchool = (u['school_id'] as String? ?? 'sch_main').trim();
+        final effectiveSchool = uSchool.isNotEmpty ? uSchool : 'sch_main';
+        return effectiveSchool == sId;
+      }).toList();
+
+      final studentCount = campusUsers
+          .where((u) => (u['role'] as String? ?? '').toLowerCase() == 'student')
+          .length;
+      final teacherCount = campusUsers
+          .where((u) => (u['role'] as String? ?? '').toLowerCase() == 'teacher')
+          .length;
+      final adminCount = campusUsers.where((u) {
+        final r = (u['role'] as String? ?? '').toLowerCase();
+        return r == 'admin' || r == 'super_admin';
+      }).length;
+
+      final campusAttempts = allAttempts.where((a) {
+        final stId = a['student_id'] as String?;
+        return stId != null && userSchoolMap[stId] == sId;
+      }).toList();
+
+      final attemptsCount = campusAttempts.length;
+      final passedCount = campusAttempts
+          .where((a) => (a['is_passed'] as int? ?? 0) == 1)
+          .length;
+      final passRate = attemptsCount > 0
+          ? ((passedCount / attemptsCount) * 100).round()
+          : 0;
+      final avgScore = attemptsCount > 0
+          ? (campusAttempts
+                    .map((a) => (a['percentage'] as num?)?.toDouble() ?? 0.0)
+                    .reduce((a, b) => a + b) /
+                attemptsCount)
+              .round()
+          : 0;
+
+      comparison.add({
+        'id': sId,
+        'name': sName,
+        'code': sCode,
+        'students': studentCount,
+        'teachers': teacherCount,
+        'admins': adminCount,
+        'totalUsers': studentCount + teacherCount + adminCount,
+        'attempts': attemptsCount,
+        'passRate': passRate,
+        'avgScore': avgScore,
+      });
+    }
+
+    return comparison;
+  }
+
+  Future<List<Map<String, dynamic>>> getSuperAdminEnrollmentTrajectory() async {
+    final db = await database;
+    final allUsers = (await db.query(
+      'users',
+      where: "LOWER(role) = 'student' AND (is_archived IS NULL OR is_archived = 0)",
+    )).where((u) => (u['status'] as String?)?.toLowerCase() != 'archived').toList();
+    final allAttempts = await db.query('quiz_attempts');
+
+    final Map<String, int> monthlyStudents = {};
+    for (final u in allUsers) {
+      final dateStr = (u['created_at'] as String?)?.trim();
+      if (dateStr != null && dateStr.isNotEmpty) {
+        final d = DateTime.tryParse(dateStr);
+        if (d != null) {
+          final mKey = '${d.year}-${d.month.toString().padLeft(2, '0')}';
+          monthlyStudents[mKey] = (monthlyStudents[mKey] ?? 0) + 1;
+        }
+      }
+    }
+
+    final Map<String, int> monthlyAttempts = {};
+    for (final a in allAttempts) {
+      final dateStr =
+          (a['completed_at'] ?? a['attempted_at'])?.toString().trim();
+      if (dateStr != null && dateStr.isNotEmpty) {
+        final d = DateTime.tryParse(dateStr);
+        if (d != null) {
+          final mKey = '${d.year}-${d.month.toString().padLeft(2, '0')}';
+          monthlyAttempts[mKey] = (monthlyAttempts[mKey] ?? 0) + 1;
+        }
+      }
+    }
+
+    final allMonths =
+        {...monthlyStudents.keys, ...monthlyAttempts.keys}.toList();
+    allMonths.sort();
+
+    int cumulativeStudents = 0;
+    final List<Map<String, dynamic>> trajectory = [];
+
+    const monthNames = [
+      '',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
+    ];
+
+    for (final m in allMonths) {
+      final parts = m.split('-');
+      final monthNum = int.tryParse(parts.length > 1 ? parts[1] : '1') ?? 1;
+      final label =
+          (monthNum >= 1 && monthNum <= 12) ? monthNames[monthNum] : m;
+
+      final newStudents = monthlyStudents[m] ?? 0;
+      cumulativeStudents += newStudents;
+      final attemptsCount = monthlyAttempts[m] ?? 0;
+
+      trajectory.add({
+        'month': m,
+        'label': label,
+        'newStudents': newStudents,
+        'cumulativeStudents': cumulativeStudents,
+        'attempts': attemptsCount,
+      });
+    }
+
+    return trajectory;
   }
 }

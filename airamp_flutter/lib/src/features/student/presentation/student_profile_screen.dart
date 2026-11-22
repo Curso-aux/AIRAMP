@@ -3303,13 +3303,13 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen>
               _buildHelpItem(
                 title: 'Offline Lesson Access',
                 desc:
-                    'All course lessons and reading materials are stored locally on your device or streamed from the classroom ESP32 hub without internet.',
+                    'All course lessons and reading materials are stored locally on your device for zero-data review without internet.',
               ),
               const SizedBox(height: 10),
               _buildHelpItem(
                 title: 'Taking & Submitting Quizzes',
                 desc:
-                    'When connected to the classroom ESP32 Hub Wi-Fi, your quiz answers submit directly to the teacher. Your scores and attempts appear instantly in Quiz History.',
+                    'Take quizzes offline anytime. Your answers submit and synchronize automatically when connected, and scores appear instantly in Quiz History.',
               ),
               const SizedBox(height: 10),
               _buildHelpItem(

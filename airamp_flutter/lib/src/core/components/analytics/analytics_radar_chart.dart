@@ -61,8 +61,8 @@ class AnalyticsRadarChart extends StatelessWidget {
       );
     }
 
-    final effectiveColor = color ?? const Color(0xFFF59E0B); // Glowing Gold
-    final effectiveSecondary = secondaryColor ?? const Color(0xFF06B6D4); // Cyber Cyan
+    final effectiveColor = color ?? (isDark ? const Color(0xFF34D399) : const Color(0xFF0D9488)); // Subdued Teal/Mint
+    final effectiveSecondary = secondaryColor ?? (isDark ? const Color(0xFF38BDF8) : const Color(0xFF2563EB)); // Refined Royal/Sky
     final textMuted = isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted;
 
     final radarCanvas = SizedBox(
@@ -119,9 +119,9 @@ class AnalyticsRadarChart extends StatelessWidget {
                 final pct = dim.value.round();
                 Color pillColor = effectiveColor;
                 if (pct >= 85) {
-                  pillColor = const Color(0xFF10B981);
-                } else if (pct < 70) {
-                  pillColor = const Color(0xFFF43F5E);
+                  pillColor = isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
+                } else if (pct < 75) {
+                  pillColor = isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
                 }
 
                 return Padding(

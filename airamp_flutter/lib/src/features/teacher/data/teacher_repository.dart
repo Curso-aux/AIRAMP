@@ -21,12 +21,15 @@ class TeacherDashboardNotifier extends Notifier<Map<String, dynamic>> {
 
   @override
   Map<String, dynamic> build() {
-    _load();
+    final user = ref.watch(authProvider);
+    if (user != null && user.id.isNotEmpty) {
+      Future.microtask(() => _load());
+    }
     return {};
   }
 
   String? _getTeacherId() {
-    final user = ref.watch(authProvider);
+    final user = ref.read(authProvider);
     return user?.id;
   }
 
@@ -108,12 +111,15 @@ final teacherStudentsProvider = NotifierProvider<TeacherStudentsNotifier, List<M
 class TeacherStudentsNotifier extends Notifier<List<Map<String, dynamic>>> {
   @override
   List<Map<String, dynamic>> build() {
-    _load();
+    final user = ref.watch(authProvider);
+    if (user != null && user.id.isNotEmpty) {
+      Future.microtask(() => _load());
+    }
     return [];
   }
 
   String? _getTeacherId() {
-    final user = ref.watch(authProvider);
+    final user = ref.read(authProvider);
     return user?.id;
   }
 
@@ -159,12 +165,15 @@ final teacherSubjectsProvider = NotifierProvider<TeacherSubjectsNotifier, List<M
 class TeacherSubjectsNotifier extends Notifier<List<Map<String, dynamic>>> {
   @override
   List<Map<String, dynamic>> build() {
-    _load();
+    final user = ref.watch(authProvider);
+    if (user != null && user.id.isNotEmpty) {
+      Future.microtask(() => _load());
+    }
     return [];
   }
 
   String? _getTeacherId() {
-    final user = ref.watch(authProvider);
+    final user = ref.read(authProvider);
     return user?.id;
   }
 
@@ -278,12 +287,15 @@ class TeacherAnnouncementsNotifier extends Notifier<List<Map<String, dynamic>>> 
 
   @override
   List<Map<String, dynamic>> build() {
-    _load();
+    final user = ref.watch(authProvider);
+    if (user != null && user.id.isNotEmpty) {
+      Future.microtask(() => _load());
+    }
     return [];
   }
 
   String? _getTeacherId() {
-    final user = ref.watch(authProvider);
+    final user = ref.read(authProvider);
     return user?.id;
   }
 

@@ -751,7 +751,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               label: 'Transferees & Irregular Students',
               subtitle: 'Learners requiring custom scheduling or accommodations',
               value: (totalStudents > 0 ? ((irregular + transferee + sped) / totalStudents * 100) : 0).toDouble().clamp(0, 100),
-              color: const Color(0xFFF59E0B),
+              color: AppChartPalette.needsReview(isDark),
               badgeText: '${irregular + transferee + sped} Students',
             ),
           ],
@@ -1020,13 +1020,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                           tooltip: '${s['name']}: ${count.round()} students',
                         );
                       }).toList()
-                    : const [
-                        BarChartItem(label: 'STEM-01', value: 24.0, color: Color(0xFF0284C7)),
-                        BarChartItem(label: 'HUMSS-02', value: 18.0, color: Color(0xFF0284C7)),
-                        BarChartItem(label: 'ABM-01', value: 15.0, color: Color(0xFF0284C7)),
-                        BarChartItem(label: 'TVL-03', value: 12.0, color: Color(0xFF0284C7)),
-                        BarChartItem(label: 'GAS-01', value: 8.0, color: Color(0xFF0284C7)),
-                      ],
+                    : <BarChartItem>[],
                 maxValue: totalStudents.toDouble() > 0 ? totalStudents.toDouble() : 30.0,
                 valueSuffix: ' students',
                 height: 170,
@@ -1061,7 +1055,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                 items: sectionDistribution.isNotEmpty
                     ? sectionDistribution.take(5).map((sec) {
                         final name = (sec['section'] as String? ?? 'Sec').trim();
-                        final count = (sec['student_count'] as num?)?.toDouble() ?? 0.0;
+                        final count = (sec['student_count'] as num?)?.toDouble() ?? (sec['count'] as num?)?.toDouble() ?? 0.0;
                         return BarChartItem(
                           label: name.length > 7 ? name.substring(0, 7) : name,
                           value: count,
@@ -1069,12 +1063,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                           tooltip: '$name: ${count.round()} learners',
                         );
                       }).toList()
-                    : const [
-                        BarChartItem(label: 'Sec-A', value: 28.0, color: Color(0xFF0D9488)),
-                        BarChartItem(label: 'Sec-B', value: 22.0, color: Color(0xFF0D9488)),
-                        BarChartItem(label: 'Sec-C', value: 16.0, color: Color(0xFF0D9488)),
-                        BarChartItem(label: 'Sec-D', value: 12.0, color: Color(0xFF0D9488)),
-                      ],
+                    : <BarChartItem>[],
                 maxValue: 35.0,
                 valueSuffix: ' learners',
                 height: 170,
@@ -1100,7 +1089,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                 runSpacing: 6,
                 children: [
                   _buildTierChip('NAT Forecast', '$projectedNatReadiness%', isDark),
-                  _buildTierChip('Retention Risk', benchmarkMet ? 'Low Risk' : 'Elevated', isDark),
+                  _buildTierChip('Retention Risk', totalAttempts == 0 ? 'No Data' : (benchmarkMet ? 'Low Risk' : 'Elevated'), isDark),
                   _buildTierChip('Trajectory', avgScore >= 80 ? 'Accelerated' : 'Steady', isDark),
                 ],
               ),
@@ -1109,17 +1098,17 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                 builder: (context, constraints) {
                   final isNarrow = constraints.maxWidth < 360;
                   final gauge = AnalyticsGaugeMeter(
-                    value: (projectedNatReadiness > 0 ? projectedNatReadiness : 80).toDouble(),
+                    value: projectedNatReadiness.toDouble(),
                     label: 'NAT Readiness',
-                    statusText: benchmarkMet ? 'Target Met' : 'Remediation',
+                    statusText: totalAttempts == 0 ? 'No Data' : (benchmarkMet ? 'Target Met' : 'Remediation'),
                     size: isNarrow ? 125 : 135,
                     isDark: isDark,
                   );
                   final trend = AnalyticsTrendChart(
                     points: [
-                      const TrendPoint(label: 'Prelims', value: 74.0),
-                      TrendPoint(label: 'Midterms', value: avgScore > 0 ? avgScore.toDouble() : 78.0),
-                      TrendPoint(label: 'Projected', value: (projectedNatReadiness > 0 ? projectedNatReadiness : 82).toDouble()),
+                      TrendPoint(label: 'Prelims', value: totalAttempts > 0 ? (avgScore * 0.9).clamp(0.0, 100.0) : 0.0),
+                      TrendPoint(label: 'Midterms', value: totalAttempts > 0 ? avgScore.toDouble() : 0.0),
+                      TrendPoint(label: 'Projected', value: totalAttempts > 0 ? projectedNatReadiness.toDouble() : 0.0),
                     ],
                     height: 160,
                     baselineY: 75.0,
@@ -1185,8 +1174,8 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               const SizedBox(height: 8),
               Text(
                 benchmarkMet
-                    ? '1. Replicate section teaching strategies across departments.\n2. Push enrichment guides to ESP32 local offline storage hubs.\n3. Calibrate quarterly standardized quiz items.'
-                    : '1. Initiate remedial review for sections below 75% pass mark.\n2. Push remedial module packages to classroom ESP32 hubs.\n3. Reallocate faculty consultation hours for flagged students.',
+                    ? '1. Replicate section teaching strategies across departments.\n2. Push enrichment guides to digital course repositories.\n3. Calibrate quarterly standardized quiz items.'
+                    : '1. Initiate remedial review for sections below 75% pass mark.\n2. Push remedial module packages to class sections.\n3. Reallocate faculty consultation hours for flagged students.',
                 style: TextStyle(
                   fontSize: 11,
                   height: 1.4,

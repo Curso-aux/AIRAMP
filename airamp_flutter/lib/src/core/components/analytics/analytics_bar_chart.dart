@@ -110,7 +110,7 @@ class _AnalyticsBarChartState extends State<AnalyticsBarChart> {
     final effectiveMax = _computeEffectiveMax();
     final defaultPrimary = widget.primaryBarColor ?? (widget.isDark ? AppTheme.darkPrimary : AppTheme.lightPrimary);
     final defaultSecondary = widget.secondaryBarColor ?? (widget.isDark ? AppTheme.darkAccent : AppTheme.lightAccent);
-    final defaultTertiary = widget.tertiaryBarColor ?? const Color(0xFF8B5CF6);
+    final defaultTertiary = widget.tertiaryBarColor ?? (widget.isDark ? const Color(0xFFA78BFA) : const Color(0xFF7C3AED));
     final trackColor = widget.isDark ? AppTheme.darkBorder.withValues(alpha: 0.35) : AppTheme.lightBorder.withValues(alpha: 0.5);
     final textColor = widget.isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary;
     final gridLineColor = widget.isDark ? AppTheme.darkBorder.withValues(alpha: 0.3) : AppTheme.lightBorder.withValues(alpha: 0.6);
@@ -497,7 +497,7 @@ class _AnalyticsBarChartState extends State<AnalyticsBarChart> {
                                         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
                                         decoration: BoxDecoration(
                                           color: isHovered
-                                              ? (widget.isDark ? AppTheme.darkSurfaceElevated : Colors.grey.shade200)
+                                              ? (widget.isDark ? AppTheme.darkSurfaceElevated : AppTheme.lightSurfaceLight)
                                               : Colors.transparent,
                                           borderRadius: BorderRadius.circular(4),
                                         ),

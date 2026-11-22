@@ -74,12 +74,16 @@ class AnalyticsLollipopChart extends StatelessWidget {
                   color: AppTheme.warning,
                 ),
                 const SizedBox(width: 5),
-                Text(
-                  baselineLabel ?? 'Benchmark: ${baselineValue!.round()}%',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.warning,
+                Flexible(
+                  child: Text(
+                    baselineLabel ?? 'Benchmark: ${baselineValue!.round()}%',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.warning,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
                   ),
                 ),
               ],
@@ -101,6 +105,7 @@ class AnalyticsLollipopChart extends StatelessWidget {
                       child: Row(
                         children: [
                           Flexible(
+                            flex: 2,
                             child: Text(
                               item.label,
                               style: TextStyle(
@@ -109,39 +114,50 @@ class AnalyticsLollipopChart extends StatelessWidget {
                                 color: textPrimary,
                               ),
                               overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
                             ),
                           ),
                           if (item.badgeText != null) ...[
                             const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: item.color.withValues(alpha: isDark ? 0.20 : 0.10),
-                                borderRadius: BorderRadius.circular(4),
-                                border: Border.all(color: item.color.withValues(alpha: 0.35)),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    item.badgeText!.toLowerCase().contains('master')
-                                        ? Icons.verified_rounded
-                                        : (item.badgeText!.toLowerCase().contains('pass')
-                                            ? Icons.check_circle_rounded
-                                            : Icons.sync_problem_rounded),
-                                    size: 10,
-                                    color: item.color,
+                            Flexible(
+                              flex: 1,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 120),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: item.color.withValues(alpha: isDark ? 0.20 : 0.10),
+                                    borderRadius: BorderRadius.circular(4),
+                                    border: Border.all(color: item.color.withValues(alpha: 0.35)),
                                   ),
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    item.badgeText!.replaceAll(RegExp(r'[^\x00-\x7F]+'), '').trim(),
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                      color: item.color,
-                                    ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        item.badgeText!.toLowerCase().contains('master')
+                                            ? Icons.verified_rounded
+                                            : (item.badgeText!.toLowerCase().contains('pass')
+                                                ? Icons.check_circle_rounded
+                                                : Icons.sync_problem_rounded),
+                                        size: 10,
+                                        color: item.color,
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Flexible(
+                                        child: Text(
+                                          item.badgeText!.replaceAll(RegExp(r'[^\x00-\x7F]+'), '').trim(),
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w700,
+                                            color: item.color,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                          maxLines: 1,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ],
+                                ),
                               ),
                             ),
                           ],

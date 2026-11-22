@@ -33,8 +33,8 @@ class AnalyticsConcentricDonut extends StatelessWidget {
     super.key,
     required this.outerValue,
     required this.innerValue,
-    this.outerColor = const Color(0xFF06B6D4), // Cyan
-    this.innerColor = const Color(0xFFF59E0B), // Gold
+    this.outerColor = const Color(0xFF0D9488), // Institutional Teal / Emerald
+    this.innerColor = const Color(0xFF2563EB), // Subdued Royal Blue / Slate Accent
     required this.centerValue,
     required this.centerLabel,
     required this.stats,
@@ -79,30 +79,41 @@ class AnalyticsConcentricDonut extends StatelessWidget {
                   isCompact: isCompact,
                 ),
                 child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        centerValue,
-                        style: TextStyle(
-                          fontSize: effectiveDonutSize * 0.19,
-                          fontWeight: FontWeight.bold,
-                          color: textBright,
-                          letterSpacing: -0.5,
-                          height: 1.0,
+                  child: MediaQuery(
+                    data: MediaQuery.of(context).copyWith(
+                      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.25),
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              centerValue,
+                              style: TextStyle(
+                                fontSize: effectiveDonutSize * 0.19,
+                                fontWeight: FontWeight.bold,
+                                color: textBright,
+                                letterSpacing: -0.5,
+                                height: 1.0,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              centerLabel,
+                              style: TextStyle(
+                                fontSize: effectiveDonutSize * 0.08,
+                                fontWeight: FontWeight.w600,
+                                color: textMuted,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        centerLabel,
-                        style: TextStyle(
-                          fontSize: effectiveDonutSize * 0.08,
-                          fontWeight: FontWeight.w600,
-                          color: textMuted,
-                          letterSpacing: 0.2,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),

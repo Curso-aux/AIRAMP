@@ -119,15 +119,15 @@ class _QuizItemAnalysisDialogState
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: Colors.orange.withValues(alpha: 0.12),
+                            color: AppTheme.warning.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
-                              color: Colors.orange.withValues(alpha: 0.25),
+                              color: AppTheme.warning.withValues(alpha: 0.25),
                             ),
                           ),
                           child: Icon(
                             Icons.auto_delete_rounded,
-                            color: Colors.orange.shade700,
+                            color: AppTheme.warning,
                             size: 26,
                           ),
                         ),
@@ -185,7 +185,7 @@ class _QuizItemAnalysisDialogState
                         children: [
                           _buildPurgeInfoRow(
                             Icons.layers_clear_outlined,
-                            Colors.orange.shade700,
+                            AppTheme.warning,
                             'Automated Test Quizzes',
                             'Deletes test runner items (e.g. Diagnostic Quiz Sprint, Quantum Mechanics, World War 2, Photosynthesis, timestamps).',
                           ),
@@ -199,7 +199,7 @@ class _QuizItemAnalysisDialogState
                           const Divider(height: 18),
                           _buildPurgeInfoRow(
                             Icons.copy_rounded,
-                            Colors.amber.shade700,
+                            AppTheme.warning,
                             'Zero-Attempt Duplicate Drafts',
                             'Removes duplicate quiz copies in the same subject with 0 student submissions.',
                           ),
@@ -262,7 +262,7 @@ class _QuizItemAnalysisDialogState
                           children: [
                             Checkbox(
                               value: includeTestAttempts,
-                              activeColor: Colors.orange.shade700,
+                              activeColor: AppTheme.warning,
                               onChanged: (val) {
                                 setModalState(() {
                                   includeTestAttempts = val ?? true;
@@ -303,7 +303,7 @@ class _QuizItemAnalysisDialogState
                         const SizedBox(width: 10),
                         ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.orange.shade700,
+                            backgroundColor: AppTheme.warning,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 18,
@@ -632,7 +632,7 @@ class _QuizItemAnalysisDialogState
           onPressed: () => _confirmPurgeGarbageQuizzes(),
           icon: Icon(
             Icons.auto_delete_outlined,
-            color: Colors.orange.shade700,
+            color: AppTheme.warning,
             size: 20,
           ),
         ),
@@ -849,7 +849,7 @@ class _QuizItemAnalysisDialogState
                         decoration: BoxDecoration(
                           color: attempts > 0
                               ? AppTheme.success.withValues(alpha: 0.15)
-                              : Colors.orange.withValues(alpha: 0.15),
+                              : AppTheme.warning.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -861,7 +861,7 @@ class _QuizItemAnalysisDialogState
                             fontWeight: FontWeight.bold,
                             color: attempts > 0
                                 ? AppTheme.success
-                                : Colors.orange,
+                                : AppTheme.warning,
                           ),
                         ),
                       ),
@@ -1171,7 +1171,7 @@ class _QuizItemAnalysisDialogState
           color:
               report.kr20Reliability != null && report.kr20Reliability! >= 0.70
               ? AppTheme.success
-              : Colors.orange,
+              : AppTheme.warning,
         );
 
         final card3 = _buildKpiCard(
@@ -1188,7 +1188,7 @@ class _QuizItemAnalysisDialogState
           subtitle:
               '${report.reviseCount} Revise · ${report.discardCount + report.checkKeyCount} Discard/Key',
           icon: Icons.inventory_2_outlined,
-          color: report.checkKeyCount > 0 ? Colors.red : AppTheme.success,
+          color: report.checkKeyCount > 0 ? AppTheme.error : AppTheme.success,
         );
 
         if (isCompact) {
@@ -1303,7 +1303,7 @@ class _QuizItemAnalysisDialogState
         _buildFilterChip(
           'Needs Attention ($needsAttentionCount)',
           1,
-          badgeColor: needsAttentionCount > 0 ? Colors.orange : null,
+          badgeColor: needsAttentionCount > 0 ? AppTheme.warning : null,
         ),
         const SizedBox(width: 6),
         _buildFilterChip('Retained (${report.retainCount})', 2),
@@ -1371,9 +1371,9 @@ class _QuizItemAnalysisDialogState
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: q.recommendation == ItemAction.checkKey
-                  ? Colors.red.withValues(alpha: 0.5)
+                  ? AppTheme.error.withValues(alpha: 0.5)
                   : q.isNeedsAttention
-                  ? Colors.orange.withValues(alpha: 0.4)
+                  ? AppTheme.warning.withValues(alpha: 0.4)
                   : AppTheme.border,
             ),
           ),
@@ -1512,18 +1512,18 @@ class _QuizItemAnalysisDialogState
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.warning_amber_rounded,
                                   size: 14,
-                                  color: Colors.orange,
+                                  color: AppTheme.warning,
                                 ),
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
                                     w,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11,
-                                      color: Colors.orange,
+                                      color: AppTheme.warning,
                                     ),
                                   ),
                                 ),
@@ -1823,16 +1823,16 @@ class _QuizItemAnalysisDialogState
   }
 
   Color _getDifficultyColor(double p) {
-    if (p < 0.20 || p > 0.80) return Colors.red;
+    if (p < 0.20 || p > 0.80) return AppTheme.error;
     if (p >= 0.40 && p <= 0.60) return AppTheme.success;
-    return Colors.orange;
+    return AppTheme.warning;
   }
 
   Color _getDiscriminationColor(double d) {
-    if (d < 0.0) return Colors.red;
+    if (d < 0.0) return AppTheme.error;
     if (d >= 0.30) return AppTheme.success;
-    if (d >= 0.20) return Colors.orange;
-    return Colors.red;
+    if (d >= 0.20) return AppTheme.warning;
+    return AppTheme.error;
   }
 
   Color _getActionColor(ItemAction action) {
@@ -1841,10 +1841,10 @@ class _QuizItemAnalysisDialogState
         return AppTheme.success;
       case ItemAction.reviseDistractor:
       case ItemAction.reviseStem:
-        return Colors.orange;
+        return AppTheme.warning;
       case ItemAction.checkKey:
       case ItemAction.discard:
-        return Colors.red;
+        return AppTheme.error;
     }
   }
 

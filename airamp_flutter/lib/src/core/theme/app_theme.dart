@@ -456,3 +456,55 @@ class AppTheme {
     );
   }
 }
+
+/// Unified, subdued categorical and semantic chart color palette aligned
+/// with DepEd assessment standards and the application's institutional theme.
+class AppChartPalette {
+  // ── Multi-Series Categorical Palette (Subdued, Harmonious) ──
+  // Primary (Academic Core / Enrollment / Overall Score)
+  static Color series1(bool isDark) =>
+      isDark ? const Color(0xFF34D399) : const Color(0xFF0D9488); // Soft Mint / Institutional Teal
+
+  // Secondary (Faculty / Target Benchmark / Comparison Cohort)
+  static Color series2(bool isDark) =>
+      isDark ? const Color(0xFF38BDF8) : const Color(0xFF2563EB); // Soft Sky / Royal Blue
+
+  // Tertiary (Administrative / Staff / Ancillary Modules)
+  static Color series3(bool isDark) =>
+      isDark ? const Color(0xFFA78BFA) : const Color(0xFF7C3AED); // Muted Lavender / Refined Violet
+
+  // Quaternary (Electives / Specialized Tracks)
+  static Color series4(bool isDark) =>
+      isDark ? const Color(0xFF818CF8) : const Color(0xFF4F46E5); // Slate Indigo / Subdued Indigo
+
+  // Quinary (Alternate Category)
+  static Color series5(bool isDark) =>
+      isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706); // Warm Amber / Golden Ochre
+
+  // ── Semantic Performance Metric Scales (DepEd Aligned) ──
+  // Mastery / Advanced (≥85%)
+  static Color mastery(bool isDark) =>
+      isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
+
+  // Proficient / Passing Benchmark (75% - 84%)
+  static Color passing(bool isDark) =>
+      isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+
+  // Approaching Proficiency / Needs Review (60% - 74%)
+  static Color needsReview(bool isDark) =>
+      isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706);
+
+  // Critical / Low Performance (<60%)
+  static Color atRisk(bool isDark) =>
+      isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+
+  // ── Structural Neutrals for Charts ──
+  static Color gridline(bool isDark) =>
+      (isDark ? const Color(0xFF26354A) : const Color(0xFFE2E8F0)).withValues(alpha: isDark ? 0.35 : 0.60);
+
+  static Color track(bool isDark) =>
+      (isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)).withValues(alpha: isDark ? 0.60 : 0.85);
+
+  static Color benchmarkLine(bool isDark) =>
+      isDark ? const Color(0xFFFBBF24).withValues(alpha: 0.65) : const Color(0xFFD97706).withValues(alpha: 0.75);
+}

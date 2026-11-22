@@ -14,7 +14,6 @@ import 'src/core/services/app_update_service.dart';
 import 'src/core/services/session_draft_service.dart';
 import 'src/core/services/aira_voice_service.dart';
 import 'src/features/auth/application/auth_provider.dart';
-import 'src/features/esp32_hub/data/saved_materials_service.dart';
 import 'src/features/notifications/application/device_notification_service.dart';
 import 'src/core/components/aira/global_aira_floating_overlay.dart';
 import 'src/core/components/aira/aira_splash_loading_view.dart';
@@ -94,7 +93,6 @@ class _AirampAppState extends ConsumerState<AirampApp> {
         ref.read(authProvider.notifier).bootstrap(),
         ref.read(themeProvider.notifier).loadSavedTheme(),
         SessionDraftService.instance.init(),
-        SavedMaterialsService.instance.init(),
         // Splash animation, pop sound, and grace delay are strictly for native mobile app launch
         if (!kIsWeb)
           Future.delayed(const Duration(milliseconds: 2000)),

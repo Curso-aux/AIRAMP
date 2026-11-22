@@ -7,9 +7,6 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../auth/application/auth_provider.dart';
 import '../data/student_repository.dart';
-import '../../esp32_hub/domain/esp32_hub_models.dart';
-import '../../esp32_hub/data/saved_materials_service.dart';
-import '../../esp32_hub/presentation/saved_offline_materials_modal.dart';
 import 'my_progress_screen.dart';
 
 class MyCoursesScreen extends ConsumerStatefulWidget {
@@ -1053,55 +1050,6 @@ class _MyCoursesScreenState extends ConsumerState<MyCoursesScreen> {
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          ValueListenableBuilder<List<HubMaterialItem>>(
-                            valueListenable: SavedMaterialsService.instance.savedMaterialsNotifier,
-                            builder: (context, savedList, _) {
-                              return Material(
-                                color: Colors.transparent,
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(10),
-                                  onTap: () {
-                                    SavedOfflineMaterialsModal.show(
-                                      context,
-                                      studentName: user?.fullName ?? 'Student',
-                                      studentSection: user?.section,
-                                    );
-                                  },
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                                    decoration: BoxDecoration(
-                                      color: isDark ? AppTheme.darkSurfaceLight : const Color(0xFFF1F5F9),
-                                      borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(
-                                        color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0),
-                                        width: 1,
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          Icons.folder_outlined,
-                                          size: 15,
-                                          color: isDark ? AppTheme.darkTextSecondary : const Color(0xFF475569),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          savedList.isNotEmpty ? 'Materials (${savedList.length})' : 'Materials',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 12.5,
-                                            color: isDark ? AppTheme.darkText : const Color(0xFF1E293B),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
                           ),
                         ],
                       ),

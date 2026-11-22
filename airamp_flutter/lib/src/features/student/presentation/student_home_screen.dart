@@ -14,10 +14,6 @@ import 'components/student_schedule_widget.dart';
 import 'components/student_announcements_sheet.dart';
 import 'components/student_sticky_top_header.dart';
 import 'components/student_four_tier_analytics_widget.dart';
-import '../../esp32_hub/presentation/student_esp32_sync_modal.dart';
-import '../../esp32_hub/domain/esp32_hub_models.dart';
-import '../../esp32_hub/data/saved_materials_service.dart';
-import '../../esp32_hub/presentation/saved_offline_materials_modal.dart';
 import '../../../core/database/database_helper.dart';
 import '../../../core/components/skeleton_loader.dart';
 import '../../submissions/data/submissions_repository.dart';
@@ -176,16 +172,11 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen> {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Left Column (Balanced 50%): Offline Hub, Continue Learning, Class Schedule
+                            // Left Column (Balanced 50%): Continue Learning, Class Schedule
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  _buildEsp32OfflineHubCard(
-                                    context,
-                                    currentUser,
-                                  ),
-                                  const SizedBox(height: 20),
                                   _buildContinueLearningSection(
                                     context,
                                     activeCourse,
@@ -225,8 +216,6 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _buildEsp32OfflineHubCard(context, currentUser),
-                            const SizedBox(height: 20),
                             StudentScheduleWidget(
                               sectionName: currentUser.section,
                             ),
@@ -256,201 +245,6 @@ class _StudentHomeScreenState extends ConsumerState<StudentHomeScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildEsp32OfflineHubCard(BuildContext context, dynamic currentUser) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.border, width: 1.0),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppTheme.primary.withValues(
-                    alpha: isDark ? 0.20 : 0.10,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: AppTheme.primary.withValues(alpha: 0.25),
-                    width: 1,
-                  ),
-                ),
-                child: Icon(
-                  Icons.wifi_tethering_rounded,
-                  color: AppTheme.primary,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Classroom Offline Hub',
-                            style: TextStyle(
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.text,
-                              letterSpacing: -0.2,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2.5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppTheme.primary.withValues(alpha: 0.10),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: AppTheme.primary.withValues(alpha: 0.25),
-                              width: 0.8,
-                            ),
-                          ),
-                          child: Text(
-                            'No Internet Needed',
-                            style: TextStyle(
-                              color: AppTheme.primary,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.2,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      'Scan the QR code on the classroom hub box with your camera to connect, then tap here to download lesson files without using mobile data.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.textSecondary,
-                        height: 1.35,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          ValueListenableBuilder<List<HubMaterialItem>>(
-            valueListenable:
-                SavedMaterialsService.instance.savedMaterialsNotifier,
-            builder: (context, savedList, _) {
-              final count = savedList.length;
-              return Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        SavedOfflineMaterialsModal.show(
-                          context,
-                          studentName: currentUser.fullName,
-                          studentSection: currentUser.section,
-                        );
-                      },
-                      icon: Icon(
-                        Icons.folder_outlined,
-                        size: 16,
-                        color: AppTheme.primary,
-                      ),
-                      label: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          count > 0
-                              ? 'My Saved Files ($count)'
-                              : 'My Saved Files',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 12.5,
-                            color: AppTheme.text,
-                          ),
-                        ),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppTheme.text,
-                        side: BorderSide(color: AppTheme.border),
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 11,
-                          horizontal: 10,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        StudentEsp32SyncModal.show(
-                          context,
-                          studentName: currentUser.fullName,
-                          studentSection: currentUser.section,
-                          onSyncCompleted: () {
-                            ref.read(studentCoursesProvider.notifier).reload();
-                          },
-                        );
-                      },
-                      icon: const Icon(Icons.download_rounded, size: 16),
-                      label: const FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          'Download Materials',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 11,
-                          horizontal: 10,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        elevation: 0,
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-        ],
       ),
     );
   }

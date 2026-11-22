@@ -22,23 +22,18 @@ class _StudentFourTierAnalyticsWidgetState
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final analytics = ref.watch(studentFourTierAnalyticsProvider);
-    final demoStudent = ref.watch(studentDemoAnalyticsProvider);
 
-    final rawPassRate = (analytics['passRate'] as num?)?.toDouble() ?? 0.0;
-    final passRate = rawPassRate > 0 ? rawPassRate : demoStudent.overallGrade.toDouble();
-    final rawAvgScore = (analytics['avgScore'] as num?)?.toDouble() ?? 0.0;
-    final avgScore = rawAvgScore > 0 ? rawAvgScore : demoStudent.overallGrade.toDouble();
-    final rawTotalAttempts = (analytics['totalAttempts'] as num?)?.toInt() ?? 0;
-    final totalAttempts = rawTotalAttempts > 0 ? rawTotalAttempts : demoStudent.completedQuizzes;
-    final rawPassedAttempts = (analytics['passedAttempts'] as num?)?.toInt() ?? 0;
-    final passedAttempts = rawPassedAttempts > 0 ? rawPassedAttempts : (totalAttempts * (passRate / 100)).round();
-    final totalLos = (analytics['totalLos'] as num?)?.toInt() ?? 4;
-    final completedLos = (analytics['completedLos'] as num?)?.toInt() ?? (passRate >= 75 ? 3 : 2);
+    final passRate = (analytics['passRate'] as num?)?.toDouble() ?? 0.0;
+    final avgScore = (analytics['avgScore'] as num?)?.toDouble() ?? 0.0;
+    final totalAttempts = (analytics['totalAttempts'] as num?)?.toInt() ?? 0;
+    final passedAttempts = (analytics['passedAttempts'] as num?)?.toInt() ?? 0;
+    final totalLos = (analytics['totalLos'] as num?)?.toInt() ?? 0;
+    final completedLos = (analytics['completedLos'] as num?)?.toInt() ?? 0;
     final loCompletionRate =
         (analytics['loCompletionRate'] as num?)?.toInt() ??
-        (totalLos > 0 ? ((completedLos / totalLos) * 100).round() : 75);
-    final onTimeSubs = (analytics['onTimeSubmissions'] as num?)?.toInt() ?? (passRate >= 75 ? 8 : 4);
-    final totalSubs = (analytics['totalSubmissions'] as num?)?.toInt() ?? (passRate >= 75 ? 9 : 7);
+        (totalLos > 0 ? ((completedLos / totalLos) * 100).round() : 0);
+    final onTimeSubs = (analytics['onTimeSubmissions'] as num?)?.toInt() ?? 0;
+    final totalSubs = (analytics['totalSubmissions'] as num?)?.toInt() ?? 0;
 
     final subjectAttainments =
         (analytics['subjectAttainments'] as List<dynamic>?)
@@ -57,19 +52,33 @@ class _StudentFourTierAnalyticsWidgetState
             ?.cast<Map<String, dynamic>>() ??
         [];
 
-    final rawProjected = (analytics['projectedScore'] as num?)?.toDouble() ?? 0.0;
-    final projectedScore = rawProjected > 0 ? rawProjected : demoStudent.overallGrade.toDouble();
-    final gradeLetter = analytics['gradeLetter'] as String? ?? (projectedScore >= 90 ? 'A' : (projectedScore >= 80 ? 'B' : (projectedScore >= 75 ? 'C' : 'D')));
-    final riskLevel = analytics['riskLevel'] as String? ?? (projectedScore >= 75 ? 'Low Risk' : 'High Risk');
+    final projectedScore = (analytics['projectedScore'] as num?)?.toDouble() ?? 0.0;
+    final gradeLetter = analytics['gradeLetter'] as String? ??
+        (totalAttempts == 0
+            ? 'N/A'
+            : (projectedScore >= 90
+                ? 'A'
+                : (projectedScore >= 80
+                    ? 'B'
+                    : (projectedScore >= 75 ? 'C' : 'D'))));
+    final riskLevel = analytics['riskLevel'] as String? ??
+        (totalAttempts == 0
+            ? 'No Data'
+            : (projectedScore >= 75 ? 'Low Risk' : 'High Risk'));
 
     final surfaceColor = isDark ? AppTheme.darkSurface : Colors.white;
     final borderColor = isDark ? AppTheme.darkBorder : AppTheme.lightBorder;
 
-    // Palette inspired by reference image telemetry aesthetics
-    const cyanColor = Color(0xFF06B6D4);
-    const pinkColor = Color(0xFFF43F5E);
-    const goldColor = Color(0xFFF59E0B);
-    const emeraldColor = Color(0xFF10B981);
+    // DepEd institutional palette from AppChartPalette
+    final tier1Color = AppChartPalette.series1(isDark);
+    final tier2Color = AppChartPalette.series2(isDark);
+    final tier3Color = AppChartPalette.series4(isDark);
+    final tier4Color = AppChartPalette.mastery(isDark);
+
+    final masteryColor = AppChartPalette.mastery(isDark);
+    final passingColor = AppChartPalette.passing(isDark);
+    final needsReviewColor = AppChartPalette.needsReview(isDark);
+    final atRiskColor = AppChartPalette.atRisk(isDark);
 
     final screenWidth = MediaQuery.of(context).size.width;
     final isCompactScreen = screenWidth < 480;
@@ -98,12 +107,12 @@ class _StudentFourTierAnalyticsWidgetState
               Container(
                 padding: EdgeInsets.all(isCompactScreen ? 6 : 8),
                 decoration: BoxDecoration(
-                  color: cyanColor.withValues(alpha: 0.12),
+                  color: tier1Color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(
                   Icons.insights_rounded,
-                  color: cyanColor,
+                  color: tier1Color,
                   size: isCompactScreen ? 18 : 20,
                 ),
               ),
@@ -144,21 +153,14 @@ class _StudentFourTierAnalyticsWidgetState
           ),
           SizedBox(height: isCompactScreen ? 14 : 20),
 
-          // Interactive Client Demo Sandbox Control Bar
-          const AnalyticsDemoControlBar(
-            showCampusFilter: false,
-            showSectionFilter: false,
-            showSubjectFilter: true,
-          ),
-
           // Student Study Streak & Upcoming Milestone Callout
           Container(
             margin: const EdgeInsets.only(bottom: 16),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: cyanColor.withValues(alpha: 0.08),
+              color: tier1Color.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: cyanColor.withValues(alpha: 0.25)),
+              border: Border.all(color: tier1Color.withValues(alpha: 0.25)),
             ),
             child: Wrap(
               spacing: 16,
@@ -171,11 +173,13 @@ class _StudentFourTierAnalyticsWidgetState
                     Icon(
                       Icons.local_fire_department_rounded,
                       size: 17,
-                      color: Colors.orange.shade700,
+                      color: needsReviewColor,
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      '3 Quizzes Passed in a row!',
+                      totalAttempts > 0
+                          ? '$passedAttempts of $totalAttempts Quizzes Passed'
+                          : 'Ready to Learn',
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.bold,
@@ -190,11 +194,13 @@ class _StudentFourTierAnalyticsWidgetState
                     Icon(
                       Icons.calendar_month_outlined,
                       size: 15,
-                      color: cyanColor,
+                      color: tier1Color,
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      'Next: General Math Quiz on Friday • 80% prepared',
+                      totalAttempts > 0
+                          ? 'Quiz Average: ${avgScore.round()}% • Projected: ${projectedScore.round()}%'
+                          : 'Take your first quiz to track your mastery pace',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
@@ -217,20 +223,15 @@ class _StudentFourTierAnalyticsWidgetState
                 isDark: isDark,
                 isWide: isWide,
                 tierBadge: 'Step 1: My Record',
-                tierColor: cyanColor,
+                tierColor: tier1Color,
                 title: 'How I\'m Doing So Far',
                 icon: Icons.history_edu_rounded,
                 child: AnalyticsConcentricDonut(
-                  outerValue: passRate > 0
-                      ? passRate
-                      : (totalAttempts > 0 ? 0.0 : 80.0),
-                  innerValue: loCompletionRate.toDouble() > 0
-                      ? loCompletionRate.toDouble()
-                      : 45.0,
-                  outerColor: cyanColor,
-                  innerColor: goldColor,
-                  centerValue:
-                      '${passRate > 0 ? passRate.round() : (totalAttempts > 0 ? 0 : 80)}%',
+                  outerValue: passRate,
+                  innerValue: loCompletionRate.toDouble(),
+                  outerColor: tier1Color,
+                  innerColor: tier2Color,
+                  centerValue: '${passRate.round()}%',
                   centerLabel: 'Overall',
                   size: isWide ? 150 : 105,
                   isDark: isDark,
@@ -238,25 +239,25 @@ class _StudentFourTierAnalyticsWidgetState
                     ConcentricStat(
                       label: 'Quizzes Passed',
                       value: '${passRate.round()}%',
-                      color: cyanColor,
+                      color: tier1Color,
                       subtitle: '$passedAttempts of $totalAttempts passed',
                     ),
                     ConcentricStat(
                       label: 'Quiz Average',
                       value: '${avgScore.round()}%',
-                      color: pinkColor,
+                      color: tier2Color,
                       subtitle: 'Average quiz score',
                     ),
                     ConcentricStat(
                       label: 'Lessons Done',
                       value: '$completedLos/$totalLos',
-                      color: goldColor,
+                      color: needsReviewColor,
                       subtitle: '$completedLos of $totalLos mastered',
                     ),
                     ConcentricStat(
                       label: 'On-Time Work',
                       value: '$onTimeSubs/${totalSubs > 0 ? totalSubs : 0}',
-                      color: emeraldColor,
+                      color: masteryColor,
                       subtitle: 'Submitted on time',
                     ),
                   ],
@@ -265,62 +266,14 @@ class _StudentFourTierAnalyticsWidgetState
 
               // ── TIER 2: DIAGNOSTIC ──
               final lollipopColors = [
-                cyanColor,
-                pinkColor,
-                goldColor,
-                emeraldColor,
-                const Color(0xFF8B5CF6),
-                const Color(0xFF84CC16),
+                AppChartPalette.series1(isDark),
+                AppChartPalette.series2(isDark),
+                AppChartPalette.series3(isDark),
+                AppChartPalette.series4(isDark),
+                AppChartPalette.series5(isDark),
               ];
 
-              final gradeFactor = demoStudent.overallGrade / 82.0;
-
-              final defaultCurriculum = [
-                {
-                  'name': 'Oral Communication in Context',
-                  'code': 'CORE-01',
-                  'avgScore': (82.0 * gradeFactor).clamp(40.0, 98.0),
-                  'totalLos': 4,
-                  'completedLos': (3 * gradeFactor).round().clamp(1, 4),
-                },
-                {
-                  'name': 'Reading and Writing Skills',
-                  'code': 'CORE-02',
-                  'avgScore': (86.0 * gradeFactor).clamp(40.0, 99.0),
-                  'totalLos': 4,
-                  'completedLos': (4 * gradeFactor).round().clamp(1, 4),
-                },
-                {
-                  'name': 'General Mathematics',
-                  'code': 'CORE-03',
-                  'avgScore': (74.0 * gradeFactor).clamp(35.0, 96.0),
-                  'totalLos': 4,
-                  'completedLos': (2 * gradeFactor).round().clamp(1, 4),
-                },
-                {
-                  'name': 'Earth and Life Science',
-                  'code': 'CORE-04',
-                  'avgScore': (88.0 * gradeFactor).clamp(40.0, 99.0),
-                  'totalLos': 4,
-                  'completedLos': (3 * gradeFactor).round().clamp(1, 4),
-                },
-                {
-                  'name': 'Physical Science & Inquiry',
-                  'code': 'CORE-05',
-                  'avgScore': (78.0 * gradeFactor).clamp(38.0, 95.0),
-                  'totalLos': 4,
-                  'completedLos': (2 * gradeFactor).round().clamp(1, 4),
-                },
-              ];
-
-              final effectiveSubjects = subjectAttainments.length >= 4
-                  ? subjectAttainments
-                  : [
-                      ...subjectAttainments,
-                      ...defaultCurriculum.where((d) => !subjectAttainments.any((s) => (s['code'] ?? '') == d['code'])).take(5 - subjectAttainments.length),
-                    ];
-
-              final lollipopItems = effectiveSubjects
+              final lollipopItems = subjectAttainments
                   .asMap()
                   .entries
                   .map((entry) {
@@ -329,19 +282,20 @@ class _StudentFourTierAnalyticsWidgetState
                     final name = (s['name'] as String? ?? 'Subject').trim();
                     final code = (s['code'] as String? ?? '').trim();
                     final score =
-                        (s['avgScore'] as num?)?.toDouble() ?? 75.0;
+                        (s['avgScore'] as num?)?.toDouble() ?? 0.0;
                     final color =
                         lollipopColors[idx % lollipopColors.length];
                     final compL = s['completedLos'] ?? 0;
-                    final totL = s['totalLos'] ?? 4;
+                    final totL = s['totalLos'] ?? 0;
                     final badge = score >= 85
                         ? 'Mastered'
                         : (score >= 75 ? 'Passing' : 'Needs Practice');
 
                     return LollipopItem(
                       label: code.isNotEmpty ? '$code • $name' : name,
-                      subtitle:
-                          '$compL of $totL Lessons completed',
+                      subtitle: totL > 0
+                          ? '$compL of $totL Lessons completed'
+                          : 'No lessons tracked',
                       value: score,
                       color: color,
                       badgeText: badge,
@@ -349,30 +303,29 @@ class _StudentFourTierAnalyticsWidgetState
                   })
                   .toList();
 
-              final radarDims =
-                  (bloomsProfile.isNotEmpty
-                          ? bloomsProfile
-                          : [
-                              {'label': 'Recalling Facts', 'value': (80.0 * gradeFactor).clamp(40.0, 98.0)},
-                              {'label': 'Understanding Lessons', 'value': (75.0 * gradeFactor).clamp(40.0, 96.0)},
-                              {'label': 'Solving Problems', 'value': (70.0 * gradeFactor).clamp(35.0, 95.0)},
-                              {'label': 'Connecting Ideas', 'value': (65.0 * gradeFactor).clamp(35.0, 92.0)},
-                              {'label': 'Checking & Judging', 'value': (60.0 * gradeFactor).clamp(30.0, 90.0)},
-                              {'label': 'Creative Projects', 'value': (58.0 * gradeFactor).clamp(30.0, 88.0)},
-                            ])
-                      .map((b) {
-                        return RadarDimension(
-                          label: b['label'] as String? ?? '',
-                          value: (b['value'] as num?)?.toDouble() ?? 70.0,
-                        );
-                      })
-                      .toList();
+              final radarDims = (bloomsProfile.isNotEmpty
+                      ? bloomsProfile
+                      : [
+                          {'label': 'Recalling Facts', 'value': 0.0},
+                          {'label': 'Understanding Lessons', 'value': 0.0},
+                          {'label': 'Solving Problems', 'value': 0.0},
+                          {'label': 'Connecting Ideas', 'value': 0.0},
+                          {'label': 'Checking & Judging', 'value': 0.0},
+                          {'label': 'Creative Projects', 'value': 0.0},
+                        ])
+                  .map((b) {
+                    return RadarDimension(
+                      label: b['label'] as String? ?? '',
+                      value: (b['value'] as num?)?.toDouble() ?? 0.0,
+                    );
+                  })
+                  .toList();
 
               final tier2Card = _buildTierCard(
                 isDark: isDark,
                 isWide: isWide,
                 tierBadge: 'Step 2: Strengths',
-                tierColor: goldColor,
+                tierColor: tier2Color,
                 title: 'Subject Strengths & Skills Check',
                 icon: Icons.troubleshoot_rounded,
                 action: Container(
@@ -527,8 +480,8 @@ class _StudentFourTierAnalyticsWidgetState
                         ],
                         size: isWide ? 210 : 160,
                         isDark: isDark,
-                        color: goldColor,
-                        secondaryColor: cyanColor,
+                        color: tier2Color,
+                        secondaryColor: AppChartPalette.benchmarkLine(isDark),
                         showBreakdownList: isWide,
                         primaryLegend: 'My Score',
                         secondaryLegend: 'Passing Mark (75%)',
@@ -536,28 +489,46 @@ class _StudentFourTierAnalyticsWidgetState
               );
 
               // ── TIER 3: PREDICTIVE ──
-              final trendPoints = (trajectoryPoints.isNotEmpty
-                      ? trajectoryPoints
-                      : demoStudent.myScoreHistory.map((p) => {'label': p.label, 'value': p.value}).toList())
+              final trendPoints = trajectoryPoints
                   .map((tp) {
                     return TrendPoint(
                       label: tp['label'] as String? ?? '',
-                      value: (tp['value'] as num?)?.toDouble() ?? 75.0,
+                      value: (tp['value'] as num?)?.toDouble() ?? 0.0,
                     );
                   })
                   .toList();
 
-              final friendlyRiskStatus = riskLevel.contains('Low')
-                  ? 'Safe to Pass'
-                  : (riskLevel.contains('Moderate')
-                      ? 'Needs Attention'
-                      : 'At Risk of Failing');
+              final friendlyRiskStatus = totalAttempts == 0
+                  ? 'No Data Yet'
+                  : (riskLevel.contains('Low')
+                      ? 'Safe to Pass'
+                      : (riskLevel.contains('Moderate')
+                          ? 'Needs Attention'
+                          : 'At Risk of Failing'));
+
+              final gaugeColor = totalAttempts == 0
+                  ? (isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted)
+                  : (projectedScore >= 85
+                      ? masteryColor
+                      : (projectedScore >= 75
+                          ? passingColor
+                          : (projectedScore >= 60 ? needsReviewColor : atRiskColor)));
+
+              final termOutlookStatus = totalAttempts == 0
+                  ? 'No Assessment History'
+                  : (projectedScore >= 75
+                      ? 'On Track to Pass (75%+)'
+                      : 'Needs Improvement (<75%)');
+
+              final termOutlookColor = totalAttempts == 0
+                  ? (isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted)
+                  : (projectedScore >= 75 ? tier1Color : needsReviewColor);
 
               final tier3Card = _buildTierCard(
                 isDark: isDark,
                 isWide: isWide,
                 tierBadge: 'Step 3: Expected Grade',
-                tierColor: pinkColor,
+                tierColor: tier3Color,
                 title: 'Expected Final Grade & Passing Outlook',
                 icon: Icons.trending_up_rounded,
                 child: isWide
@@ -574,9 +545,7 @@ class _StudentFourTierAnalyticsWidgetState
                                 statusText: friendlyRiskStatus,
                                 size: 155,
                                 isDark: isDark,
-                                customColor: projectedScore >= 80
-                                    ? emeraldColor
-                                    : (projectedScore >= 70 ? goldColor : pinkColor),
+                                customColor: gaugeColor,
                               ),
                               const SizedBox(width: 14),
                               Expanded(
@@ -586,7 +555,7 @@ class _StudentFourTierAnalyticsWidgetState
                                   baselineY: 75.0,
                                   baselineLabel: 'Passing Mark (75%)',
                                   isDark: isDark,
-                                  lineColor: cyanColor,
+                                  lineColor: tier1Color,
                                   showDots: true,
                                 ),
                               ),
@@ -600,25 +569,29 @@ class _StudentFourTierAnalyticsWidgetState
                               _buildMetricChip(
                                 isDark,
                                 'Expected Grade',
-                                '${projectedScore.round()}% ($gradeLetter)',
-                                emeraldColor,
+                                totalAttempts == 0
+                                    ? 'N/A'
+                                    : '${projectedScore.round()}% ($gradeLetter)',
+                                gaugeColor,
                               ),
                               _buildMetricChip(
                                 isDark,
                                 'Passing Status',
                                 friendlyRiskStatus,
-                                riskLevel.contains('Low') ? emeraldColor : pinkColor,
+                                totalAttempts == 0
+                                    ? (isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted)
+                                    : (riskLevel.contains('Low') ? masteryColor : atRiskColor),
                               ),
                               _buildMetricChip(
                                 isDark,
                                 'Term Outlook',
-                                'On Track to Pass (75%+)',
-                                cyanColor,
+                                termOutlookStatus,
+                                termOutlookColor,
                               ),
                             ],
                           ),
                           const SizedBox(height: 10),
-                          _buildMasteryPaceBanner(isDark, projectedScore, cyanColor),
+                          _buildMasteryPaceBanner(isDark, projectedScore, tier1Color),
                         ],
                       )
                     : Column(
@@ -634,9 +607,7 @@ class _StudentFourTierAnalyticsWidgetState
                                 statusText: friendlyRiskStatus,
                                 size: 105,
                                 isDark: isDark,
-                                customColor: projectedScore >= 80
-                                    ? emeraldColor
-                                    : (projectedScore >= 70 ? goldColor : pinkColor),
+                                customColor: gaugeColor,
                               ),
                               const SizedBox(width: 10),
                               Expanded(
@@ -646,22 +617,26 @@ class _StudentFourTierAnalyticsWidgetState
                                     _buildCompactMetricRow(
                                       isDark: isDark,
                                       label: 'Expected Grade',
-                                      value: '${projectedScore.round()}% ($gradeLetter)',
-                                      color: emeraldColor,
+                                      value: totalAttempts == 0
+                                          ? 'N/A'
+                                          : '${projectedScore.round()}% ($gradeLetter)',
+                                      color: gaugeColor,
                                     ),
                                     const SizedBox(height: 5),
                                     _buildCompactMetricRow(
                                       isDark: isDark,
                                       label: 'Passing Status',
                                       value: friendlyRiskStatus,
-                                      color: riskLevel.contains('Low') ? emeraldColor : pinkColor,
+                                      color: totalAttempts == 0
+                                          ? (isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted)
+                                          : (riskLevel.contains('Low') ? masteryColor : atRiskColor),
                                     ),
                                     const SizedBox(height: 5),
                                     _buildCompactMetricRow(
                                       isDark: isDark,
                                       label: 'Term Outlook',
-                                      value: 'On Track to Pass',
-                                      color: cyanColor,
+                                      value: termOutlookStatus,
+                                      color: termOutlookColor,
                                     ),
                                   ],
                                 ),
@@ -676,81 +651,104 @@ class _StudentFourTierAnalyticsWidgetState
                             baselineY: 75.0,
                             baselineLabel: 'Passing Mark (75%)',
                             isDark: isDark,
-                            lineColor: cyanColor,
+                            lineColor: tier1Color,
                             showDots: true,
                           ),
                           const SizedBox(height: 10),
-                          _buildMasteryPaceBanner(isDark, projectedScore, cyanColor, isCompact: true),
+                          _buildMasteryPaceBanner(isDark, projectedScore, tier1Color, isCompact: true),
                         ],
                       ),
               );
 
               // ── TIER 4: PRESCRIPTIVE ──
-              final fallbackDirectives = demoStudent.overallGrade < 75
+              final fallbackDirectives = totalAttempts == 0
                   ? [
                       {
-                        'title': 'Urgent: Retake Assessment',
+                        'title': 'Start Course Assessments',
                         'description':
-                            'Your average is below the 75% passing threshold. Take the remedial quiz window to lift your standing.',
-                        'badge': 'High Priority',
+                            'Take your first quiz to generate live performance diagnostics and recommendations.',
+                        'badge': 'Get Started',
                         'priority': 'critical',
-                        'actionLabel': 'Start Retake',
-                        'actionType': 'start_quiz',
-                        'icon': Icons.assignment_late_outlined,
-                      },
-                      {
-                        'title': 'Review Lesson Flashcards & Modules',
-                        'description':
-                            'Study the module summary flashcards and review key course concepts.',
-                        'badge': 'Flashcards',
-                        'priority': 'warning',
-                        'actionLabel': 'Open Flashcards',
-                        'actionType': 'open_modules',
-                        'icon': Icons.menu_book_outlined,
-                      },
-                      {
-                        'title': 'Download Offline Study Pack',
-                        'description':
-                            'Save lesson flashcards and practice worksheets to your device so you can study offline anywhere.',
-                        'badge': 'Offline Study',
-                        'priority': 'routine',
-                        'actionLabel': 'Download Files',
-                        'actionType': 'open_hub',
-                        'icon': Icons.download_for_offline_outlined,
-                      },
-                    ]
-                  : [
-                      {
-                        'title': 'Take Pending Quiz',
-                        'description':
-                            'You have quizzes ready in your class section. Complete them now to raise your expected grade!',
-                        'badge': 'Due Soon',
-                        'priority': 'critical',
-                        'actionLabel': 'Start Quiz',
+                        'actionLabel': 'View Quizzes',
                         'actionType': 'start_quiz',
                         'icon': Icons.quiz_outlined,
                       },
                       {
-                        'title': 'Read Next Lesson Modules',
+                        'title': 'Read Learning Modules',
                         'description':
-                            'Advance your lesson topics to prepare for upcoming tests and quarterly exams.',
-                        'badge': 'Lessons',
+                            'Explore subject modules and study materials to prepare for class discussions.',
+                        'badge': 'Modules',
                         'priority': 'recommended',
-                        'actionLabel': 'Open Lessons',
+                        'actionLabel': 'Open Modules',
                         'actionType': 'open_modules',
                         'icon': Icons.menu_book_outlined,
                       },
-                      {
-                        'title': 'Download Offline Study Pack',
-                        'description':
-                            'Save lesson flashcards and study packs to your device so you can study offline at home.',
-                        'badge': 'Offline Study',
-                        'priority': 'routine',
-                        'actionLabel': 'Download Files',
-                        'actionType': 'open_hub',
-                        'icon': Icons.download_for_offline_outlined,
-                      },
-                    ];
+                    ]
+                  : (projectedScore < 75
+                      ? [
+                          {
+                            'title': 'Urgent: Retake Assessment',
+                            'description':
+                                'Your average is below the 75% passing threshold. Take the remedial quiz window to lift your standing.',
+                            'badge': 'High Priority',
+                            'priority': 'critical',
+                            'actionLabel': 'Start Retake',
+                            'actionType': 'start_quiz',
+                            'icon': Icons.assignment_late_outlined,
+                          },
+                          {
+                            'title': 'Review Lesson Flashcards & Modules',
+                            'description':
+                                'Study the module summary flashcards and review key course concepts.',
+                            'badge': 'Flashcards',
+                            'priority': 'warning',
+                            'actionLabel': 'Open Flashcards',
+                            'actionType': 'open_modules',
+                            'icon': Icons.menu_book_outlined,
+                          },
+                          {
+                            'title': 'Review Course Materials',
+                            'description':
+                                'Review lesson summaries and practice questions on your device so you can study anytime.',
+                            'badge': 'Study Review',
+                            'priority': 'routine',
+                            'actionLabel': 'Open Lessons',
+                            'actionType': 'open_modules',
+                            'icon': Icons.menu_book_outlined,
+                          },
+                        ]
+                      : [
+                          {
+                            'title': 'Take Pending Quiz',
+                            'description':
+                                'You have quizzes ready in your class section. Complete them now to raise your expected grade!',
+                            'badge': 'Due Soon',
+                            'priority': 'critical',
+                            'actionLabel': 'Start Quiz',
+                            'actionType': 'start_quiz',
+                            'icon': Icons.quiz_outlined,
+                          },
+                          {
+                            'title': 'Read Next Lesson Modules',
+                            'description':
+                                'Advance your lesson topics to prepare for upcoming tests and quarterly exams.',
+                            'badge': 'Lessons',
+                            'priority': 'recommended',
+                            'actionLabel': 'Open Lessons',
+                            'actionType': 'open_modules',
+                            'icon': Icons.menu_book_outlined,
+                          },
+                          {
+                            'title': 'Review Course Materials',
+                            'description':
+                                'Review lesson summaries and study flashcards on your device so you can study anytime.',
+                            'badge': 'Study Review',
+                            'priority': 'routine',
+                            'actionLabel': 'Open Lessons',
+                            'actionType': 'open_modules',
+                            'icon': Icons.menu_book_outlined,
+                          },
+                        ]);
 
               final effectiveRecommendations = rawRecommendations.isNotEmpty
                   ? rawRecommendations
@@ -760,7 +758,7 @@ class _StudentFourTierAnalyticsWidgetState
                 isDark: isDark,
                 isWide: isWide,
                 tierBadge: 'Step 4: What To Do Next',
-                tierColor: emeraldColor,
+                tierColor: tier4Color,
                 title: 'Recommended Steps to Improve',
                 icon: Icons.lightbulb_outline_rounded,
                 child: Column(
@@ -829,10 +827,8 @@ class _StudentFourTierAnalyticsWidgetState
                             } else {
                               context.go('/student/courses');
                             }
-                          } else if (type == 'open_modules') {
+                          } else if (type == 'open_modules' || type == 'open_hub') {
                             context.go('/student/courses');
-                          } else if (type == 'open_hub') {
-                            context.go('/student');
                           } else {
                             context.go('/student/courses');
                           }
@@ -996,19 +992,47 @@ class _StudentFourTierAnalyticsWidgetState
     );
   }
 
-  Widget _buildMasteryPaceBanner(bool isDark, double projectedScore, Color cyanColor, {bool isCompact = false}) {
+  Widget _buildMasteryPaceBanner(bool isDark, double projectedScore, Color accentColor, {bool isCompact = false}) {
+    if (projectedScore <= 0) {
+      return Container(
+        padding: EdgeInsets.symmetric(horizontal: isCompact ? 10 : 12, vertical: isCompact ? 7 : 8),
+        decoration: BoxDecoration(
+          color: accentColor.withValues(alpha: isDark ? 0.12 : 0.08),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: accentColor.withValues(alpha: 0.25)),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.auto_graph_rounded, size: isCompact ? 15 : 16, color: accentColor),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Complete your course quizzes to establish your pace relative to the 75% passing mark.',
+                style: TextStyle(
+                  fontSize: isCompact ? 10.5 : 11,
+                  fontWeight: FontWeight.w500,
+                  color: isDark ? Colors.white70 : AppTheme.lightTextSecondary,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     final diff = projectedScore - 75;
     final diffStr = diff >= 0 ? '+${diff.toStringAsFixed(1)}%' : '${diff.toStringAsFixed(1)}%';
     return Container(
       padding: EdgeInsets.symmetric(horizontal: isCompact ? 10 : 12, vertical: isCompact ? 7 : 8),
       decoration: BoxDecoration(
-        color: cyanColor.withValues(alpha: isDark ? 0.12 : 0.08),
+        color: accentColor.withValues(alpha: isDark ? 0.12 : 0.08),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: cyanColor.withValues(alpha: 0.25)),
+        border: Border.all(color: accentColor.withValues(alpha: 0.25)),
       ),
       child: Row(
         children: [
-          Icon(Icons.auto_graph_rounded, size: isCompact ? 15 : 16, color: cyanColor),
+          Icon(Icons.auto_graph_rounded, size: isCompact ? 15 : 16, color: accentColor),
           const SizedBox(width: 8),
           Expanded(
             child: Text(

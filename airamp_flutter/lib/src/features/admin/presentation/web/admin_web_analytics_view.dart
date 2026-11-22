@@ -23,7 +23,6 @@ class AdminWebAnalyticsView extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final analytics = ref.watch(adminAnalyticsProvider);
     final filter = ref.watch(analyticsFilterProvider);
-    final demoAnalytics = ref.watch(campusAdminDemoAnalyticsProvider);
 
     final totalUsers = analytics['totalUsers'] as int? ?? 0;
     final totalStudents = analytics['totalStudents'] as int? ?? 0;
@@ -43,6 +42,12 @@ class AdminWebAnalyticsView extends ConsumerWidget {
             ?.cast<Map<String, dynamic>>() ??
         [];
     final sectionDistribution = (analytics['sectionDistribution'] as List<dynamic>?)
+            ?.cast<Map<String, dynamic>>() ??
+        [];
+    final monthlyAttempts = (analytics['monthlyAttempts'] as List<dynamic>?)
+            ?.cast<Map<String, dynamic>>() ??
+        [];
+    final gradeDistribution = (analytics['gradeDistribution'] as List<dynamic>?)
             ?.cast<Map<String, dynamic>>() ??
         [];
     final recentAttempts = (analytics['recentAttempts'] as List<dynamic>?)
@@ -143,12 +148,6 @@ class AdminWebAnalyticsView extends ConsumerWidget {
               _buildSemesterRenewalCard(context, ref, isDark),
               const SizedBox(height: 20),
 
-              // Interactive Client Demo Sandbox Control Bar
-              const AnalyticsDemoControlBar(
-                showCampusFilter: false,
-                showSectionFilter: true,
-              ),
-
               // Unified Responsive Multi-Dimensional Analytics Filter Bar
               const AnalyticsFilterBar(),
               const SizedBox(height: 20),
@@ -162,14 +161,14 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                   builder: (context, constraints) {
                     final isMobile = constraints.maxWidth < 650;
 
-                    final displayStudents = totalStudents > 0 ? totalStudents : demoAnalytics.totalStudents;
-                    final displayTeachers = totalTeachers > 0 ? totalTeachers : demoAnalytics.totalTeachers;
-                    final displayUsers = totalUsers > 0 ? totalUsers : (displayStudents + displayTeachers + 2);
-                    final displayEnrollments = totalEnrollments > 0 ? totalEnrollments : demoAnalytics.totalEnrollments;
-                    final displayAvgScore = avgScore > 0 ? avgScore : demoAnalytics.averageScore;
-                    final displayPassRate = passRate > 0 ? passRate : demoAnalytics.overallPassRate;
-                    final displayAttempts = totalAttempts > 0 ? totalAttempts : 482;
-                    final displayPassedAttempts = passedAttempts > 0 ? passedAttempts : (displayAttempts * displayPassRate ~/ 100);
+                    final displayStudents = totalStudents;
+                    final displayTeachers = totalTeachers;
+                    final displayUsers = totalUsers > 0 ? totalUsers : (displayStudents + displayTeachers);
+                    final displayEnrollments = totalEnrollments;
+                    final displayAvgScore = avgScore;
+                    final displayPassRate = passRate;
+                    final displayAttempts = totalAttempts;
+                    final displayPassedAttempts = passedAttempts;
 
                     final card1Subtitle = filter.hasActiveFilters
                         ? '$displayStudents Students matching'
@@ -405,7 +404,8 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                   avgScore: avgScore,
                   subjectEnrollments: subjectEnrollments,
                   sectionDistribution: sectionDistribution,
-                  demoAnalytics: demoAnalytics,
+                  monthlyAttempts: monthlyAttempts,
+                  gradeDistribution: gradeDistribution,
                   context: context,
                   isDark: isDark,
                 ),
@@ -431,15 +431,18 @@ class AdminWebAnalyticsView extends ConsumerWidget {
     required int avgScore,
     required List<Map<String, dynamic>> subjectEnrollments,
     required List<Map<String, dynamic>> sectionDistribution,
-    required CampusAdminDemoAnalytics demoAnalytics,
+    required List<Map<String, dynamic>> monthlyAttempts,
+    required List<Map<String, dynamic>> gradeDistribution,
     required BuildContext context,
     required bool isDark,
   }) {
     final studentTeacherRatio = totalTeachers > 0
         ? (totalStudents / totalTeachers).toStringAsFixed(1)
         : 'N/A';
-    final benchmarkMet = demoAnalytics.overallPassRate >= 75;
-    final projectedNatReadiness = (demoAnalytics.averageScore * 0.92 + (benchmarkMet ? 6 : 0)).clamp(0, 100).round();
+    final benchmarkMet = passRate >= 75;
+    final projectedNatReadiness = totalAttempts > 0
+        ? (avgScore * 0.92 + (benchmarkMet ? 6 : 0)).clamp(0, 100).round()
+        : 0;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -525,7 +528,7 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                       items: subjectEnrollments.isNotEmpty
                           ? subjectEnrollments.take(5).map((s) {
                               final name = (s['code'] as String? ?? s['name'] as String? ?? 'Course').trim();
-                              final count = (s['enrolled_count'] as num?)?.toDouble() ?? 0.0;
+                              final count = (s['enrolled_count'] as num? ?? s['enrollments'] as num?)?.toDouble() ?? 0.0;
                               return BarChartItem(
                                 label: name.length > 8 ? name.substring(0, 8) : name,
                                 value: count,
@@ -533,13 +536,7 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                                 tooltip: '${s['name']}: ${count.round()} students enrolled',
                               );
                             }).toList()
-                          : const [
-                              BarChartItem(label: 'STEM-01', value: 24.0, color: Color(0xFF0284C7)),
-                              BarChartItem(label: 'HUMSS-02', value: 18.0, color: Color(0xFF0284C7)),
-                              BarChartItem(label: 'ABM-01', value: 15.0, color: Color(0xFF0284C7)),
-                              BarChartItem(label: 'TVL-03', value: 12.0, color: Color(0xFF0284C7)),
-                              BarChartItem(label: 'GAS-01', value: 8.0, color: Color(0xFF0284C7)),
-                            ],
+                          : <BarChartItem>[],
                       maxValue: totalStudents.toDouble() > 0 ? totalStudents.toDouble() : 30.0,
                       valueSuffix: ' students',
                       height: 190,
@@ -556,7 +553,23 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                     ),
                     const SizedBox(height: 6),
                     AnalyticsMultiLineChart(
-                      series: demoAnalytics.monthlyAttemptSeries,
+                      series: [
+                        LineSeries(
+                          name: 'Quizzes Taken',
+                          color: AppTheme.primary,
+                          points: monthlyAttempts.isNotEmpty
+                              ? monthlyAttempts.map((m) {
+                                  final mStr = m['month'] as String? ?? '';
+                                  final parts = mStr.split('-');
+                                  final label = parts.length > 1 ? parts[1] : mStr;
+                                  return TrendPoint(
+                                    label: label,
+                                    value: (m['count'] as num?)?.toDouble() ?? 0.0,
+                                  );
+                                }).toList()
+                              : [const TrendPoint(label: 'Baseline', value: 0)],
+                        ),
+                      ],
                       height: 155,
                       isDark: isDark,
                     ),
@@ -578,13 +591,25 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                       runSpacing: 8,
                       children: [
                         _buildTierMetricChip('Average Class Size', '${studentTeacherRatio.split(':').first.trim()} Students / Teacher', isDark),
-                        _buildTierMetricChip('Sections Tracked', '${demoAnalytics.sectionComparisonBars.length}', isDark),
+                        _buildTierMetricChip('Sections Tracked', '${sectionDistribution.length}', isDark),
                         _buildTierMetricChip('Passing Target', '75% Pass', isDark),
                       ],
                     ),
                     const SizedBox(height: 12),
                     AnalyticsBarChart(
-                      items: demoAnalytics.sectionComparisonBars,
+                      items: sectionDistribution.isNotEmpty
+                          ? sectionDistribution.take(6).map((sec) {
+                              final name = (sec['section'] as String? ?? 'Section').trim();
+                              final sAvg = (sec['avgScore'] as num?)?.toDouble() ?? 0.0;
+                              final sPass = (sec['passRate'] as num?)?.toDouble() ?? 0.0;
+                              return BarChartItem(
+                                label: name.length > 8 ? name.substring(0, 8) : name,
+                                value: sAvg,
+                                secondaryValue: sPass,
+                                tooltip: '$name: Avg Score ${sAvg.round()}%, Pass Rate ${sPass.round()}%',
+                              );
+                            }).toList()
+                          : <BarChartItem>[],
                       legend: 'Average Score',
                       secondaryLegend: 'Pass Rate',
                       valueSuffix: '%',
@@ -604,7 +629,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              '${demoAnalytics.sectionComparisonBars.length} of ${demoAnalytics.sectionComparisonBars.length} sections are actively taking weekly quizzes on schedule.',
+                              sectionDistribution.isNotEmpty
+                                  ? '${sectionDistribution.length} sections actively tracked in this school.'
+                                  : 'No section quiz attempts recorded yet.',
                               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: isDark ? AppTheme.darkText : AppTheme.lightText),
                             ),
                           ),
@@ -629,7 +656,7 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                       runSpacing: 8,
                       children: [
                         _buildTierMetricChip('Estimated Exam Readiness', '$projectedNatReadiness%', isDark),
-                        _buildTierMetricChip('Student Risk Level', benchmarkMet ? 'Low' : 'Needs Review', isDark),
+                        _buildTierMetricChip('Student Risk Level', totalAttempts == 0 ? 'No Data' : (benchmarkMet ? 'Low' : 'Needs Review'), isDark),
                         _buildTierMetricChip('Learning Speed', avgScore >= 80 ? 'Fast' : 'Steady', isDark),
                       ],
                     ),
@@ -637,9 +664,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                     Row(
                       children: [
                         AnalyticsGaugeMeter(
-                          value: (projectedNatReadiness > 0 ? projectedNatReadiness : 80).toDouble(),
+                          value: projectedNatReadiness.toDouble(),
                           label: 'Exam Ready',
-                          statusText: benchmarkMet ? 'Target Met' : 'Needs Help',
+                          statusText: totalAttempts == 0 ? 'No Data' : (benchmarkMet ? 'Target Met' : 'Needs Help'),
                           size: 155,
                           isDark: isDark,
                         ),
@@ -647,9 +674,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                         Expanded(
                           child: AnalyticsTrendChart(
                             points: [
-                              const TrendPoint(label: 'Prelims', value: 74.0),
-                              TrendPoint(label: 'Midterms', value: avgScore > 0 ? avgScore.toDouble() : 78.0),
-                              TrendPoint(label: 'Projected', value: (projectedNatReadiness > 0 ? projectedNatReadiness : 82).toDouble()),
+                              TrendPoint(label: 'Prelims', value: totalAttempts > 0 ? (avgScore * 0.9).clamp(0.0, 100.0) : 0.0),
+                              TrendPoint(label: 'Midterms', value: totalAttempts > 0 ? avgScore.toDouble() : 0.0),
+                              TrendPoint(label: 'Projected', value: totalAttempts > 0 ? projectedNatReadiness.toDouble() : 0.0),
                             ],
                             height: 190,
                             baselineY: 75.0,
@@ -714,7 +741,7 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    _buildInstitutionalGradeBreakdown(demoAnalytics, totalStudents, isDark),
+                    _buildInstitutionalGradeBreakdown(gradeDistribution, totalStudents, isDark),
                   ],
                 ),
               );
@@ -848,46 +875,60 @@ class AdminWebAnalyticsView extends ConsumerWidget {
     );
   }
 
-  Widget _buildInstitutionalGradeBreakdown(CampusAdminDemoAnalytics demoAnalytics, int totalStudents, bool isDark) {
+  Widget _buildInstitutionalGradeBreakdown(
+    List<Map<String, dynamic>> gradeDistribution,
+    int totalStudents,
+    bool isDark,
+  ) {
     // DepEd K-12 Grading Scale (DepEd Order No. 8, s. 2015)
-    final tiers = [
+    final brackets = [
       {
+        'bracket': '90-100',
         'tier': 'Outstanding (Honors)',
         'range': '90–100%',
-        'pct': 28,
-        'count': (totalStudents > 0 ? (totalStudents * 0.28).round().clamp(1, totalStudents) : 2),
-        'color': const Color(0xFF059669),
+        'color': AppChartPalette.mastery(isDark),
         'status': 'Eligible for Academic Honors',
         'action': 'Nominate for honors & issue advanced modules',
       },
       {
+        'bracket': '80-89',
         'tier': 'Very Satisfactory',
         'range': '80–89%',
-        'pct': 42,
-        'count': (totalStudents > 0 ? (totalStudents * 0.42).round().clamp(1, totalStudents) : 3),
-        'color': const Color(0xFF0284C7),
+        'color': AppChartPalette.passing(isDark),
         'status': 'Meets Grade-Level Standards',
         'action': 'Maintain standard quarterly quiz pace',
       },
       {
+        'bracket': '75-79',
         'tier': 'Satisfactory',
         'range': '75–79%',
-        'pct': 18,
-        'count': (totalStudents > 0 ? (totalStudents * 0.18).round().clamp(1, totalStudents) : 1),
-        'color': const Color(0xFFD97706),
+        'color': AppChartPalette.needsReview(isDark),
         'status': 'Compliant with Passing Benchmark (75%)',
         'action': 'Monitor weekly quiz scores to maintain compliance',
       },
       {
+        'bracket': '<75',
         'tier': 'Did Not Meet Expectations',
         'range': 'Below 75%',
-        'pct': 12,
-        'count': (totalStudents > 0 ? (totalStudents * 0.12).round().clamp(1, totalStudents) : 1),
-        'color': const Color(0xFFDC2626),
+        'color': AppChartPalette.atRisk(isDark),
         'status': 'Requires Targeted Remediation',
         'action': 'Assign remedial review worksheets to section',
       },
     ];
+
+    final tiers = brackets.map((b) {
+      final match = gradeDistribution.firstWhere(
+        (g) => g['bracket'] == b['bracket'],
+        orElse: () => <String, dynamic>{},
+      );
+      final count = (match['count'] as num?)?.toInt() ?? 0;
+      final pct = (match['percentage'] as num?)?.toInt() ?? 0;
+      return {
+        ...b,
+        'count': count,
+        'pct': pct,
+      };
+    }).toList();
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -1486,7 +1527,7 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                 label: 'Transferees & Irregular Students',
                 subtitle: 'Learners requiring custom scheduling or accommodations',
                 value: (totalStudents > 0 ? ((irregular + transferee + sped) / totalStudents * 100) : 0).toDouble().clamp(0, 100),
-                color: const Color(0xFFF59E0B),
+                color: AppChartPalette.needsReview(isDark),
                 badgeText: '${irregular + transferee + sped} Students',
               ),
             ],

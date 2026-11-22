@@ -254,10 +254,10 @@ class StudentFourTierAnalyticsNotifier extends Notifier<Map<String, dynamic>> {
 
   Map<String, dynamic> _buildDefaultState() {
     return {
-      'activeCourses': 1,
-      'totalLos': 4,
-      'completedLos': 1,
-      'loCompletionRate': 25,
+      'activeCourses': 0,
+      'totalLos': 0,
+      'completedLos': 0,
+      'loCompletionRate': 0,
       'totalAttempts': 0,
       'passedAttempts': 0,
       'passRate': 0,
@@ -266,37 +266,22 @@ class StudentFourTierAnalyticsNotifier extends Notifier<Map<String, dynamic>> {
       'onTimeSubmissions': 0,
       'lateSubmissions': 0,
       'avgSubmissionScore': 0,
-      'subjectAttainments': <Map<String, dynamic>>[
-        {
-          'id': 1,
-          'name': 'Enrolled Curriculum',
-          'code': 'CORE-01',
-          'avgScore': 75,
-          'attemptsCount': 0,
-          'totalLos': 4,
-          'completedLos': 1,
-        }
-      ],
+      'subjectAttainments': <Map<String, dynamic>>[],
       'weakestSubject': null,
       'strongestSubject': null,
       'bloomsProfile': <Map<String, dynamic>>[
-        {'label': 'Remember', 'value': 80.0},
-        {'label': 'Understand', 'value': 75.0},
-        {'label': 'Apply', 'value': 70.0},
-        {'label': 'Analyze', 'value': 65.0},
-        {'label': 'Evaluate', 'value': 60.0},
-        {'label': 'Create', 'value': 58.0},
+        {'label': 'Remember', 'value': 0.0},
+        {'label': 'Understand', 'value': 0.0},
+        {'label': 'Apply', 'value': 0.0},
+        {'label': 'Analyze', 'value': 0.0},
+        {'label': 'Evaluate', 'value': 0.0},
+        {'label': 'Create', 'value': 0.0},
       ],
       'rapidAttemptCount': 0,
-      'projectedScore': 78,
-      'gradeLetter': 'C+',
+      'projectedScore': 0,
+      'gradeLetter': 'N/A',
       'riskLevel': 'Low Risk',
-      'trajectoryPoints': <Map<String, dynamic>>[
-        {'label': 'W1', 'value': 72.0},
-        {'label': 'W2', 'value': 75.0},
-        {'label': 'W3', 'value': 78.0},
-        {'label': 'Target', 'value': 85.0},
-      ],
+      'trajectoryPoints': <Map<String, dynamic>>[],
       'recommendations': <Map<String, dynamic>>[],
     };
   }

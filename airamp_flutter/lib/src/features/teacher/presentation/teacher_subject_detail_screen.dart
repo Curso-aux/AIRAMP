@@ -20,8 +20,6 @@ import 'components/quiz_item_analysis_dialog.dart';
 import 'components/create_assignment_dialog.dart';
 import 'components/assignment_roster_dialog.dart';
 import '../../submissions/data/submissions_repository.dart';
-import '../../auth/application/auth_provider.dart';
-import '../../esp32_hub/presentation/teacher_esp32_hub_modal.dart';
 
 class TeacherSubjectDetailScreen extends ConsumerStatefulWidget {
   final String subjectId;
@@ -84,7 +82,6 @@ class _TeacherSubjectDetailScreenState
       ref.invalidate(teacherSubjectsProvider);
     }
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -164,25 +161,12 @@ class _TeacherSubjectDetailScreenState
               tooltip: 'Create Assignment',
               onPressed: _openCreateAssignment,
             )
-          else ...[
-            IconButton(
-              icon: Icon(Icons.router, color: AppTheme.primary),
-              tooltip: 'Upload to ESP32 Hub',
-              onPressed: () {
-                final teacherUser = ref.read(authProvider);
-                TeacherEsp32HubModal.show(
-                  context,
-                  teacherName: teacherUser?.fullName ?? 'Faculty Instructor',
-                  initialSection: teacherUser?.section ?? 'Grade 10',
-                );
-              },
-            ),
+          else
             IconButton(
               icon: Icon(Icons.add_circle_outline, color: AppTheme.primary),
               tooltip: 'Add Topic',
               onPressed: _openAddTopic,
             ),
-          ],
         ],
       ),
       body: Center(
@@ -245,7 +229,9 @@ class _TeacherSubjectDetailScreenState
                                     vertical: 2,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.primary.withValues(alpha: 0.1),
+                                    color: AppTheme.primary.withValues(
+                                      alpha: 0.1,
+                                    ),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
@@ -282,7 +268,10 @@ class _TeacherSubjectDetailScreenState
 
               // Segmented Floating Tab Selector
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 6,
+                ),
                 child: Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
@@ -655,315 +644,342 @@ class _TeacherSubjectDetailScreenState
             ref.invalidate(subjectQuizzesProvider(subjectId));
           },
           child: ListView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          itemCount: quizzes.length + 1,
-          itemBuilder: (context, index) {
-            if (index == 0) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Quizzes (${quizzes.length})',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
-                        color: AppTheme.text,
-                      ),
-                    ),
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primary,
-                        foregroundColor: Colors.black,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        elevation: 1,
-                      ),
-                      onPressed: () {
-                        QuizItemAnalysisDialog.show(
-                          context,
-                          subjectId: subjectId,
-                        );
-                      },
-                      icon: const Icon(Icons.analytics_outlined, size: 16),
-                      label: const Text(
-                        'Item Analysis',
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            itemCount: quizzes.length + 1,
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Quizzes (${quizzes.length})',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          fontSize: 12,
+                          fontSize: 15,
+                          color: AppTheme.text,
                         ),
                       ),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.primary,
+                          foregroundColor: Colors.black,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          elevation: 1,
+                        ),
+                        onPressed: () {
+                          QuizItemAnalysisDialog.show(
+                            context,
+                            subjectId: subjectId,
+                          );
+                        },
+                        icon: const Icon(Icons.analytics_outlined, size: 16),
+                        label: const Text(
+                          'Item Analysis',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
+              final quiz = quizzes[index - 1];
+              final qId = (quiz['id'] is num)
+                  ? (quiz['id'] as num).toInt()
+                  : int.tryParse(quiz['id']?.toString() ?? '') ?? 0;
+              final title = quiz['title']?.toString() ?? 'Quiz';
+              final qCount = (quiz['question_count'] is num)
+                  ? (quiz['question_count'] as num).toInt()
+                  : int.tryParse(quiz['question_count']?.toString() ?? '') ?? 0;
+              final assignedCount = (quiz['assigned_count'] is num)
+                  ? (quiz['assigned_count'] as num).toInt()
+                  : int.tryParse(quiz['assigned_count']?.toString() ?? '') ?? 0;
+              final compCount = (quiz['completed_count'] is num)
+                  ? (quiz['completed_count'] as num).toInt()
+                  : int.tryParse(quiz['completed_count']?.toString() ?? '') ??
+                        0;
+              final timeLimit = (quiz['time_limit_minutes'] is num)
+                  ? (quiz['time_limit_minutes'] as num).toInt()
+                  : int.tryParse(
+                          quiz['time_limit_minutes']?.toString() ?? '',
+                        ) ??
+                        0;
+              final passingScore = (quiz['passing_score'] is num)
+                  ? (quiz['passing_score'] as num).toInt()
+                  : int.tryParse(quiz['passing_score']?.toString() ?? '') ?? 70;
+              final status = quiz['status']?.toString() ?? 'published';
+
+              return Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppTheme.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppTheme.border),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.02),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: AppTheme.primary.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            Icons.quiz_outlined,
+                            color: AppTheme.primary,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                  color: AppTheme.text,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '$qCount Questions · Pass: $passingScore% · ${timeLimit > 0 ? '$timeLimit mins' : 'No time limit'}',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: AppTheme.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (status == 'draft')
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppTheme.warning.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              'Draft',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.warning,
+                              ),
+                            ),
+                          ),
+                        IconButton(
+                          icon: Icon(
+                            Icons.edit_outlined,
+                            color: AppTheme.accent,
+                            size: 20,
+                          ),
+                          tooltip: 'Edit Quiz',
+                          onPressed: () async {
+                            final edited =
+                                await Navigator.of(
+                                  context,
+                                  rootNavigator: true,
+                                ).push<bool>(
+                                  MaterialPageRoute(
+                                    fullscreenDialog: true,
+                                    builder: (ctx) => CreateQuizDialog(
+                                      initialSubjectId: int.parse(
+                                        widget.subjectId,
+                                      ),
+                                      subjectName:
+                                          _subject?['name']?.toString() ??
+                                          'Subject',
+                                      quizId: qId,
+                                    ),
+                                  ),
+                                );
+                            if (edited == true && mounted) {
+                              ref.invalidate(
+                                subjectQuizzesProvider(
+                                  int.parse(widget.subjectId),
+                                ),
+                              );
+                              ref.invalidate(teacherDashboardProvider);
+                            }
+                          },
+                        ),
+                        IconButton(
+                          icon: Icon(
+                            Icons.delete_outline,
+                            color: AppTheme.error,
+                            size: 20,
+                          ),
+                          onPressed: () => _confirmDeleteQuiz(
+                            context,
+                            qId,
+                            title,
+                            subjectId,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: LinearProgressIndicator(
+                              value: assignedCount > 0
+                                  ? (compCount / assignedCount)
+                                  : 0,
+                              backgroundColor: AppTheme.border,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                AppTheme.success,
+                              ),
+                              minHeight: 6,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          '$compCount / $assignedCount completed',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.text,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.primary,
+                              foregroundColor: Colors.black,
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              textStyle: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (ctx) => QuizRosterDialog(
+                                    quizId: qId,
+                                    quizTitle: title,
+                                  ),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.people_outline, size: 16),
+                            label: const Text('Roster'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppTheme.primary,
+                              side: BorderSide(color: AppTheme.primary),
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            onPressed: () {
+                              showDialog(
+                                context: context,
+                                builder: (ctx) => QuizViewDialog(
+                                  quizId: qId,
+                                  quizTitle: title,
+                                  subjectId: int.parse(widget.subjectId),
+                                  subjectName:
+                                      _subject?['name']?.toString() ??
+                                      'Subject',
+                                ),
+                              ).then((_) {
+                                if (mounted) {
+                                  ref.invalidate(
+                                    subjectQuizzesProvider(
+                                      int.parse(widget.subjectId),
+                                    ),
+                                  );
+                                  ref.invalidate(teacherDashboardProvider);
+                                }
+                              });
+                            },
+                            icon: const Icon(
+                              Icons.visibility_outlined,
+                              size: 16,
+                            ),
+                            label: const Text('View Quiz'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppTheme.accent,
+                              side: BorderSide(color: AppTheme.accent),
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            onPressed: () {
+                              QuizItemAnalysisDialog.show(
+                                context,
+                                initialQuizId: qId,
+                                subjectId: int.parse(widget.subjectId),
+                              );
+                            },
+                            icon: const Icon(
+                              Icons.analytics_outlined,
+                              size: 16,
+                            ),
+                            label: const Text('Analysis'),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               );
-            }
-            final quiz = quizzes[index - 1];
-            final qId = (quiz['id'] is num) ? (quiz['id'] as num).toInt() : int.tryParse(quiz['id']?.toString() ?? '') ?? 0;
-            final title = quiz['title']?.toString() ?? 'Quiz';
-            final qCount = (quiz['question_count'] is num) ? (quiz['question_count'] as num).toInt() : int.tryParse(quiz['question_count']?.toString() ?? '') ?? 0;
-            final assignedCount = (quiz['assigned_count'] is num) ? (quiz['assigned_count'] as num).toInt() : int.tryParse(quiz['assigned_count']?.toString() ?? '') ?? 0;
-            final compCount = (quiz['completed_count'] is num) ? (quiz['completed_count'] as num).toInt() : int.tryParse(quiz['completed_count']?.toString() ?? '') ?? 0;
-            final timeLimit = (quiz['time_limit_minutes'] is num) ? (quiz['time_limit_minutes'] as num).toInt() : int.tryParse(quiz['time_limit_minutes']?.toString() ?? '') ?? 0;
-            final passingScore = (quiz['passing_score'] is num) ? (quiz['passing_score'] as num).toInt() : int.tryParse(quiz['passing_score']?.toString() ?? '') ?? 70;
-            final status = quiz['status']?.toString() ?? 'published';
-
-            return Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppTheme.surface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppTheme.border),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.02),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: AppTheme.primary.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(
-                          Icons.quiz_outlined,
-                          color: AppTheme.primary,
-                          size: 20,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
-                                color: AppTheme.text,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '$qCount Questions · Pass: $passingScore% · ${timeLimit > 0 ? '$timeLimit mins' : 'No time limit'}',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: AppTheme.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (status == 'draft')
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppTheme.warning.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            'Draft',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.warning,
-                            ),
-                          ),
-                        ),
-                      IconButton(
-                        icon: Icon(
-                          Icons.edit_outlined,
-                          color: AppTheme.accent,
-                          size: 20,
-                        ),
-                        tooltip: 'Edit Quiz',
-                        onPressed: () async {
-                          final edited =
-                              await Navigator.of(
-                                context,
-                                rootNavigator: true,
-                              ).push<bool>(
-                                MaterialPageRoute(
-                                  fullscreenDialog: true,
-                                  builder: (ctx) => CreateQuizDialog(
-                                    initialSubjectId: int.parse(
-                                      widget.subjectId,
-                                    ),
-                                    subjectName:
-                                        _subject?['name']?.toString() ??
-                                        'Subject',
-                                    quizId: qId,
-                                  ),
-                                ),
-                              );
-                          if (edited == true && mounted) {
-                            ref.invalidate(
-                              subjectQuizzesProvider(
-                                int.parse(widget.subjectId),
-                              ),
-                            );
-                            ref.invalidate(teacherDashboardProvider);
-                          }
-                        },
-                      ),
-                      IconButton(
-                        icon: Icon(
-                          Icons.delete_outline,
-                          color: AppTheme.error,
-                          size: 20,
-                        ),
-                        onPressed: () =>
-                            _confirmDeleteQuiz(context, qId, title, subjectId),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(
-                            value: assignedCount > 0
-                                ? (compCount / assignedCount)
-                                : 0,
-                            backgroundColor: AppTheme.border,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              AppTheme.success,
-                            ),
-                            minHeight: 6,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
-                        '$compCount / $assignedCount completed',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.text,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.primary,
-                            foregroundColor: Colors.black,
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            textStyle: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (ctx) => QuizRosterDialog(
-                                  quizId: qId,
-                                  quizTitle: title,
-                                ),
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.people_outline, size: 16),
-                          label: const Text('Roster'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppTheme.primary,
-                            side: BorderSide(color: AppTheme.primary),
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          onPressed: () {
-                            showDialog(
-                              context: context,
-                              builder: (ctx) => QuizViewDialog(
-                                quizId: qId,
-                                quizTitle: title,
-                                subjectId: int.parse(widget.subjectId),
-                                subjectName:
-                                    _subject?['name']?.toString() ?? 'Subject',
-                              ),
-                            ).then((_) {
-                              if (mounted) {
-                                ref.invalidate(
-                                  subjectQuizzesProvider(
-                                    int.parse(widget.subjectId),
-                                  ),
-                                );
-                                ref.invalidate(teacherDashboardProvider);
-                              }
-                            });
-                          },
-                          icon: const Icon(Icons.visibility_outlined, size: 16),
-                          label: const Text('View Quiz'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppTheme.accent,
-                            side: BorderSide(color: AppTheme.accent),
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          onPressed: () {
-                            QuizItemAnalysisDialog.show(
-                              context,
-                              initialQuizId: qId,
-                              subjectId: int.parse(widget.subjectId),
-                            );
-                          },
-                          icon: const Icon(Icons.analytics_outlined, size: 16),
-                          label: const Text('Analysis'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
-      );
-    },
+            },
+          ),
+        );
+      },
     );
   }
 
@@ -1232,7 +1248,9 @@ class _TeacherSubjectDetailScreenState
                                   Icon(
                                     Icons.access_time,
                                     size: 13,
-                                    color: a.dueDate != null ? AppTheme.primary : AppTheme.textMuted,
+                                    color: a.dueDate != null
+                                        ? AppTheme.primary
+                                        : AppTheme.textMuted,
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
@@ -1242,7 +1260,9 @@ class _TeacherSubjectDetailScreenState
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
-                                      color: a.dueDate != null ? AppTheme.primary : AppTheme.textMuted,
+                                      color: a.dueDate != null
+                                          ? AppTheme.primary
+                                          : AppTheme.textMuted,
                                     ),
                                   ),
                                 ],

@@ -134,46 +134,60 @@ class _AnalyticsMultiLineChartState extends State<AnalyticsMultiLineChart> {
                 spacing: 10,
                 runSpacing: 4,
                 children: effectiveSeries.map((s) {
-                  return Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 10,
-                        height: 3,
-                        decoration: BoxDecoration(
-                          color: s.color,
-                          borderRadius: BorderRadius.circular(1.5),
+                  return ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 160),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 10,
+                          height: 3,
+                          decoration: BoxDecoration(
+                            color: s.color,
+                            borderRadius: BorderRadius.circular(1.5),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        s.name,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: textColor,
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            s.name,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: textColor,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   );
                 }).toList(),
               ),
               if (widget.baselineY != null)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(width: 14, height: 1.5, color: AppTheme.warning),
-                    const SizedBox(width: 6),
-                    Text(
-                      widget.baselineLabel ??
-                          'Target (${widget.baselineY!.toStringAsFixed(0)}${widget.valueSuffix})',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.warning,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 160),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(width: 14, height: 1.5, color: AppTheme.warning),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          widget.baselineLabel ??
+                              'Target (${widget.baselineY!.toStringAsFixed(0)}${widget.valueSuffix})',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.warning,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
             ],
           ),

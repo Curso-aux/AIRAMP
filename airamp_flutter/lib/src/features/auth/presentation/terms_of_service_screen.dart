@@ -283,7 +283,7 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
                           _ScopeItem(
                             title: 'Hybrid Offline Persistence & Cloud Synchronization',
                             description:
-                                'Offline operational capability via an encrypted local SQLite database on Android phones, with automated bi-directional synchronization to Cloud Firestore and ESP32 Micro-Hubs whenever connectivity is established.',
+                                'Offline operational capability via an encrypted local SQLite database on Android phones, with automated bi-directional synchronization to Cloud Firestore whenever connectivity is established.',
                           ),
                           _ScopeItem(
                             title: 'Moderated Academic Communications',
@@ -319,7 +319,7 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
                           _ScopeItem(
                             title: 'Exclusion of Telecommunication, Hardware & Utility Guarantees',
                             description:
-                                'AIRAMP does NOT provide cellular data plans, ISP internet bandwidth, SIM cards, smartphone hardware, or electrical power. Operation in offline zones requires functional device batteries and local Wi-Fi or ESP32 hardware within valid radio range.',
+                                'AIRAMP does NOT provide cellular data plans, ISP internet bandwidth, SIM cards, smartphone hardware, or electrical power. Operation in offline zones requires functional device batteries and local network or Wi-Fi connectivity within valid range.',
                           ),
                           _ScopeItem(
                             title: 'AI & Assistive Voice Infallibility Disclaimer',
@@ -375,7 +375,7 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
                         icon: Icons.sync,
                         badgeText: 'SYNCHRONIZATION & STORAGE',
                         title: '5. Offline Storage & Cloud Synchronization Policy',
-                        subtitle: 'Local SQLite Storage, ESP32 Hub Connections, and Conflict Resolution',
+                        subtitle: 'Local SQLite Storage, Network Synchronization, and Conflict Resolution',
                         content:
                             '• Local Data Caching: Android mobile installations cache modules, flashcards, and draft quiz answers in a local SQLite database for offline review.\n\n'
                             '• Sync Precedence: When transitioning from offline to online status, local submission timestamps are validated against institutional deadlines. Sync conflicts are resolved prioritizing teacher grade books and timestamped cloud audit records.\n\n'

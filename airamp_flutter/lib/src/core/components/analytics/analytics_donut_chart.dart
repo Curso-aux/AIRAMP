@@ -57,30 +57,36 @@ class AnalyticsDonutChart extends StatelessWidget {
               strokeWidth: strokeWidth,
             ),
             child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (centerText != null)
-                    Text(
-                      centerText!,
-                      style: TextStyle(
-                        fontSize: size * 0.18,
-                        fontWeight: FontWeight.bold,
-                        color: textPrimary,
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                  if (centerSubtext != null)
-                    Text(
-                      centerSubtext!,
-                      style: TextStyle(
-                        fontSize: size * 0.09,
-                        fontWeight: FontWeight.w600,
-                        color: textMuted,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                ],
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (centerText != null)
+                        Text(
+                          centerText!,
+                          style: TextStyle(
+                            fontSize: size * 0.18,
+                            fontWeight: FontWeight.bold,
+                            color: textPrimary,
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                      if (centerSubtext != null)
+                        Text(
+                          centerSubtext!,
+                          style: TextStyle(
+                            fontSize: size * 0.09,
+                            fontWeight: FontWeight.w600,
+                            color: textMuted,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -93,27 +99,34 @@ class AnalyticsDonutChart extends StatelessWidget {
             alignment: WrapAlignment.center,
             children: segments.map((seg) {
               final pct = total > 0 ? ((seg.value / total) * 100).round() : 0;
-              return Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 7,
-                    height: 7,
-                    decoration: BoxDecoration(
-                      color: seg.color,
-                      shape: BoxShape.circle,
+              return ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 160),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: seg.color,
+                        shape: BoxShape.circle,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '${seg.label} ($pct%)',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w500,
-                      color: textMuted,
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        '${seg.label} ($pct%)',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w500,
+                          color: textMuted,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               );
             }).toList(),
           ),
