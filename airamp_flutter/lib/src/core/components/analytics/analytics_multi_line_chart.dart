@@ -68,22 +68,7 @@ class _AnalyticsMultiLineChartState extends State<AnalyticsMultiLineChart> {
       );
     }
 
-    // Defensive normalization: if any series has only 1 point, synthesize a companion point so trend lines render
-    final List<LineSeries> effectiveSeries = widget.series.map<LineSeries>((s) {
-      if (s.points.length == 1) {
-        final p = s.points.first;
-        return LineSeries(
-          name: s.name,
-          color: s.color,
-          showArea: s.showArea,
-          points: [
-            TrendPoint(label: '${p.label} (W1)', value: p.value),
-            TrendPoint(label: '${p.label} (W4)', value: p.value),
-          ],
-        );
-      }
-      return s;
-    }).toList();
+    final List<LineSeries> effectiveSeries = widget.series;
 
     // Determine max points length
     final maxLen = effectiveSeries.fold<int>(0, (prev, s) => math.max(prev, s.points.length));

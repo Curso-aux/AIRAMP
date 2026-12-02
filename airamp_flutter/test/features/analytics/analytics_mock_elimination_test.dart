@@ -716,10 +716,10 @@ void main() {
         addTearDown(() => tester.view.resetPhysicalSize());
       });
 
-      testWidgets('StudentFourTierAnalyticsWidget renders without overflow at 375x812 (2.0x) and 320x640 (1.5x)', (tester) async {
+      testWidgets('StudentFourTierAnalyticsWidget renders without overflow at 375x812 (2.0x) and 320x640 (2.0x)', (tester) async {
         for (final entry in const <MapEntry<Size, double>>[
           MapEntry(Size(375, 812), 2.0),
-          MapEntry(Size(320, 640), 1.5),
+          MapEntry(Size(320, 640), 2.0),
         ]) {
           final size = entry.key;
           final scale = entry.value;

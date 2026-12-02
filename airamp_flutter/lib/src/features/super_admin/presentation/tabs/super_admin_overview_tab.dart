@@ -746,19 +746,24 @@ class SuperAdminOverviewTab extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(
-                  color: gTheme.surfaceSubtle,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: gTheme.border),
-                ),
-                child: Text(
-                  code,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 11,
-                    color: gTheme.primary,
+              Flexible(
+                flex: 0,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: gTheme.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: gTheme.border),
+                  ),
+                  child: Text(
+                    code,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 11,
+                      color: gTheme.primary,
+                    ),
                   ),
                 ),
               ),
@@ -775,27 +780,33 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(
-                  color: status == 'active'
-                      ? gTheme.successBg
-                      : gTheme.surfaceSubtle,
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(
+              const SizedBox(width: 6),
+              Flexible(
+                flex: 0,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                  decoration: BoxDecoration(
                     color: status == 'active'
-                        ? gTheme.successBorder
-                        : gTheme.border,
+                        ? gTheme.successBg
+                        : gTheme.surfaceSubtle,
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(
+                      color: status == 'active'
+                          ? gTheme.successBorder
+                          : gTheme.border,
+                    ),
                   ),
-                ),
-                child: Text(
-                  status.toUpperCase(),
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: status == 'active'
-                        ? gTheme.successText
-                        : gTheme.textMuted,
+                  child: Text(
+                    status.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: status == 'active'
+                          ? gTheme.successText
+                          : gTheme.textMuted,
+                    ),
                   ),
                 ),
               ),
@@ -829,19 +840,25 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                 color: gTheme.textMuted,
               ),
               const SizedBox(width: 4),
-              Text(
-                'Campus Admin: ',
-                style: TextStyle(fontSize: 12, color: gTheme.textMuted),
-              ),
               Expanded(
-                child: Text(
-                  adminName,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: gTheme.textPrimary,
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: 'Campus Admin: ',
+                        style: TextStyle(fontSize: 12, color: gTheme.textMuted),
+                      ),
+                      TextSpan(
+                        text: adminName,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: gTheme.textPrimary,
+                        ),
+                      ),
+                    ],
                   ),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -852,7 +869,8 @@ class SuperAdminOverviewTab extends ConsumerWidget {
           const SizedBox(height: 10),
           LayoutBuilder(
             builder: (context, cardActionConstraints) {
-              final isCardNarrow = cardActionConstraints.maxWidth < 280;
+              final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+              final isCardNarrow = cardActionConstraints.maxWidth < 280 * textScale;
               final scopeWidget = Text(
                 'Scope: $schoolId',
                 style: TextStyle(
@@ -870,7 +888,11 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                   context.go('/admin/dashboard');
                 },
                 icon: const Icon(Icons.open_in_new_rounded, size: 13),
-                label: const Text('Enter Campus View'),
+                label: const Text(
+                  'Enter Campus View',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: gTheme.primary,
                   side: BorderSide(color: gTheme.primaryBorder),
@@ -905,7 +927,7 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                 children: [
                   Expanded(child: scopeWidget),
                   const SizedBox(width: 8),
-                  enterBtn,
+                  Flexible(flex: 0, child: enterBtn),
                 ],
               );
             },
@@ -1200,7 +1222,14 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                         children: [
                           Icon(Icons.emoji_events_outlined, size: 14, color: Color(0xFF10B981)),
                           SizedBox(width: 4),
-                          Text('TOP ACADEMIC HONORS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF10B981))),
+                          Flexible(
+                            child: Text(
+                              'TOP ACADEMIC HONORS',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF10B981)),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -1227,7 +1256,14 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                         children: [
                           Icon(Icons.groups_outlined, size: 14, color: Color(0xFF0284C7)),
                           SizedBox(width: 4),
-                          Text('CLASSROOM CAPACITY', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF0284C7))),
+                          Flexible(
+                            child: Text(
+                              'CLASSROOM CAPACITY',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF0284C7)),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -1396,28 +1432,22 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                               LineSeries(
                                 name: 'Enrolled Students',
                                 color: gTheme.primary,
-                                points: trajectory.map((t) => TrendPoint(
-                                  label: t['label'] as String? ?? '',
-                                  value: (t['cumulativeStudents'] as num?)?.toDouble() ?? 0.0,
-                                )).isNotEmpty
+                                points: trajectory.isNotEmpty
                                     ? trajectory.map((t) => TrendPoint(
                                         label: t['label'] as String? ?? '',
                                         value: (t['cumulativeStudents'] as num?)?.toDouble() ?? 0.0,
                                       )).toList()
-                                    : [const TrendPoint(label: 'Baseline', value: 0)],
+                                    : const [],
                               ),
                               LineSeries(
                                 name: 'Quizzes Taken',
                                 color: const Color(0xFF0284C7),
-                                points: trajectory.map((t) => TrendPoint(
-                                  label: t['label'] as String? ?? '',
-                                  value: (t['attempts'] as num?)?.toDouble() ?? 0.0,
-                                )).isNotEmpty
+                                points: trajectory.isNotEmpty
                                     ? trajectory.map((t) => TrendPoint(
                                         label: t['label'] as String? ?? '',
                                         value: (t['attempts'] as num?)?.toDouble() ?? 0.0,
                                       )).toList()
-                                    : [const TrendPoint(label: 'Baseline', value: 0)],
+                                    : const [],
                               ),
                             ],
                             height: 175,
@@ -1481,7 +1511,7 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                         );
 
                         final staffingHealth = avgStudentsPerTeacher > 0
-                            ? (25.0 / avgStudentsPerTeacher.toDouble() * 100).clamp(40.0, 100.0)
+                            ? (25.0 / avgStudentsPerTeacher.toDouble() * 100).clamp(0.0, 100.0)
                             : 0.0;
                         final staffingGauge = AnalyticsGaugeMeter(
                           value: staffingHealth,
@@ -1543,15 +1573,17 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                           size: isNarrow ? 135 : 165,
                           isDark: gTheme.isDark,
                         );
+                        final realMonthlyPassPoints = trajectory
+                            .where((t) => ((t['attempts'] as num?)?.toInt() ?? 0) > 0 && t['passRate'] != null)
+                            .map((t) => TrendPoint(
+                                  label: (t['label'] as String?) ?? (t['month'] as String? ?? ''),
+                                  value: ((t['passRate'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 100.0),
+                                ))
+                            .toList();
                         final trend = AnalyticsTrendChart(
-                          points: totalAttempts == 0
+                          points: (totalAttempts == 0 || realMonthlyPassPoints.length < 2)
                               ? const []
-                              : [
-                                  TrendPoint(label: 'Sem 1', value: overallPassRate > 0 ? (overallPassRate - 8.0).clamp(0.0, 100.0) : 0.0),
-                                  TrendPoint(label: 'Sem 2', value: overallPassRate > 0 ? (overallPassRate - 4.0).clamp(0.0, 100.0) : 0.0),
-                                  TrendPoint(label: 'Current', value: overallPassRate.toDouble()),
-                                  TrendPoint(label: 'Forecast', value: overallPassRate > 0 ? (overallPassRate + 3.0).clamp(0.0, 100.0) : 0.0),
-                                ],
+                              : realMonthlyPassPoints,
                           height: isNarrow ? 170 : 200,
                           baselineY: 75.0,
                           baselineLabel: 'Target 75%',

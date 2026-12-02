@@ -22,9 +22,9 @@ void main() {
       expect(AppTheme.surface, equals(AppTheme.lightSurface));
       expect(AppTheme.text, equals(AppTheme.lightText));
       expect(AppTheme.border, equals(AppTheme.lightBorder));
-      expect(AppTheme.background, equals(const Color(0xFFF5F7FA)));
+      expect(AppTheme.background, equals(const Color(0xFFF8FAFC)));
       expect(AppTheme.surface, equals(const Color(0xFFFFFFFF)));
-      expect(AppTheme.text, equals(const Color(0xFF1A202C)));
+      expect(AppTheme.text, equals(const Color(0xFF0F172A)));
     });
 
     test('ThemeData configurations match brightness', () {
@@ -37,13 +37,13 @@ void main() {
   });
 
   group('ThemeNotifier state management', () {
-    test('initial state defaults to dark', () {
+    test('initial state defaults to light', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
       final state = container.read(themeProvider);
-      expect(state.preference, equals(AppThemeMode.dark));
-      expect(state.isDark, isTrue);
+      expect(state.preference, equals(AppThemeMode.light));
+      expect(state.isDark, isFalse);
     });
 
     test('setTheme(light) updates state and AppTheme.isDark', () {

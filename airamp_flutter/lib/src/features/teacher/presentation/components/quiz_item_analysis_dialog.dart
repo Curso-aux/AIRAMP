@@ -515,8 +515,53 @@ class _QuizItemAnalysisDialogState
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+    final useScrollBody = screenWidth < 650 || screenHeight < 780 || textScale > 1.15;
     final quizzesAsync = ref.watch(
       teacherQuizzesForAnalysisProvider(widget.subjectId),
+    );
+
+    final dropdownWidget = quizzesAsync.when(
+      loading: () => const LinearProgressIndicator(),
+      error: (err, _) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(
+          'Error loading quizzes: $err',
+          style: TextStyle(color: AppTheme.error),
+        ),
+      ),
+      data: (rawList) {
+        final sanitizedList = rawList.where((q) {
+          final title = (q['title']?.toString() ?? '').toLowerCase().trim();
+          return !title.startsWith('diagnostic quiz') &&
+              !title.startsWith('quantum mechanics') &&
+              !title.startsWith('world war 2') &&
+              !title.startsWith('photosynthesis') &&
+              !title.startsWith('initial science') &&
+              !title.startsWith('updated science') &&
+              !title.startsWith('math roster quiz') &&
+              !title.startsWith('loop science') &&
+              !title.startsWith('db quiz') &&
+              !title.contains('1794') &&
+              title != '1' &&
+              title.isNotEmpty;
+        }).toList();
+
+        final quizList = _onlyWithAttempts
+            ? sanitizedList
+                  .where((q) => ((q['attempt_count'] as num?)?.toInt() ?? 0) > 0)
+                  .toList()
+            : sanitizedList;
+
+        final int? effectiveQuizId = quizList.any((q) => q['id'] == _selectedQuizId)
+            ? _selectedQuizId
+            : (quizList.isNotEmpty ? (quizList.first['id'] as int) : null);
+
+        // Safely synchronize current selection
+        _selectedQuizId = effectiveQuizId;
+
+        return _buildQuizDropdown(rawList, quizList, effectiveQuizId);
+      },
     );
 
     return Dialog(
@@ -537,58 +582,30 @@ class _QuizItemAnalysisDialogState
             _buildModalHeader(context),
             const Divider(height: 24),
 
-            // Dropdown Selector Bar
-            quizzesAsync.when(
-              loading: () => const LinearProgressIndicator(),
-              error: (err, _) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  'Error loading quizzes: $err',
-                  style: TextStyle(color: AppTheme.error),
+            if (useScrollBody)
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      dropdownWidget,
+                      const SizedBox(height: 14),
+                      _selectedQuizId == null
+                          ? _buildSelectQuizPrompt()
+                          : _buildReportBody(_selectedQuizId!, shrinkWrapList: true),
+                    ],
+                  ),
                 ),
+              )
+            else ...[
+              dropdownWidget,
+              const SizedBox(height: 14),
+              Expanded(
+                child: _selectedQuizId == null
+                    ? _buildSelectQuizPrompt()
+                    : _buildReportBody(_selectedQuizId!),
               ),
-              data: (rawList) {
-                final sanitizedList = rawList.where((q) {
-                  final title = (q['title']?.toString() ?? '').toLowerCase().trim();
-                  return !title.startsWith('diagnostic quiz') &&
-                      !title.startsWith('quantum mechanics') &&
-                      !title.startsWith('world war 2') &&
-                      !title.startsWith('photosynthesis') &&
-                      !title.startsWith('initial science') &&
-                      !title.startsWith('updated science') &&
-                      !title.startsWith('math roster quiz') &&
-                      !title.startsWith('loop science') &&
-                      !title.startsWith('db quiz') &&
-                      !title.contains('1794') &&
-                      title != '1' &&
-                      title.isNotEmpty;
-                }).toList();
-
-                final quizList = _onlyWithAttempts
-                    ? sanitizedList
-                          .where((q) => ((q['attempt_count'] as num?)?.toInt() ?? 0) > 0)
-                          .toList()
-                    : sanitizedList;
-
-                final int? effectiveQuizId = quizList.any((q) => q['id'] == _selectedQuizId)
-                    ? _selectedQuizId
-                    : (quizList.isNotEmpty ? (quizList.first['id'] as int) : null);
-
-                // Safely synchronize current selection
-                _selectedQuizId = effectiveQuizId;
-
-                return _buildQuizDropdown(rawList, quizList, effectiveQuizId);
-              },
-            ),
-
-            const SizedBox(height: 14),
-
-            // Main Content: Psychometric Report for selected quiz
-            Expanded(
-              child: _selectedQuizId == null
-                  ? _buildSelectQuizPrompt()
-                  : _buildReportBody(_selectedQuizId!),
-            ),
+            ],
           ],
         ),
       ),
@@ -617,6 +634,8 @@ class _QuizItemAnalysisDialogState
             children: [
               Text(
                 'Quiz Item Analysis',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -661,11 +680,15 @@ class _QuizItemAnalysisDialogState
   }
 
   Widget _buildFilterHeader(int totalCount, int shownCount) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Expanded(
-          child: Text(
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          Text(
             'Select Quiz ($shownCount of $totalCount shown)',
             style: TextStyle(
               fontSize: 12,
@@ -675,47 +698,50 @@ class _QuizItemAnalysisDialogState
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-        ),
-        const SizedBox(width: 8),
-        InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: () {
-            setState(() {
-              _onlyWithAttempts = !_onlyWithAttempts;
-            });
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  _onlyWithAttempts
-                      ? Icons.check_box_rounded
-                      : Icons.check_box_outline_blank_rounded,
-                  size: 16,
-                  color: _onlyWithAttempts
-                      ? AppTheme.primary
-                      : AppTheme.textMuted,
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  'With submissions only',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: _onlyWithAttempts
-                        ? FontWeight.bold
-                        : FontWeight.normal,
+          InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () {
+              setState(() {
+                _onlyWithAttempts = !_onlyWithAttempts;
+              });
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    _onlyWithAttempts
+                        ? Icons.check_box_rounded
+                        : Icons.check_box_outline_blank_rounded,
+                    size: 16,
                     color: _onlyWithAttempts
                         ? AppTheme.primary
-                        : AppTheme.textSecondary,
+                        : AppTheme.textMuted,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(
+                      'With submissions only',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: _onlyWithAttempts
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                        color: _onlyWithAttempts
+                            ? AppTheme.primary
+                            : AppTheme.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -778,6 +804,7 @@ class _QuizItemAnalysisDialogState
           child: DropdownButtonHideUnderline(
             child: DropdownButton<int>(
               isExpanded: true,
+              itemHeight: null,
               value: effectiveQuizId,
               hint: Row(
                 children: [
@@ -798,6 +825,64 @@ class _QuizItemAnalysisDialogState
                 color: AppTheme.primary,
               ),
               dropdownColor: AppTheme.surface,
+              selectedItemBuilder: (context) => quizList.map((q) {
+                final qId = q['id'] as int;
+                final title = q['title']?.toString() ?? 'Quiz #$qId';
+                final attempts = q['attempt_count'] ?? 0;
+                return Row(
+                  children: [
+                    Icon(
+                      Icons.quiz_outlined,
+                      size: 18,
+                      color: AppTheme.primary,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 2,
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.text,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      flex: 1,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: attempts > 0
+                              ? AppTheme.success.withValues(alpha: 0.15)
+                              : AppTheme.warning.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          attempts > 0
+                              ? '$attempts Submissions'
+                              : 'No Attempts',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: attempts > 0
+                                ? AppTheme.success
+                                : AppTheme.warning,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              }).toList(),
               items: quizList.map((q) {
                 final qId = q['id'] as int;
                 final title = q['title']?.toString() ?? 'Quiz #$qId';
@@ -817,64 +902,77 @@ class _QuizItemAnalysisDialogState
 
                 return DropdownMenuItem<int>(
                   value: qId,
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.quiz_outlined,
-                        size: 18,
-                        color: AppTheme.primary,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.text,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.quiz_outlined,
+                          size: 18,
+                          color: AppTheme.primary,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          flex: 2,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.text,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              subtitle,
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: AppTheme.textSecondary,
+                              Text(
+                                subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: AppTheme.textSecondary,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: attempts > 0
-                              ? AppTheme.success.withValues(alpha: 0.15)
-                              : AppTheme.warning.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          attempts > 0
-                              ? '$attempts Submissions'
-                              : 'No Attempts',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: attempts > 0
-                                ? AppTheme.success
-                                : AppTheme.warning,
+                            ],
                           ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 8),
+                        Flexible(
+                          flex: 1,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: attempts > 0
+                                  ? AppTheme.success.withValues(alpha: 0.15)
+                                  : AppTheme.warning.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              attempts > 0
+                                  ? '$attempts Submissions'
+                                  : 'No Attempts',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: attempts > 0
+                                    ? AppTheme.success
+                                    : AppTheme.warning,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 );
               }).toList(),
@@ -920,7 +1018,7 @@ class _QuizItemAnalysisDialogState
     );
   }
 
-  Widget _buildReportBody(int quizId) {
+  Widget _buildReportBody(int quizId, {bool shrinkWrapList = false}) {
     final reportAsync = ref.watch(quizItemAnalysisProvider(quizId));
 
     return reportAsync.when(
@@ -1074,7 +1172,10 @@ class _QuizItemAnalysisDialogState
             const SizedBox(height: 10),
 
             // Questions List
-            Expanded(child: _buildQuestionsList(report)),
+            if (shrinkWrapList)
+              _buildQuestionsList(report, shrinkWrap: true)
+            else
+              Expanded(child: _buildQuestionsList(report)),
           ],
         );
       },
@@ -1356,7 +1457,7 @@ class _QuizItemAnalysisDialogState
     );
   }
 
-  Widget _buildQuestionsList(ItemAnalysisReport report) {
+  Widget _buildQuestionsList(ItemAnalysisReport report, {bool shrinkWrap = false}) {
     final filtered = report.questions.where((q) {
       if (_activeFilter == 1) return q.isNeedsAttention;
       if (_activeFilter == 2) return q.recommendation == ItemAction.retain;
@@ -1373,6 +1474,8 @@ class _QuizItemAnalysisDialogState
     }
 
     return ListView.builder(
+      shrinkWrap: shrinkWrap,
+      physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       itemCount: filtered.length,
       itemBuilder: (context, i) {
         final q = filtered[i];
@@ -1640,12 +1743,17 @@ class _QuizItemAnalysisDialogState
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                '$count (${pct.toStringAsFixed(0)}%)',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: isCorrect ? AppTheme.success : AppTheme.text,
+              Flexible(
+                fit: FlexFit.loose,
+                child: Text(
+                  '$count (${pct.toStringAsFixed(0)}%)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: isCorrect ? AppTheme.success : AppTheme.text,
+                  ),
                 ),
               ),
             ],
@@ -1771,6 +1879,8 @@ class _QuizItemAnalysisDialogState
       child: Text(
         text,
         textAlign: TextAlign.center,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: 10,
           fontWeight: isHeader || isKey ? FontWeight.bold : FontWeight.normal,
@@ -1823,12 +1933,16 @@ class _QuizItemAnalysisDialogState
             color: color,
           ),
           const SizedBox(width: 3),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
-              color: color,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
             ),
           ),
         ],

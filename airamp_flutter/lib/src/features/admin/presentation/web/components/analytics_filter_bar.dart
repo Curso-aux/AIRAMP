@@ -125,82 +125,90 @@ class _AnalyticsFilterBarState extends ConsumerState<AnalyticsFilterBar> {
                 return Row(
                   children: [
                     // Main Filter Trigger Button
-                    InkWell(
-                      onTap: () {
-                        if (isMobile) {
-                          _openMobileFilterSheet(context, filter, filteredSubjects, filteredSections, isDark);
-                        } else {
-                          setState(() => _isPanelOpen = !_isPanelOpen);
-                        }
-                      },
-                      borderRadius: BorderRadius.circular(8),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                        decoration: BoxDecoration(
-                          color: filter.hasActiveFilters
-                              ? AppTheme.primary.withValues(alpha: isDark ? 0.2 : 0.1)
-                              : (isDark ? AppTheme.darkSurfaceLight : const Color(0xFFF8FAFC)),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
+                    Flexible(
+                      flex: 0,
+                      child: InkWell(
+                        onTap: () {
+                          if (isMobile) {
+                            _openMobileFilterSheet(context, filter, filteredSubjects, filteredSections, isDark);
+                          } else {
+                            setState(() => _isPanelOpen = !_isPanelOpen);
+                          }
+                        },
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                          decoration: BoxDecoration(
                             color: filter.hasActiveFilters
-                                ? AppTheme.primary
-                                : (isDark ? AppTheme.darkBorder : AppTheme.lightBorder),
-                            width: 1,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.tune_rounded,
-                              size: 16,
+                                ? AppTheme.primary.withValues(alpha: isDark ? 0.2 : 0.1)
+                                : (isDark ? AppTheme.darkSurfaceLight : const Color(0xFFF8FAFC)),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
                               color: filter.hasActiveFilters
                                   ? AppTheme.primary
-                                  : (isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary),
+                                  : (isDark ? AppTheme.darkBorder : AppTheme.lightBorder),
+                              width: 1,
                             ),
-                            const SizedBox(width: 8),
-                            Text(
-                              isMobile ? 'Filters' : 'Filter Analytics',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.tune_rounded,
+                                size: 16,
                                 color: filter.hasActiveFilters
                                     ? AppTheme.primary
-                                    : (isDark ? AppTheme.darkText : AppTheme.lightText),
+                                    : (isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary),
                               ),
-                            ),
-                            if (filter.hasActiveFilters) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.primary,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
+                              const SizedBox(width: 8),
+                              Flexible(
                                 child: Text(
-                                  '${filter.activeFilterCount}',
-                                  style: const TextStyle(
-                                    fontSize: 10,
+                                  isMobile ? 'Filters' : 'Filter Analytics',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13,
                                     fontWeight: FontWeight.bold,
-                                    color: Colors.white,
+                                    color: filter.hasActiveFilters
+                                        ? AppTheme.primary
+                                        : (isDark ? AppTheme.darkText : AppTheme.lightText),
                                   ),
                                 ),
                               ),
+                              if (filter.hasActiveFilters) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.primary,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    '${filter.activeFilterCount}',
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(width: 6),
+                              Icon(
+                                _isPanelOpen && !isMobile
+                                    ? Icons.keyboard_arrow_up_rounded
+                                    : Icons.keyboard_arrow_down_rounded,
+                                size: 18,
+                                color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                              ),
                             ],
-                            const SizedBox(width: 6),
-                            Icon(
-                              _isPanelOpen && !isMobile
-                                  ? Icons.keyboard_arrow_up_rounded
-                                  : Icons.keyboard_arrow_down_rounded,
-                              size: 18,
-                              color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
 
-                    const SizedBox(width: 10),
+                    if (constraints.maxWidth > 520 || filter.hasActiveFilters)
+                      const SizedBox(width: 10),
 
                     // Quick Timeframe Presets or Active Chips
                     if (constraints.maxWidth > 520) ...[

@@ -6,6 +6,7 @@ import 'package:airamp_flutter/src/core/components/analytics/analytics_concentri
 import 'package:airamp_flutter/src/core/components/analytics/analytics_donut_chart.dart';
 import 'package:airamp_flutter/src/core/components/analytics/analytics_lollipop_chart.dart';
 import 'package:airamp_flutter/src/core/components/analytics/analytics_multi_line_chart.dart';
+import 'package:airamp_flutter/src/core/components/analytics/analytics_radar_chart.dart';
 import 'package:airamp_flutter/src/core/components/analytics/analytics_trend_chart.dart';
 
 void main() {
@@ -363,6 +364,111 @@ void main() {
             ? trajectory.last['cumulativeStudents'] as int
             : 0;
         expect(totalTrajectoryStudents, 3);
+        expect(trajectory.last['attempts'], 0);
+        expect(trajectory.last['avgScore'], isNull);
+        expect(trajectory.last['passRate'], isNull);
+      });
+
+      test('getSuperAdminEnrollmentTrajectory computes real monthly avgScore and passRate across multiple months', () async {
+        final campus = 'sch_traj_test';
+        await db.insert('schools', {
+          'id': campus,
+          'name': 'Trajectory Campus',
+          'code': 'TRJ-01',
+          'created_at': '2026-09-01T00:00:00Z',
+        });
+
+        await db.insert('users', {
+          'id': 'S-TRJ-01',
+          'email': 'strj1@test.edu',
+          'password': 'Password@123',
+          'role': 'student',
+          'full_name': 'Trajectory Student 1',
+          'school_id': campus,
+          'created_at': '2026-09-01T00:00:00Z',
+        });
+        await db.insert('users', {
+          'id': 'S-TRJ-02',
+          'email': 'strj2@test.edu',
+          'password': 'Password@123',
+          'role': 'student',
+          'full_name': 'Trajectory Student 2',
+          'school_id': campus,
+          'created_at': '2026-10-01T00:00:00Z',
+        });
+
+        final subId = await insertSubject(name: 'Calculus', code: 'CALC-1', schoolId: campus);
+        await db.insert('quizzes', {
+          'id': 910,
+          'title': 'Calc Quiz',
+          'subject_id': subId,
+          'teacher_id': 'T-100-0001',
+          'passing_score': 75,
+          'created_at': '2026-09-01T00:00:00Z',
+        });
+
+        // Sep 2026: 1 pass (80.0), 1 fail (60.0) -> avgScore 70.0, passRate 50.0
+        await db.insert('quiz_attempts', {
+          'quiz_id': 910,
+          'subject_id': subId,
+          'student_id': 'S-TRJ-01',
+          'score': 80,
+          'total_questions': 100,
+          'percentage': 80.0,
+          'is_passed': 1,
+          'completed_at': '2026-09-10T10:00:00Z',
+          'attempted_at': '2026-09-10T10:00:00Z',
+        });
+        await db.insert('quiz_attempts', {
+          'quiz_id': 910,
+          'subject_id': subId,
+          'student_id': 'S-TRJ-02',
+          'score': 60,
+          'total_questions': 100,
+          'percentage': 60.0,
+          'is_passed': 0,
+          'completed_at': '2026-09-15T10:00:00Z',
+          'attempted_at': '2026-09-15T10:00:00Z',
+        });
+
+        // Oct 2026: 2 passes (90.0, 95.0) -> avgScore 92.5, passRate 100.0
+        await db.insert('quiz_attempts', {
+          'quiz_id': 910,
+          'subject_id': subId,
+          'student_id': 'S-TRJ-01',
+          'score': 90,
+          'total_questions': 100,
+          'percentage': 90.0,
+          'is_passed': 1,
+          'completed_at': '2026-10-10T10:00:00Z',
+          'attempted_at': '2026-10-10T10:00:00Z',
+        });
+        await db.insert('quiz_attempts', {
+          'quiz_id': 910,
+          'subject_id': subId,
+          'student_id': 'S-TRJ-02',
+          'score': 95,
+          'total_questions': 100,
+          'percentage': 95.0,
+          'is_passed': 1,
+          'completed_at': '2026-10-18T10:00:00Z',
+          'attempted_at': '2026-10-18T10:00:00Z',
+        });
+
+        final trajectory2 = await helper.getSuperAdminEnrollmentTrajectory();
+        expect(trajectory2.length, 2);
+
+        final sep = trajectory2.firstWhere((t) => t['month'] == '2026-09');
+        expect(sep['label'], 'Sep');
+        expect(sep['attempts'], 2);
+        expect(sep['avgScore'], 70.0);
+        expect(sep['passRate'], 50.0);
+
+        final oct = trajectory2.firstWhere((t) => t['month'] == '2026-10');
+        expect(oct['label'], 'Oct');
+        expect(oct['attempts'], 2);
+        expect(oct['avgScore'], 92.5);
+        expect(oct['passRate'], 100.0);
       });
     });
 
@@ -671,6 +777,96 @@ void main() {
         final allTimeSummary = await helper.getAdminAnalyticsSummary(schoolId: campus);
         expect(allTimeSummary['totalAttempts'], 2);
         expect(allTimeSummary['avgScore'], 75); // (90 + 60) / 2
+      });
+
+      test('getAdminAnalyticsSummary builds real monthlyAttempts with avgScore, passRate, and label for single and multi-month data', () async {
+        final campus = 'sch_monthly_test';
+        await insertUser(
+          id: 'S-MON-01',
+          email: 'mon1@school.edu',
+          role: 'student',
+          fullName: 'Month Student 1',
+          schoolId: campus,
+        );
+
+        final subId = await insertSubject(
+          id: 504,
+          name: 'Physics',
+          code: 'PHY-01',
+          schoolId: campus,
+        );
+
+        await db.insert('quizzes', {
+          'id': 4,
+          'title': 'Monthly Physics Quiz',
+          'subject_id': subId,
+          'teacher_id': 'T-100-0001',
+          'passing_score': 75,
+          'created_at': '2026-08-01T00:00:00Z',
+        });
+
+        await db.insert('enrollments', {
+          'student_id': 'S-MON-01',
+          'subject_id': subId,
+          'enrolled_at': '2026-08-01T00:00:00Z',
+        });
+
+        // Single-month: 2026-08 -> 1 attempt at 70.0 (fail)
+        await db.insert('quiz_attempts', {
+          'quiz_id': 4,
+          'subject_id': subId,
+          'student_id': 'S-MON-01',
+          'score': 70,
+          'total_questions': 100,
+          'percentage': 70.0,
+          'is_passed': 0,
+          'completed_at': '2026-08-15T10:00:00Z',
+          'attempted_at': '2026-08-15T10:00:00Z',
+        });
+
+        final singleMonthSummary = await helper.getAdminAnalyticsSummary(schoolId: campus);
+        final singleMonthly = singleMonthSummary['monthlyAttempts'] as List<Map<String, dynamic>>;
+        expect(singleMonthly.length, 1);
+        expect(singleMonthly.first['month'], '2026-08');
+        expect(singleMonthly.first['label'], 'Aug');
+        expect(singleMonthly.first['count'], 1);
+        expect(singleMonthly.first['avgScore'], 70.0);
+        expect(singleMonthly.first['passRate'], 0.0);
+
+        // Add second month: 2026-09 -> 2 attempts (80.0 pass, 90.0 pass)
+        await db.insert('quiz_attempts', {
+          'quiz_id': 4,
+          'subject_id': subId,
+          'student_id': 'S-MON-01',
+          'score': 80,
+          'total_questions': 100,
+          'percentage': 80.0,
+          'is_passed': 1,
+          'completed_at': '2026-09-05T10:00:00Z',
+          'attempted_at': '2026-09-05T10:00:00Z',
+        });
+        await db.insert('quiz_attempts', {
+          'quiz_id': 4,
+          'subject_id': subId,
+          'student_id': 'S-MON-01',
+          'score': 90,
+          'total_questions': 100,
+          'percentage': 90.0,
+          'is_passed': 1,
+          'completed_at': '2026-09-20T10:00:00Z',
+          'attempted_at': '2026-09-20T10:00:00Z',
+        });
+
+        final multiMonthSummary = await helper.getAdminAnalyticsSummary(schoolId: campus);
+        final multiMonthly = multiMonthSummary['monthlyAttempts'] as List<Map<String, dynamic>>;
+        expect(multiMonthly.length, 2);
+        expect(multiMonthly[0]['month'], '2026-08');
+        expect(multiMonthly[0]['label'], 'Aug');
+        expect(multiMonthly[1]['month'], '2026-09');
+        expect(multiMonthly[1]['label'], 'Sep');
+        expect(multiMonthly[1]['count'], 2);
+        expect(multiMonthly[1]['avgScore'], 85.0);
+        expect(multiMonthly[1]['passRate'], 100.0);
       });
     });
 
@@ -1067,6 +1263,48 @@ void main() {
         expect(analytics['avgScore'], 0);
         expect(analytics['totalSubmissions'], 0);
         expect(analytics['avgSubmissionScore'], 0);
+        expect(analytics['riskLevel'], 'No Data');
+        expect(analytics['gradeLetter'], 'N/A');
+
+        final blooms = analytics['bloomsProfile'] as List<Map<String, dynamic>>;
+        expect(blooms.length, 6);
+        for (final dim in blooms) {
+          expect(dim['value'], 0.0);
+        }
+      });
+
+      test('Does not apply artificial 10.0 floor to bloomsProfile when quiz score is 0%', () async {
+        final studentId = 'S-100-0080Z';
+        await insertUser(
+          id: studentId,
+          email: 'student80z@school.edu',
+          role: 'student',
+          fullName: 'Zero Score Student',
+        );
+        final subId = await insertSubject(name: 'Algebra', code: 'ALG-1');
+        await db.insert('enrollments', {
+          'student_id': studentId,
+          'subject_id': subId,
+          'enrolled_at': DateTime.now().toIso8601String(),
+        });
+        await db.insert('quiz_attempts', {
+          'quiz_id': 999,
+          'subject_id': subId,
+          'student_id': studentId,
+          'percentage': 0.0,
+          'is_passed': 0,
+          'completed_at': '2026-11-01T10:00:00Z',
+          'attempted_at': '2026-11-01T10:00:00Z',
+          'score': 0,
+          'total_questions': 10,
+        });
+
+        final analytics = await helper.getStudentFourTierAnalytics(studentId);
+        expect(analytics['riskLevel'], 'Elevated Risk');
+        final blooms = analytics['bloomsProfile'] as List<Map<String, dynamic>>;
+        for (final dim in blooms) {
+          expect(dim['value'], 0.0);
+        }
       });
 
       test('Calculates live cognitive diagnostics, attainment, and trajectory from attempts and submissions', () async {
@@ -1350,6 +1588,8 @@ void main() {
         expect(studentStats['totalAttempts'], 0);
         expect(studentStats['avgScore'], 0);
         expect(studentStats['totalSubmissions'], 0);
+        expect(studentStats['riskLevel'], 'No Data');
+        expect(studentStats['gradeLetter'], 'N/A');
       });
 
       test('Scenario 2: Multi-Campus Quarter live assessment aggregation and scoping', () async {
@@ -1679,6 +1919,88 @@ void main() {
                       baselineLabel: 'DepEd Minimum Proficiency Target Standard',
                       isDark: false,
                     ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('AnalyticsTrendChart shows empty state when fewer than 2 points are provided', (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: AnalyticsTrendChart(
+                points: [TrendPoint(label: 'Aug', value: 78.0)],
+                isDark: false,
+              ),
+            ),
+          ),
+        );
+
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('No historical trend data'), findsOneWidget);
+      });
+
+      testWidgets('AnalyticsMultiLineChart shows empty state instead of synthetic (W1)/(W4) points on 1-point series', (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: AnalyticsMultiLineChart(
+                series: [
+                  LineSeries(
+                    name: 'Campus Growth',
+                    color: Colors.teal,
+                    points: [TrendPoint(label: 'Aug', value: 50.0)],
+                  ),
+                ],
+                isDark: false,
+              ),
+            ),
+          ),
+        );
+
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.text('No historical data available for selected filter'), findsOneWidget);
+        expect(find.textContaining('(W1)'), findsNothing);
+        expect(find.textContaining('(W4)'), findsNothing);
+      });
+
+      testWidgets('AnalyticsRadarChart renders cleanly with long labels in narrow breakdown card (1024x768 width simulation)', (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 390,
+                  child: AnalyticsRadarChart(
+                    dimensions: [
+                      RadarDimension(label: 'Recalling Facts', value: 88.0),
+                      RadarDimension(label: 'Understanding Lessons', value: 82.0),
+                      RadarDimension(label: 'Solving Problems', value: 74.0),
+                      RadarDimension(label: 'Connecting Ideas', value: 68.0),
+                      RadarDimension(label: 'Checking & Judging', value: 91.0),
+                      RadarDimension(label: 'Creative Projects', value: 77.0),
+                    ],
+                    secondaryDimensions: [
+                      RadarDimension(label: 'Recalling Facts', value: 75.0),
+                      RadarDimension(label: 'Understanding Lessons', value: 75.0),
+                      RadarDimension(label: 'Solving Problems', value: 75.0),
+                      RadarDimension(label: 'Connecting Ideas', value: 75.0),
+                      RadarDimension(label: 'Checking & Judging', value: 75.0),
+                      RadarDimension(label: 'Creative Projects', value: 75.0),
+                    ],
+                    size: 210,
+                    isDark: false,
+                    showBreakdownList: true,
+                    primaryLegend: 'My Score',
+                    secondaryLegend: 'Passing Mark (75%)',
                   ),
                 ),
               ),

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:airamp_flutter/src/features/teacher/presentation/teacher_dashboard_screen.dart';
 import 'package:airamp_flutter/src/features/teacher/presentation/teacher_schedule_screen.dart';
 import 'package:airamp_flutter/src/features/teacher/data/teacher_repository.dart';
 import 'package:airamp_flutter/src/features/teacher/data/teacher_schedule_repository.dart';
+import 'package:airamp_flutter/src/features/submissions/data/submissions_repository.dart';
 import 'package:airamp_flutter/src/features/auth/application/auth_provider.dart';
 
 class MockAuthNotifier extends AuthNotifier {
@@ -56,10 +58,27 @@ class _FakeTeacherScheduleNotifier extends TeacherScheduleNotifier {
   List<Map<String, dynamic>> build() => schedules;
 }
 
+class _FakeTeacherSubjectsNotifier extends TeacherSubjectsNotifier {
+  @override
+  List<Map<String, dynamic>> build() => const [];
+
+  @override
+  Future<void> reload() async {}
+}
+
+class _FakeTeacherAnnouncementsNotifier extends TeacherAnnouncementsNotifier {
+  @override
+  List<Map<String, dynamic>> build() => const [];
+
+  @override
+  Future<void> reload({String? sectionFilter}) async {}
+}
+
 void main() {
   setUpAll(() {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
+    SharedPreferences.setMockInitialValues({});
   });
 
   final sampleTeacher = User(
@@ -120,7 +139,11 @@ void main() {
             teacherStudentsProvider.overrideWith(() => _FakeTeacherStudentsNotifier(sampleStudents)),
             teacherHandledSectionsProvider.overrideWith((ref) async => ['STEM 12-A', 'STEM 12-B']),
             teacherHandledSectionsDetailsProvider.overrideWith((ref) async => []),
-            teacherSubjectsProvider.overrideWith(() => TeacherSubjectsNotifier()),
+            teacherSubjectsProvider.overrideWith(() => _FakeTeacherSubjectsNotifier()),
+            teacherAnnouncementsProvider.overrideWith(() => _FakeTeacherAnnouncementsNotifier()),
+            todayTeacherSchedulesProvider.overrideWith((ref) async => const []),
+            teacherRecentSubmissionsProvider.overrideWith((ref, _) async => const []),
+            unreadNotificationsCountProvider.overrideWith((ref, _) async => 0),
           ],
           child: const MaterialApp(
             home: TeacherDashboardScreen(),
@@ -151,7 +174,11 @@ void main() {
             teacherStudentsProvider.overrideWith(() => _FakeTeacherStudentsNotifier(sampleStudents)),
             teacherHandledSectionsProvider.overrideWith((ref) async => ['STEM 12-A', 'STEM 12-B']),
             teacherHandledSectionsDetailsProvider.overrideWith((ref) async => []),
-            teacherSubjectsProvider.overrideWith(() => TeacherSubjectsNotifier()),
+            teacherSubjectsProvider.overrideWith(() => _FakeTeacherSubjectsNotifier()),
+            teacherAnnouncementsProvider.overrideWith(() => _FakeTeacherAnnouncementsNotifier()),
+            todayTeacherSchedulesProvider.overrideWith((ref) async => const []),
+            teacherRecentSubmissionsProvider.overrideWith((ref, _) async => const []),
+            unreadNotificationsCountProvider.overrideWith((ref, _) async => 0),
           ],
           child: const MaterialApp(
             home: TeacherDashboardScreen(),
@@ -201,7 +228,11 @@ void main() {
             teacherStudentsProvider.overrideWith(() => _FakeTeacherStudentsNotifier(sampleStudents)),
             teacherHandledSectionsProvider.overrideWith((ref) async => ['STEM 12-A', 'STEM 12-B']),
             teacherHandledSectionsDetailsProvider.overrideWith((ref) async => []),
-            teacherSubjectsProvider.overrideWith(() => TeacherSubjectsNotifier()),
+            teacherSubjectsProvider.overrideWith(() => _FakeTeacherSubjectsNotifier()),
+            teacherAnnouncementsProvider.overrideWith(() => _FakeTeacherAnnouncementsNotifier()),
+            todayTeacherSchedulesProvider.overrideWith((ref) async => const []),
+            teacherRecentSubmissionsProvider.overrideWith((ref, _) async => const []),
+            unreadNotificationsCountProvider.overrideWith((ref, _) async => 0),
           ],
           child: const MaterialApp(
             home: TeacherDashboardScreen(),
@@ -305,7 +336,11 @@ void main() {
             teacherStudentsProvider.overrideWith(() => _FakeTeacherStudentsNotifier(sampleStudents)),
             teacherHandledSectionsProvider.overrideWith((ref) async => ['STEM 12-A', 'STEM 12-B']),
             teacherHandledSectionsDetailsProvider.overrideWith((ref) async => []),
-            teacherSubjectsProvider.overrideWith(() => TeacherSubjectsNotifier()),
+            teacherSubjectsProvider.overrideWith(() => _FakeTeacherSubjectsNotifier()),
+            teacherAnnouncementsProvider.overrideWith(() => _FakeTeacherAnnouncementsNotifier()),
+            todayTeacherSchedulesProvider.overrideWith((ref) async => const []),
+            teacherRecentSubmissionsProvider.overrideWith((ref, _) async => const []),
+            unreadNotificationsCountProvider.overrideWith((ref, _) async => 0),
           ],
           child: const MaterialApp(
             home: TeacherDashboardScreen(),
@@ -360,7 +395,11 @@ void main() {
             teacherStudentsProvider.overrideWith(() => _FakeTeacherStudentsNotifier(sampleStudents)),
             teacherHandledSectionsProvider.overrideWith((ref) async => ['STEM 12-A', 'STEM 12-B']),
             teacherHandledSectionsDetailsProvider.overrideWith((ref) async => []),
-            teacherSubjectsProvider.overrideWith(() => TeacherSubjectsNotifier()),
+            teacherSubjectsProvider.overrideWith(() => _FakeTeacherSubjectsNotifier()),
+            teacherAnnouncementsProvider.overrideWith(() => _FakeTeacherAnnouncementsNotifier()),
+            todayTeacherSchedulesProvider.overrideWith((ref) async => const []),
+            teacherRecentSubmissionsProvider.overrideWith((ref, _) async => const []),
+            unreadNotificationsCountProvider.overrideWith((ref, _) async => 0),
           ],
           child: const MaterialApp(
             home: TeacherDashboardScreen(),

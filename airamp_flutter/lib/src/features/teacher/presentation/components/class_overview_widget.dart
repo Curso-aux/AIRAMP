@@ -289,9 +289,13 @@ class _ClassOverviewWidgetState extends ConsumerState<ClassOverviewWidget> {
                   children: [
                     Icon(Icons.unfold_more, size: 16, color: AppTheme.primary),
                     const SizedBox(width: 6),
-                    Text(
-                      'Showing ${filteredStudents.length} students (Collapsed) • Tap to view',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.primary),
+                    Flexible(
+                      child: Text(
+                        'Showing ${filteredStudents.length} students (Collapsed) • Tap to view',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.primary),
+                      ),
                     ),
                   ],
                 ),
@@ -345,14 +349,18 @@ class _ClassOverviewWidgetState extends ConsumerState<ClassOverviewWidget> {
                                 color: AppTheme.primary,
                               ),
                               const SizedBox(width: 4),
-                              Text(
-                                _showAllStudents
-                                    ? 'Show Less'
-                                    : 'Show More (${sortedStudents.length - 3} more)',
-                                style: TextStyle(
-                                  color: AppTheme.primary,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
+                              Flexible(
+                                child: Text(
+                                  _showAllStudents
+                                      ? 'Show Less'
+                                      : 'Show More (${sortedStudents.length - 3} more)',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: AppTheme.primary,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                  ),
                                 ),
                               ),
                             ],
@@ -503,31 +511,38 @@ class _ClassOverviewWidgetState extends ConsumerState<ClassOverviewWidget> {
                 ),
                 const SizedBox(width: 8),
                 // Activity Status Pill
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: statusColor.withValues(alpha: 0.3)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle),
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        statusLabel,
-                        style: TextStyle(
-                          color: statusColor,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
+                Flexible(
+                  fit: FlexFit.loose,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: statusColor.withValues(alpha: 0.3)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            statusLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: statusColor,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -642,46 +657,85 @@ class TodayScheduleBanner extends ConsumerWidget {
                 ),
               ],
             ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AppTheme.primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(Icons.free_cancellation_outlined, color: AppTheme.primary, size: 22),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'No Classes Scheduled for Today ($todayName)',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                          color: AppTheme.text,
-                        ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+                final isNarrow = constraints.maxWidth < 340 || textScale > 1.2;
+                final infoRow = Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'You have no assigned class hours for today. View timetable to check your weekly schedule.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppTheme.textSecondary,
+                      child: Icon(Icons.free_cancellation_outlined, color: AppTheme.primary, size: 22),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'No Classes Scheduled for Today ($todayName)',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                              color: AppTheme.text,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'You have no assigned class hours for today. View timetable to check your weekly schedule.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppTheme.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (!isNarrow) ...[
+                      const SizedBox(width: 8),
+                      Flexible(
+                        fit: FlexFit.loose,
+                        child: TextButton(
+                          onPressed: () => context.go('/teacher/schedule'),
+                          style: TextButton.styleFrom(foregroundColor: AppTheme.primary),
+                          child: const Text(
+                            'View Timetable',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ),
                     ],
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => context.go('/teacher/schedule'),
-                  style: TextButton.styleFrom(foregroundColor: AppTheme.primary),
-                  child: const Text('View Timetable'),
-                ),
-              ],
+                  ],
+                );
+
+                if (!isNarrow) return infoRow;
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    infoRow,
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => context.go('/teacher/schedule'),
+                        style: TextButton.styleFrom(foregroundColor: AppTheme.primary),
+                        child: const Text(
+                          'View Timetable',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           );
         }
@@ -728,27 +782,34 @@ class TodayScheduleBanner extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () => context.go('/teacher/schedule'),
-                      borderRadius: BorderRadius.circular(8),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'View Timetable',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppTheme.primary,
+                  Flexible(
+                    fit: FlexFit.loose,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () => context.go('/teacher/schedule'),
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  'View Timetable',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.primary,
+                                  ),
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 4),
-                            Icon(Icons.arrow_forward_rounded, size: 14, color: AppTheme.primary),
-                          ],
+                              const SizedBox(width: 4),
+                              Icon(Icons.arrow_forward_rounded, size: 14, color: AppTheme.primary),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -922,27 +983,34 @@ class TodayScheduleBanner extends ConsumerWidget {
                                                 ],
                                                 const Spacer(),
                                                 // Admin Assigned Tag
-                                                Container(
-                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
-                                                  decoration: BoxDecoration(
-                                                    color: isDark ? AppTheme.background : const Color(0xFFF8FAFC),
-                                                    borderRadius: BorderRadius.circular(6),
-                                                    border: Border.all(color: isDark ? AppTheme.border : const Color(0xFFE2E8F0)),
-                                                  ),
-                                                  child: Row(
-                                                    mainAxisSize: MainAxisSize.min,
-                                                    children: [
-                                                      Icon(Icons.lock_clock_outlined, size: 10, color: AppTheme.textMuted),
-                                                      const SizedBox(width: 3),
-                                                      Text(
-                                                        'Assigned',
-                                                        style: TextStyle(
-                                                          fontSize: 9.5,
-                                                          color: AppTheme.textMuted,
-                                                          fontWeight: FontWeight.w500,
+                                                Flexible(
+                                                  fit: FlexFit.loose,
+                                                  child: Container(
+                                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                                                    decoration: BoxDecoration(
+                                                      color: isDark ? AppTheme.background : const Color(0xFFF8FAFC),
+                                                      borderRadius: BorderRadius.circular(6),
+                                                      border: Border.all(color: isDark ? AppTheme.border : const Color(0xFFE2E8F0)),
+                                                    ),
+                                                    child: Row(
+                                                      mainAxisSize: MainAxisSize.min,
+                                                      children: [
+                                                        Icon(Icons.lock_clock_outlined, size: 10, color: AppTheme.textMuted),
+                                                        const SizedBox(width: 3),
+                                                        Flexible(
+                                                          child: Text(
+                                                            'Assigned',
+                                                            maxLines: 1,
+                                                            overflow: TextOverflow.ellipsis,
+                                                            style: TextStyle(
+                                                              fontSize: 9.5,
+                                                              color: AppTheme.textMuted,
+                                                              fontWeight: FontWeight.w500,
+                                                            ),
+                                                          ),
                                                         ),
-                                                      ),
-                                                    ],
+                                                      ],
+                                                    ),
                                                   ),
                                                 ),
                                               ],

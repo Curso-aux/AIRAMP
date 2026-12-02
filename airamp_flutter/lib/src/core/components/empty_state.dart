@@ -292,12 +292,16 @@ class AppFeedbackState extends StatelessWidget {
                               Icon(primaryActionIcon, size: 16, color: Colors.white),
                               const SizedBox(width: 6),
                             ],
-                            Text(
-                              primaryActionLabel!,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
+                            Flexible(
+                              child: Text(
+                                primaryActionLabel!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                ),
                               ),
                             ),
                           ],
@@ -331,12 +335,16 @@ class AppFeedbackState extends StatelessWidget {
                               ),
                               const SizedBox(width: 6),
                             ],
-                            Text(
-                              secondaryActionLabel!,
-                              style: TextStyle(
-                                color: AppTheme.textSecondary,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
+                            Flexible(
+                              child: Text(
+                                secondaryActionLabel!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: AppTheme.textSecondary,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                ),
                               ),
                             ),
                           ],
@@ -529,11 +537,15 @@ class _AppErrorStateState extends State<AppErrorState> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  _showDetails ? 'Hide technical info' : 'View technical info',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: AppTheme.textMuted,
+                Flexible(
+                  child: Text(
+                    _showDetails ? 'Hide technical info' : 'View technical info',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: AppTheme.textMuted,
+                    ),
                   ),
                 ),
                 Icon(

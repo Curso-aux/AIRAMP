@@ -280,7 +280,7 @@ class StudentFourTierAnalyticsNotifier extends Notifier<Map<String, dynamic>> {
       'rapidAttemptCount': 0,
       'projectedScore': 0,
       'gradeLetter': 'N/A',
-      'riskLevel': 'Low Risk',
+      'riskLevel': 'No Data',
       'trajectoryPoints': <Map<String, dynamic>>[],
       'recommendations': <Map<String, dynamic>>[],
     };

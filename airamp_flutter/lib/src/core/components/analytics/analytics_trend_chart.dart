@@ -46,7 +46,7 @@ class _AnalyticsTrendChartState extends State<AnalyticsTrendChart> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.points.isEmpty) {
+    if (widget.points.length < 2) {
       return SizedBox(
         height: widget.height,
         child: Center(

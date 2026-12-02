@@ -65,103 +65,196 @@ class AnalyticsRadarChart extends StatelessWidget {
     final effectiveSecondary = secondaryColor ?? (isDark ? const Color(0xFF38BDF8) : const Color(0xFF2563EB)); // Refined Royal/Sky
     final textMuted = isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted;
 
-    final radarCanvas = SizedBox(
-      width: size,
-      height: size,
-      child: CustomPaint(
-        size: Size(size, size),
-        painter: _RadarPainter(
-          dimensions: dimensions,
-          secondaryDimensions: secondaryDimensions,
-          maxValue: maxValue,
-          color: effectiveColor,
-          secondaryColor: effectiveSecondary,
-          isDark: isDark,
-          webLevels: webLevels,
-        ),
-      ),
-    );
-
     if (!showBreakdownList) {
-      return radarCanvas;
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final effectiveSize = constraints.hasBoundedWidth
+              ? math.min(size, constraints.maxWidth)
+              : size;
+          return SizedBox(
+            width: effectiveSize,
+            height: effectiveSize,
+            child: CustomPaint(
+              size: Size(effectiveSize, effectiveSize),
+              painter: _RadarPainter(
+                dimensions: dimensions,
+                secondaryDimensions: secondaryDimensions,
+                maxValue: maxValue,
+                color: effectiveColor,
+                secondaryColor: effectiveSecondary,
+                isDark: isDark,
+                webLevels: webLevels,
+              ),
+            ),
+          );
+        },
+      );
     }
 
-    // With side breakdown list (inspired by bottom right of reference image)
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.center,
+    final breakdownColumn = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        radarCanvas,
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Legend
-              if (secondaryDimensions != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    children: [
-                      Container(width: 8, height: 8, decoration: BoxDecoration(color: effectiveColor, shape: BoxShape.circle)),
-                      const SizedBox(width: 4),
-                      Text(primaryLegend ?? 'Me', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: effectiveColor)),
-                      const SizedBox(width: 8),
-                      Container(width: 8, height: 8, decoration: BoxDecoration(color: effectiveSecondary, shape: BoxShape.circle)),
-                      const SizedBox(width: 4),
-                      Text(secondaryLegend ?? 'Target', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: effectiveSecondary)),
-                    ],
+        // Legend
+        if (secondaryDimensions != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Wrap(
+              spacing: 10,
+              runSpacing: 4,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: effectiveColor,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        primaryLegend ?? 'Me',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: effectiveColor,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: effectiveSecondary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        secondaryLegend ?? 'Target',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: effectiveSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        // Category percentages
+        ...dimensions.map((dim) {
+          final pct = dim.value.round();
+          Color pillColor = effectiveColor;
+          if (pct >= 85) {
+            pillColor = isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
+          } else if (pct < 75) {
+            pillColor = isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+          }
+
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2.5),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    dim.label.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w600,
+                      color: textMuted,
+                      letterSpacing: 0.3,
+                    ),
                   ),
                 ),
-              // Category percentages
-              ...dimensions.map((dim) {
-                final pct = dim.value.round();
-                Color pillColor = effectiveColor;
-                if (pct >= 85) {
-                  pillColor = isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
-                } else if (pct < 75) {
-                  pillColor = isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
-                }
-
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2.5),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        dim.label.toUpperCase(),
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w600,
-                          color: textMuted,
-                          letterSpacing: 0.3,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                        decoration: BoxDecoration(
-                          color: pillColor.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: pillColor.withValues(alpha: 0.3), width: 1),
-                        ),
-                        child: Text(
-                          '$pct%',
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.bold,
-                            color: pillColor,
-                          ),
-                        ),
-                      ),
-                    ],
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                  decoration: BoxDecoration(
+                    color: pillColor.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: pillColor.withValues(alpha: 0.3), width: 1),
                   ),
-                );
-              }),
-            ],
-          ),
-        ),
+                  child: Text(
+                    '$pct%',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.bold,
+                      color: pillColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
       ],
+    );
+
+    // With side breakdown list (stacks vertically on narrow widths)
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final effectiveSize = constraints.hasBoundedWidth
+            ? math.min(size, constraints.maxWidth)
+            : size;
+        final responsiveRadar = SizedBox(
+          width: effectiveSize,
+          height: effectiveSize,
+          child: CustomPaint(
+            size: Size(effectiveSize, effectiveSize),
+            painter: _RadarPainter(
+              dimensions: dimensions,
+              secondaryDimensions: secondaryDimensions,
+              maxValue: maxValue,
+              color: effectiveColor,
+              secondaryColor: effectiveSecondary,
+              isDark: isDark,
+              webLevels: webLevels,
+            ),
+          ),
+        );
+
+        if (constraints.hasBoundedWidth && constraints.maxWidth < size + 140) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              responsiveRadar,
+              const SizedBox(height: 12),
+              breakdownColumn,
+            ],
+          );
+        }
+
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            responsiveRadar,
+            const SizedBox(width: 14),
+            Expanded(child: breakdownColumn),
+          ],
+        );
+      },
     );
   }
 }

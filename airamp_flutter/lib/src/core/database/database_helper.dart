@@ -3206,32 +3206,86 @@ class DatabaseHelper {
         ? subjectAttainments.last
         : null;
 
-    // 5. Bloom's Taxonomy Profile (Diagnostic)
-    final double baseBloom = avgQuizScore > 0 ? avgQuizScore.toDouble() : 0.0;
+    // 5. Bloom's Taxonomy Profile (Diagnostic) — derived from genuine real signals
+    final bool hasDiagnosticActivity = totalAttempts > 0 || totalSubmissions > 0;
+    final double quizAvgVal = totalAttempts > 0 ? avgQuizScore.toDouble() : 0.0;
+    final double passRateVal = totalAttempts > 0 ? passRate.toDouble() : 0.0;
+    final double loRateVal = totalLos > 0 ? loCompletionRate.toDouble() : 0.0;
+    final double subScoreVal = gradedSubmissions > 0
+        ? avgSubmissionScore.toDouble()
+        : 0.0;
+    final double onTimeRateVal = totalSubmissions > 0
+        ? (onTimeSubmissions / totalSubmissions) * 100.0
+        : 0.0;
+    final double primaryPerf = (totalAttempts > 0 && gradedSubmissions > 0)
+        ? (quizAvgVal + subScoreVal) / 2.0
+        : (totalAttempts > 0 ? quizAvgVal : subScoreVal);
+
+    double roundPct(double v) =>
+        double.parse(v.clamp(0.0, 100.0).toStringAsFixed(1));
+
     final List<Map<String, dynamic>> bloomsProfile = [
       {
         'label': 'Remember',
-        'value': totalAttempts > 0 ? (baseBloom + 5).clamp(10.0, 100.0) : 0.0
+        'value': !hasDiagnosticActivity
+            ? 0.0
+            : roundPct(
+                totalAttempts > 0 && totalLos > 0
+                    ? (quizAvgVal * 0.7) + (loRateVal * 0.3)
+                    : primaryPerf,
+              ),
       },
       {
         'label': 'Understand',
-        'value': totalAttempts > 0 ? (baseBloom + 2).clamp(10.0, 100.0) : 0.0
+        'value': !hasDiagnosticActivity
+            ? 0.0
+            : roundPct(
+                totalAttempts > 0
+                    ? (quizAvgVal * 0.5) + (passRateVal * 0.5)
+                    : subScoreVal,
+              ),
       },
       {
         'label': 'Apply',
-        'value': totalAttempts > 0 ? (baseBloom - 3).clamp(10.0, 100.0) : 0.0
+        'value': !hasDiagnosticActivity
+            ? 0.0
+            : roundPct(
+                totalAttempts > 0 && gradedSubmissions > 0
+                    ? (quizAvgVal * 0.5) + (subScoreVal * 0.5)
+                    : primaryPerf,
+              ),
       },
       {
         'label': 'Analyze',
-        'value': totalAttempts > 0 ? (baseBloom - 8).clamp(10.0, 100.0) : 0.0
+        'value': !hasDiagnosticActivity
+            ? 0.0
+            : roundPct(
+                totalAttempts > 0 && totalLos > 0
+                    ? (passRateVal * 0.5) + (loRateVal * 0.5)
+                    : primaryPerf,
+              ),
       },
       {
         'label': 'Evaluate',
-        'value': totalAttempts > 0 ? (baseBloom - 10).clamp(10.0, 100.0) : 0.0
+        'value': !hasDiagnosticActivity
+            ? 0.0
+            : roundPct(
+                totalSubmissions > 0
+                    ? (primaryPerf * 0.6) + (onTimeRateVal * 0.4)
+                    : (quizAvgVal * 0.5) + (passRateVal * 0.5),
+              ),
       },
       {
         'label': 'Create',
-        'value': totalAttempts > 0 ? (baseBloom - 12).clamp(10.0, 100.0) : 0.0
+        'value': !hasDiagnosticActivity
+            ? 0.0
+            : roundPct(
+                gradedSubmissions > 0
+                    ? subScoreVal
+                    : (totalSubmissions > 0
+                          ? onTimeRateVal
+                          : (totalLos > 0 ? loRateVal : 0.0)),
+              ),
       },
     ];
 
@@ -3255,11 +3309,13 @@ class DatabaseHelper {
       }
     }
 
-    String riskLevel = 'Low Risk';
-    if (avgQuizScore < 60 && totalAttempts > 0) {
-      riskLevel = 'Elevated Risk';
-    } else if (avgQuizScore < 75 && totalAttempts > 0) {
-      riskLevel = 'Moderate Attention';
+    String riskLevel = totalAttempts == 0 ? 'No Data' : 'Low Risk';
+    if (totalAttempts > 0) {
+      if (avgQuizScore < 60) {
+        riskLevel = 'Elevated Risk';
+      } else if (avgQuizScore < 75) {
+        riskLevel = 'Moderate Attention';
+      }
     }
 
     // Trajectory Points for Trend Chart (last 5-7 attempts chronologically)
@@ -4371,7 +4427,23 @@ class DatabaseHelper {
       },
     ];
 
-    final Map<String, int> monthlyAttemptsMap = {};
+    const monthNames = [
+      '',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final Map<String, ({int count, int passed, double scoreSum})>
+    monthlyPerfMap = {};
     for (final a in attempts) {
       final dateStr =
           (a['completed_at'] ?? a['attempted_at'])?.toString().trim();
@@ -4379,13 +4451,39 @@ class DatabaseHelper {
         final d = DateTime.tryParse(dateStr);
         if (d != null) {
           final mKey = '${d.year}-${d.month.toString().padLeft(2, '0')}';
-          monthlyAttemptsMap[mKey] = (monthlyAttemptsMap[mKey] ?? 0) + 1;
+          final prev =
+              monthlyPerfMap[mKey] ?? (count: 0, passed: 0, scoreSum: 0.0);
+          final isPass =
+              (a['is_passed'] == 1 || a['is_passed'] == true) ? 1 : 0;
+          final pct = (a['percentage'] as num?)?.toDouble() ?? 0.0;
+          monthlyPerfMap[mKey] = (
+            count: prev.count + 1,
+            passed: prev.passed + isPass,
+            scoreSum: prev.scoreSum + pct,
+          );
         }
       }
     }
-    final List<Map<String, dynamic>> monthlyAttempts = monthlyAttemptsMap.entries
-        .map((e) => {'month': e.key, 'count': e.value})
-        .toList();
+    final List<Map<String, dynamic>> monthlyAttempts = monthlyPerfMap.entries.map(
+      (e) {
+        final parts = e.key.split('-');
+        final monthNum = int.tryParse(parts.length > 1 ? parts[1] : '1') ?? 1;
+        final label =
+            (monthNum >= 1 && monthNum <= 12) ? monthNames[monthNum] : e.key;
+        final c = e.value.count;
+        return <String, dynamic>{
+          'month': e.key,
+          'label': label,
+          'count': c,
+          'avgScore': c > 0
+              ? double.parse((e.value.scoreSum / c).toStringAsFixed(1))
+              : 0.0,
+          'passRate': c > 0
+              ? double.parse(((e.value.passed / c) * 100).toStringAsFixed(1))
+              : 0.0,
+        };
+      },
+    ).toList();
     monthlyAttempts.sort(
       (a, b) => (a['month'] as String).compareTo(b['month'] as String),
     );
@@ -16637,6 +16735,8 @@ class DatabaseHelper {
     }
 
     final Map<String, int> monthlyAttempts = {};
+    final Map<String, int> monthlyPassed = {};
+    final Map<String, double> monthlyScoreSum = {};
     for (final a in allAttempts) {
       final dateStr =
           (a['completed_at'] ?? a['attempted_at'])?.toString().trim();
@@ -16645,6 +16745,11 @@ class DatabaseHelper {
         if (d != null) {
           final mKey = '${d.year}-${d.month.toString().padLeft(2, '0')}';
           monthlyAttempts[mKey] = (monthlyAttempts[mKey] ?? 0) + 1;
+          if (a['is_passed'] == 1 || a['is_passed'] == true) {
+            monthlyPassed[mKey] = (monthlyPassed[mKey] ?? 0) + 1;
+          }
+          final pct = (a['percentage'] as num?)?.toDouble() ?? 0.0;
+          monthlyScoreSum[mKey] = (monthlyScoreSum[mKey] ?? 0.0) + pct;
         }
       }
     }
@@ -16681,6 +16786,8 @@ class DatabaseHelper {
       final newStudents = monthlyStudents[m] ?? 0;
       cumulativeStudents += newStudents;
       final attemptsCount = monthlyAttempts[m] ?? 0;
+      final passedCount = monthlyPassed[m] ?? 0;
+      final scoreSum = monthlyScoreSum[m] ?? 0.0;
 
       trajectory.add({
         'month': m,
@@ -16688,6 +16795,12 @@ class DatabaseHelper {
         'newStudents': newStudents,
         'cumulativeStudents': cumulativeStudents,
         'attempts': attemptsCount,
+        'avgScore': attemptsCount > 0
+            ? double.parse((scoreSum / attemptsCount).toStringAsFixed(1))
+            : null,
+        'passRate': attemptsCount > 0
+            ? double.parse(((passedCount / attemptsCount) * 100).toStringAsFixed(1))
+            : null,
       });
     }
 

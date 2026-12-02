@@ -1712,6 +1712,7 @@ class AdminAnalyticsNotifier extends Notifier<Map<String, dynamic>> {
       'avgScore': 0,
       'subjectEnrollments': <Map<String, dynamic>>[],
       'sectionDistribution': <Map<String, dynamic>>[],
+      'monthlyAttempts': <Map<String, dynamic>>[],
       'recentAnnouncements': <Map<String, dynamic>>[],
       'recentAttempts': <Map<String, dynamic>>[],
       'hasData': true,

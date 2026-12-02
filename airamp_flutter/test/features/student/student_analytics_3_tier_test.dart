@@ -28,6 +28,17 @@ class _MockQuizzesNotifier extends StudentQuizAssignmentsNotifier {
   List<Map<String, dynamic>> build() => _data;
 }
 
+class _MockFourTierNotifier extends StudentFourTierAnalyticsNotifier {
+  final Map<String, dynamic> _data;
+  _MockFourTierNotifier(this._data);
+
+  @override
+  Map<String, dynamic> build() => _data;
+
+  @override
+  Future<void> loadAnalytics([String? studentId, String? section]) async {}
+}
+
 void main() {
   final mockCourses = [
     {
@@ -69,146 +80,157 @@ void main() {
     },
   ];
 
-  testWidgets('1. StudentAnalyticsSheet renders Descriptive analytics by default', (tester) async {
+  final mockFourTier = <String, dynamic>{
+    'activeCourses': 2,
+    'totalLos': 4,
+    'completedLos': 1,
+    'loCompletionRate': 25,
+    'totalAttempts': 2,
+    'passedAttempts': 2,
+    'passRate': 100,
+    'avgScore': 79,
+    'totalSubmissions': 1,
+    'onTimeSubmissions': 1,
+    'lateSubmissions': 0,
+    'avgSubmissionScore': 85,
+    'subjectAttainments': [
+      {
+        'id': 1,
+        'name': 'Introduction to Flutter & Dart',
+        'code': 'CS101',
+        'avgScore': 82,
+        'attemptsCount': 2,
+        'totalLos': 3,
+        'completedLos': 1,
+      },
+      {
+        'id': 2,
+        'name': 'Mobile UI & State Management',
+        'code': 'CS202',
+        'avgScore': 0,
+        'attemptsCount': 0,
+        'totalLos': 1,
+        'completedLos': 0,
+      },
+    ],
+    'weakestSubject': null,
+    'strongestSubject': null,
+    'bloomsProfile': [
+      {'label': 'Remember', 'value': 82.0},
+      {'label': 'Understand', 'value': 85.0},
+      {'label': 'Apply', 'value': 79.0},
+      {'label': 'Analyze', 'value': 74.0},
+      {'label': 'Evaluate', 'value': 80.0},
+      {'label': 'Create', 'value': 85.0},
+    ],
+    'rapidAttemptCount': 0,
+    'projectedScore': 81,
+    'gradeLetter': 'B',
+    'riskLevel': 'Low Risk',
+    'trajectoryPoints': [
+      {'label': 'Q1', 'value': 72.0},
+      {'label': 'Q2', 'value': 85.0},
+    ],
+    'recommendations': <Map<String, dynamic>>[],
+  };
+
+  Widget buildSheet({required bool isDesktop}) {
+    return ProviderScope(
+      overrides: [
+        studentCoursesProvider.overrideWith(() => _MockCoursesNotifier(mockCourses)),
+        studentProgressProvider.overrideWith(() => _MockProgressNotifier(mockProgress)),
+        studentQuizAssignmentsProvider.overrideWith(() => _MockQuizzesNotifier(mockQuizzes)),
+        studentFourTierAnalyticsProvider.overrideWith(() => _MockFourTierNotifier(mockFourTier)),
+      ],
+      child: MaterialApp(
+        home: Scaffold(
+          body: isDesktop
+              ? const Center(child: StudentAnalyticsSheet(isDesktop: true))
+              : const Align(
+                  alignment: Alignment.bottomCenter,
+                  child: StudentAnalyticsSheet(isDesktop: false),
+                ),
+        ),
+      ),
+    );
+  }
+
+  testWidgets('1. StudentAnalyticsSheet renders My Record (Descriptive) analytics by default', (tester) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          studentCoursesProvider.overrideWith(() => _MockCoursesNotifier(mockCourses)),
-          studentProgressProvider.overrideWith(() => _MockProgressNotifier(mockProgress)),
-          studentQuizAssignmentsProvider.overrideWith(() => _MockQuizzesNotifier(mockQuizzes)),
-        ],
-        child: const MaterialApp(
-          home: Scaffold(
-            body: Center(
-              child: StudentAnalyticsSheet(isDesktop: true),
-            ),
-          ),
-        ),
-      ),
-    );
+    await tester.pumpWidget(buildSheet(isDesktop: true));
     await tester.pumpAndSettle();
 
-    // Verify header title and 4-tier tab switcher
+    expect(tester.takeException(), isNull);
     expect(find.text('My Progress & Analytics'), findsOneWidget);
-    expect(find.text('Overview'), findsOneWidget);
-    expect(find.text('Diagnostics'), findsOneWidget);
-    expect(find.text('Forecast'), findsOneWidget);
-    expect(find.text('Action Plan'), findsOneWidget);
+    expect(find.text('My Record'), findsOneWidget);
+    expect(find.text('Strengths'), findsOneWidget);
+    expect(find.text('Expected Grade'), findsOneWidget);
+    expect(find.text('Next Steps'), findsOneWidget);
 
-    // Verify Descriptive elements
-    expect(find.text('Active Courses'), findsOneWidget);
+    expect(find.text('Active Subjects'), findsOneWidget);
     expect(find.text('Lessons Done'), findsOneWidget);
     expect(find.text('To Do'), findsOneWidget);
-    expect(find.text('Course Progress'), findsOneWidget);
+    expect(find.text('Subject Progress'), findsOneWidget);
     expect(find.text('CS101'), findsOneWidget);
     expect(find.text('CS202'), findsOneWidget);
   });
 
-  testWidgets('2. Tapping Diagnostics tab transitions to competency breakdown and gap analysis', (tester) async {
+  testWidgets('2. Tapping Strengths tab transitions to diagnostic breakdown and skills check', (tester) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          studentCoursesProvider.overrideWith(() => _MockCoursesNotifier(mockCourses)),
-          studentProgressProvider.overrideWith(() => _MockProgressNotifier(mockProgress)),
-          studentQuizAssignmentsProvider.overrideWith(() => _MockQuizzesNotifier(mockQuizzes)),
-        ],
-        child: const MaterialApp(
-          home: Scaffold(
-            body: Center(
-              child: StudentAnalyticsSheet(isDesktop: true),
-            ),
-          ),
-        ),
-      ),
-    );
+    await tester.pumpWidget(buildSheet(isDesktop: true));
     await tester.pumpAndSettle();
 
-    // Tap Diagnostics Tab
-    await tester.tap(find.text('Diagnostics'));
+    await tester.tap(find.text('Strengths'));
     await tester.pumpAndSettle();
 
-    // Verify Diagnostic elements
-    expect(find.text('Subject Competency Diagnostics'), findsOneWidget);
-    expect(find.text('Diagnostic Tier'), findsOneWidget);
-    expect(find.text('Competencies Mastered'), findsOneWidget);
-    expect(find.text('Quiz Pass Consistency'), findsOneWidget);
-    expect(find.text('Average Performance'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Lessons Mastered'), findsOneWidget);
+    expect(find.text('Quizzes Passed'), findsOneWidget);
+    expect(find.text('Quiz Average'), findsOneWidget);
+    expect(find.text('Subject Strengths & Skills Check'), findsOneWidget);
+    expect(find.text('Subject Mastery Breakdown'), findsOneWidget);
   });
 
-  testWidgets('3. Tapping Forecast tab transitions to completion pace and risk trajectory', (tester) async {
+  testWidgets('3. Tapping Expected Grade tab transitions to pace forecast and passing outlook', (tester) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          studentCoursesProvider.overrideWith(() => _MockCoursesNotifier(mockCourses)),
-          studentProgressProvider.overrideWith(() => _MockProgressNotifier(mockProgress)),
-          studentQuizAssignmentsProvider.overrideWith(() => _MockQuizzesNotifier(mockQuizzes)),
-        ],
-        child: const MaterialApp(
-          home: Scaffold(
-            body: Center(
-              child: StudentAnalyticsSheet(isDesktop: true),
-            ),
-          ),
-        ),
-      ),
-    );
+    await tester.pumpWidget(buildSheet(isDesktop: true));
     await tester.pumpAndSettle();
 
-    // Tap Forecast Tab
-    await tester.tap(find.text('Forecast'));
+    await tester.tap(find.text('Expected Grade'));
     await tester.pumpAndSettle();
 
-    // Verify Predictive elements
-    expect(find.text('Learning Pace & Timeline'), findsOneWidget);
-    expect(find.text('Assessment Readiness'), findsOneWidget);
-    expect(find.text('Subject Pace & Outlook'), findsOneWidget);
-    expect(find.text('Elevated Risk: 1 Overdue Assessment'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Study Pace & Timeline'), findsOneWidget);
+    expect(find.text('Passing Outlook (75%+)'), findsOneWidget);
+    expect(find.text('Subject Passing Outlook'), findsOneWidget);
+    expect(find.text('Needs Review: 1 Waiting Quiz'), findsOneWidget);
   });
 
-  testWidgets('4. Tapping Action Plan tab renders prioritized actionable interventions with CTAs', (tester) async {
+  testWidgets('4. Tapping Next Steps tab renders prioritized actionable interventions with CTAs', (tester) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          studentCoursesProvider.overrideWith(() => _MockCoursesNotifier(mockCourses)),
-          studentProgressProvider.overrideWith(() => _MockProgressNotifier(mockProgress)),
-          studentQuizAssignmentsProvider.overrideWith(() => _MockQuizzesNotifier(mockQuizzes)),
-        ],
-        child: const MaterialApp(
-          home: Scaffold(
-            body: Center(
-              child: StudentAnalyticsSheet(isDesktop: true),
-            ),
-          ),
-        ),
-      ),
-    );
+    await tester.pumpWidget(buildSheet(isDesktop: true));
     await tester.pumpAndSettle();
 
-    // Tap Action Plan Tab
-    await tester.tap(find.text('Action Plan'));
+    await tester.tap(find.text('Next Steps'));
     await tester.pumpAndSettle();
 
-    // Verify Prescriptive elements
-    expect(find.text('Recommended Next Actions'), findsOneWidget);
-    expect(find.text('3 Priority Tasks'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Recommended Steps to Improve'), findsOneWidget);
+    expect(find.text('Top 3 Steps'), findsOneWidget);
     expect(find.text('Take Quiz Now'), findsOneWidget);
-    expect(find.text('Open Course'), findsOneWidget);
+    expect(find.text('Open Subject'), findsOneWidget);
     expect(find.text('View Schedule'), findsOneWidget);
     expect(find.text('Next Goals & Study Tips'), findsOneWidget);
   });
@@ -218,44 +240,28 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() => tester.view.resetPhysicalSize());
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          studentCoursesProvider.overrideWith(() => _MockCoursesNotifier(mockCourses)),
-          studentProgressProvider.overrideWith(() => _MockProgressNotifier(mockProgress)),
-          studentQuizAssignmentsProvider.overrideWith(() => _MockQuizzesNotifier(mockQuizzes)),
-        ],
-        child: const MaterialApp(
-          home: Scaffold(
-            body: Align(
-              alignment: Alignment.bottomCenter,
-              child: StudentAnalyticsSheet(isDesktop: false),
-            ),
-          ),
-        ),
-      ),
-    );
+    await tester.pumpWidget(buildSheet(isDesktop: false));
     await tester.pumpAndSettle();
 
-    // Verify Overview tab on mobile
-    expect(find.text('Overview'), findsOneWidget);
-    expect(find.text('Diagnostics'), findsOneWidget);
-    expect(find.text('Forecast'), findsOneWidget);
-    expect(find.text('Action Plan'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    expect(find.text('My Record'), findsOneWidget);
+    expect(find.text('Strengths'), findsOneWidget);
+    expect(find.text('Expected Grade'), findsOneWidget);
+    expect(find.text('Next Steps'), findsOneWidget);
 
-    // Switch to Diagnostics
-    await tester.tap(find.text('Diagnostics'));
+    await tester.tap(find.text('Strengths'));
     await tester.pumpAndSettle();
-    expect(find.text('Subject Competency Diagnostics'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Subject Strengths & Skills Check'), findsOneWidget);
 
-    // Switch to Forecast
-    await tester.tap(find.text('Forecast'));
+    await tester.tap(find.text('Expected Grade'));
     await tester.pumpAndSettle();
-    expect(find.text('Learning Pace & Timeline'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Study Pace & Timeline'), findsOneWidget);
 
-    // Switch to Action Plan
-    await tester.tap(find.text('Action Plan'));
+    await tester.tap(find.text('Next Steps'));
     await tester.pumpAndSettle();
-    expect(find.text('Recommended Next Actions'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Recommended Steps to Improve'), findsOneWidget);
   });
 }

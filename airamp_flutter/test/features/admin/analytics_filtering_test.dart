@@ -6,6 +6,12 @@ import 'package:airamp_flutter/src/core/database/database_helper.dart';
 import 'package:airamp_flutter/src/features/admin/data/admin_repository.dart';
 import 'package:airamp_flutter/src/features/admin/presentation/web/admin_web_analytics_view.dart';
 import 'package:airamp_flutter/src/features/admin/presentation/web/components/analytics_filter_bar.dart';
+import 'package:airamp_flutter/src/features/teacher/data/teacher_repository.dart';
+
+class _MockSchoolsNotifier extends SchoolsNotifier {
+  @override
+  List<Map<String, dynamic>> build() => const [];
+}
 
 class _MockSubjectsNotifier extends SubjectsNotifier {
   @override
@@ -229,7 +235,17 @@ void main() {
           overrides: [
             subjectsProvider.overrideWith(() => _MockSubjectsNotifier()),
             sectionsProvider.overrideWith(() => _MockSectionsNotifier()),
+            schoolsListProvider.overrideWith(() => _MockSchoolsNotifier()),
             adminAnalyticsProvider.overrideWith(() => _MockAnalyticsNotifier()),
+            campusAcademicTermProvider.overrideWith((ref, _) async => const {
+              'academic_year': 'AY 2025-2026',
+              'current_semester': '1st Semester',
+            }),
+            competencyHeatmapProvider.overrideWith((ref, _) async => const {
+              'students': <Map<String, dynamic>>[],
+              'competencies': <Map<String, dynamic>>[],
+              'cells': <String, Map<String, dynamic>>{},
+            }),
           ],
           child: const MaterialApp(
             home: AdminWebAnalyticsView(),

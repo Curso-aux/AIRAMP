@@ -293,105 +293,150 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
             spacing: 10,
             runSpacing: 10,
             children: [
-              // Dimension Switcher (By Section vs By Student)
-              Container(
-                height: 34,
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(
-                  color: isDark ? AppTheme.darkSurface : Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFCBD5E1)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _buildDimensionButton(
-                      label: isMobile ? 'Sections' : 'Class Sections',
-                      icon: Icons.domain_rounded,
-                      isActive: _viewDimension == 'section',
-                      isDark: isDark,
-                      onTap: () {
-                        HapticFeedback.lightImpact();
-                        setState(() => _viewDimension = 'section');
-                      },
-                    ),
-                    _buildDimensionButton(
-                      label: isMobile ? 'Students' : 'Individual Students',
-                      icon: Icons.person_search_rounded,
-                      isActive: _viewDimension == 'student',
-                      isDark: isDark,
-                      onTap: () {
-                        HapticFeedback.lightImpact();
-                        setState(() => _viewDimension = 'student');
-                      },
-                    ),
-                  ],
-                ),
-              ),
+              LayoutBuilder(
+                builder: (ctx, toolbarConstraints) {
+                  final maxToolbarWidth = toolbarConstraints.maxWidth;
+                  final dropdownMaxWidth = isMobile
+                      ? maxToolbarWidth
+                      : (maxToolbarWidth < 260.0 ? maxToolbarWidth : 260.0);
 
-              // Subject Filter Dropdown
-              if (subjects.length > 1)
-                Container(
-                  height: 34,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  decoration: BoxDecoration(
-                    color: isDark ? AppTheme.darkSurface : Colors.white,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFCBD5E1)),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<int?>(
-                      value: _selectedSubjectId,
-                      icon: Icon(Icons.arrow_drop_down_rounded, size: 18, color: AppTheme.textSecondary),
-                      isDense: true,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: isDark ? AppTheme.darkText : AppTheme.lightText,
-                      ),
-                      dropdownColor: isDark ? AppTheme.darkSurface : Colors.white,
-                      items: [
-                        const DropdownMenuItem<int?>(
-                          value: null,
-                          child: Text('All Active Subjects'),
+                  return Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      // Dimension Switcher (By Section vs By Student)
+                      Container(
+                        constraints: BoxConstraints(
+                          minHeight: 34,
+                          maxWidth: maxToolbarWidth,
                         ),
-                        ...subjects.map((s) {
-                          final subId = s['id'] as int;
-                          final subCode = (s['subject_code'] ?? s['code'] ?? '').toString();
-                          final subName = (s['name'] ?? 'Subject').toString();
-                          final display = subCode.isNotEmpty ? '$subCode - $subName' : subName;
-                          return DropdownMenuItem<int?>(
-                            value: subId,
-                            child: Text(
-                              display.length > 28 ? '${display.substring(0, 26)}...' : display,
+                        padding: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(
+                          color: isDark ? AppTheme.darkSurface : Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: isDark ? AppTheme.darkBorder : const Color(0xFFCBD5E1),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: _buildDimensionButton(
+                                label: isMobile ? 'Sections' : 'Class Sections',
+                                icon: Icons.domain_rounded,
+                                isActive: _viewDimension == 'section',
+                                isDark: isDark,
+                                onTap: () {
+                                  HapticFeedback.lightImpact();
+                                  setState(() => _viewDimension = 'section');
+                                },
+                              ),
                             ),
-                          );
-                        }),
-                      ],
-                      onChanged: (val) {
-                        HapticFeedback.selectionClick();
-                        setState(() => _selectedSubjectId = val);
-                      },
-                    ),
-                  ),
-                ),
+                            Flexible(
+                              child: _buildDimensionButton(
+                                label: isMobile ? 'Students' : 'Individual Students',
+                                icon: Icons.person_search_rounded,
+                                isActive: _viewDimension == 'student',
+                                isDark: isDark,
+                                onTap: () {
+                                  HapticFeedback.lightImpact();
+                                  setState(() => _viewDimension = 'student');
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
 
-              // Refresh Button
-              IconButton(
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                tooltip: 'Refresh Mastery Matrix',
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                color: AppTheme.textSecondary,
-                onPressed: onRefresh,
+                      // Subject Filter Dropdown
+                      if (subjects.length > 1)
+                        Container(
+                          constraints: BoxConstraints(
+                            minHeight: 34,
+                            maxWidth: dropdownMaxWidth,
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          decoration: BoxDecoration(
+                            color: isDark ? AppTheme.darkSurface : Colors.white,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: isDark ? AppTheme.darkBorder : const Color(0xFFCBD5E1),
+                            ),
+                          ),
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButton<int?>(
+                              isExpanded: true,
+                              itemHeight: null,
+                              value: _selectedSubjectId,
+                              icon: Icon(
+                                Icons.arrow_drop_down_rounded,
+                                size: 18,
+                                color: AppTheme.textSecondary,
+                              ),
+                              isDense: true,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                              ),
+                              dropdownColor: isDark ? AppTheme.darkSurface : Colors.white,
+                              items: [
+                                const DropdownMenuItem<int?>(
+                                  value: null,
+                                  child: Text(
+                                    'All Active Subjects',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                ...subjects.map((s) {
+                                  final subId = s['id'] as int;
+                                  final subCode =
+                                      (s['subject_code'] ?? s['code'] ?? '').toString();
+                                  final subName = (s['name'] ?? 'Subject').toString();
+                                  final display =
+                                      subCode.isNotEmpty ? '$subCode - $subName' : subName;
+                                  return DropdownMenuItem<int?>(
+                                    value: subId,
+                                    child: Text(
+                                      display,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  );
+                                }),
+                              ],
+                              onChanged: (val) {
+                                HapticFeedback.selectionClick();
+                                setState(() => _selectedSubjectId = val);
+                              },
+                            ),
+                          ),
+                        ),
+
+                      // Refresh Button
+                      IconButton(
+                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        tooltip: 'Refresh Mastery Matrix',
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                        color: AppTheme.textSecondary,
+                        onPressed: onRefresh,
+                      ),
+                    ],
+                  );
+                },
               ),
             ],
           ),
           const SizedBox(height: 8),
 
           // Instant Search Bar
-          SizedBox(
-            height: 34,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 34),
             child: TextField(
               controller: _searchController,
               onChanged: (val) => setState(() => _searchQuery = val),
@@ -400,6 +445,7 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
                 color: isDark ? AppTheme.darkText : AppTheme.lightText,
               ),
               decoration: InputDecoration(
+                isDense: true,
                 hintText: 'Search competency by code, title, or topic...',
                 hintStyle: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
                 prefixIcon: Icon(Icons.search_rounded, size: 16, color: AppTheme.textSecondary),
@@ -415,7 +461,7 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
                     : null,
                 filled: true,
                 fillColor: isDark ? AppTheme.darkSurface : Colors.white,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                   borderSide: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
@@ -459,14 +505,18 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
                   : (isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary),
             ),
             const SizedBox(width: 5),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-                color: isActive
-                    ? Colors.white
-                    : (isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
+                  color: isActive
+                      ? Colors.white
+                      : (isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary),
+                ),
               ),
             ),
           ],
@@ -504,12 +554,16 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
           ),
         ),
         const SizedBox(width: 5),
-        Text(
-          visuals.label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w500,
-            color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+        Flexible(
+          child: Text(
+            visuals.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+            ),
           ),
         ),
       ],
@@ -525,11 +579,12 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
     required bool isMobile,
   }) {
     final isStudentMode = _viewDimension == 'student';
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.5);
     final double competencyColWidth = isMobile ? 180.0 : 270.0;
     const double cellWidth = 98.0;
     const double summaryColWidth = 104.0;
-    const double headerHeight = 44.0;
-    const double rowHeight = 52.0;
+    final double headerHeight = 44.0 * textScale;
+    final double rowHeight = 56.0 * textScale;
 
     final borderColor = isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0);
     final headerBg = isDark ? AppTheme.darkSurfaceLight : const Color(0xFFF1F5F9);
@@ -572,13 +627,17 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
                   color: headerBg,
                   child: Row(
                     children: [
-                      Text(
-                        'COMPETENCY',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.5,
-                          color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                      Flexible(
+                        child: Text(
+                          'COMPETENCY',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.5,
+                            color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -672,6 +731,8 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
                                 child: Text(
                                   isStudentMode ? 'Section Avg' : 'Class Avg',
                                   textAlign: TextAlign.center,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
@@ -919,6 +980,8 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
                   if (avgScore != null) ...[
                     Text(
                       '${avgScore.round()}%',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
@@ -927,6 +990,8 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
                     ),
                     Text(
                       '$attCount att.',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 9,
                         fontWeight: FontWeight.w500,
@@ -936,6 +1001,8 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
                   ] else ...[
                     Text(
                       '—',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
@@ -944,6 +1011,8 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
                     ),
                     Text(
                       'No data',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 8.5,
                         color: visuals.text(isDark).withValues(alpha: 0.8),
@@ -1007,6 +1076,8 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
                   if (avgScore != null) ...[
                     Text(
                       '${avgScore.round()}%',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
@@ -1015,6 +1086,8 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
                     ),
                     Text(
                       '$attCount att.',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 9,
                         fontWeight: FontWeight.w500,
@@ -1024,6 +1097,8 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
                   ] else ...[
                     Text(
                       '—',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
@@ -1032,6 +1107,8 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
                     ),
                     Text(
                       'No data',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 8.5,
                         color: visuals.text(isDark).withValues(alpha: 0.8),
@@ -1091,6 +1168,8 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
                   if (avgScore != null) ...[
                     Text(
                       '${avgScore.round()}%',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
@@ -1099,6 +1178,8 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
                     ),
                     Text(
                       '$attCount attempts',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 8.5,
                         fontWeight: FontWeight.w500,
@@ -1108,6 +1189,8 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
                   ] else ...[
                     Text(
                       '—',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
@@ -1116,6 +1199,8 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
                     ),
                     Text(
                       'Unassessed',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 8.5,
                         color: visuals.text(isDark).withValues(alpha: 0.8),
