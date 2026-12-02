@@ -409,13 +409,20 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
     bool isDark,
     bool isDesktop,
   ) {
+    final studentStats = ref.watch(studentFourTierAnalyticsProvider);
     final completedLos = progress['completed'] as int? ?? 0;
     final pendingLos = progress['pending'] as int? ?? 0;
     final totalLos = completedLos + pendingLos;
     final loRate = totalLos > 0 ? ((completedLos / totalLos) * 100).round() : 0;
-    final avgScore = (progress['avgScore'] as num?)?.toDouble() ?? 0.0;
-    final totalAttempts = progress['totalAttempts'] as int? ?? 0;
-    final passedAttempts = progress['passedAttempts'] as int? ?? 0;
+    final avgScore = (progress['average'] as num?)?.toDouble() ??
+        (studentStats['avgScore'] as num?)?.toDouble() ??
+        0.0;
+    final totalAttempts = (progress['totalAttempts'] as num?)?.toInt() ??
+        (studentStats['totalAttempts'] as num?)?.toInt() ??
+        0;
+    final passedAttempts = (progress['passedAttempts'] as num?)?.toInt() ??
+        (studentStats['passedAttempts'] as num?)?.toInt() ??
+        0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -428,7 +435,7 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
                   label: 'Lessons Mastered',
                   value: '$completedLos of $totalLos ($loRate%)',
                   icon: Icons.verified_outlined,
-                  accentColor: isDark ? const Color(0xFF34D399) : const Color(0xFF16A34A),
+                  accentColor: AppChartPalette.mastery(isDark),
                   isDark: isDark,
                 ),
               ),
@@ -449,8 +456,8 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
                   value: '${avgScore.toStringAsFixed(1)}%',
                   icon: Icons.speed_rounded,
                   accentColor: avgScore >= 75
-                      ? (isDark ? const Color(0xFF34D399) : const Color(0xFF16A34A))
-                      : Colors.orange,
+                      ? AppChartPalette.mastery(isDark)
+                      : AppChartPalette.needsReview(isDark),
                   isDark: isDark,
                 ),
               ),
@@ -466,7 +473,7 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
                       label: 'Lessons Done',
                       value: '$completedLos/$totalLos ($loRate%)',
                       icon: Icons.verified_outlined,
-                      accentColor: isDark ? const Color(0xFF34D399) : const Color(0xFF16A34A),
+                      accentColor: AppChartPalette.mastery(isDark),
                       isDark: isDark,
                     ),
                   ),
@@ -477,8 +484,8 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
                       value: '${avgScore.toStringAsFixed(1)}%',
                       icon: Icons.speed_rounded,
                       accentColor: avgScore >= 75
-                          ? (isDark ? const Color(0xFF34D399) : const Color(0xFF16A34A))
-                          : Colors.orange,
+                          ? AppChartPalette.mastery(isDark)
+                          : AppChartPalette.needsReview(isDark),
                       isDark: isDark,
                     ),
                   ),
@@ -607,11 +614,16 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(
-              child: Row(
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.account_tree_outlined, size: 18, color: primary),
                   const SizedBox(width: 8),
@@ -623,22 +635,22 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
                         fontWeight: FontWeight.bold,
                         color: isDark ? AppTheme.darkText : AppTheme.lightText,
                       ),
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(width: 8),
-            // Diagnostic Sub-View Toggle (Subjects vs Thinking Skills)
-            Container(
+              // Diagnostic Sub-View Toggle (Subjects vs Thinking Skills)
+              Container(
               decoration: BoxDecoration(
                 color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
                 borderRadius: BorderRadius.circular(6),
               ),
               padding: const EdgeInsets.all(2),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+              child: Wrap(
+                spacing: 2,
+                runSpacing: 2,
                 children: [
                   InkWell(
                     onTap: () => setState(() => _diagnosticSubView = 0),
@@ -670,14 +682,18 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
                                 : (isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted),
                           ),
                           const SizedBox(width: 4),
-                          Text(
-                            'Subjects',
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.bold,
-                              color: _diagnosticSubView == 0
-                                  ? (isDark ? Colors.white : AppTheme.lightTextBright)
-                                  : (isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted),
+                          Flexible(
+                            child: Text(
+                              'Subjects',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.bold,
+                                color: _diagnosticSubView == 0
+                                    ? (isDark ? Colors.white : AppTheme.lightTextBright)
+                                    : (isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted),
+                              ),
                             ),
                           ),
                         ],
@@ -714,14 +730,18 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
                                 : (isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted),
                           ),
                           const SizedBox(width: 4),
-                          Text(
-                            'Thinking Skills',
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.bold,
-                              color: _diagnosticSubView == 1
-                                  ? (isDark ? Colors.white : AppTheme.lightTextBright)
-                                  : (isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted),
+                          Flexible(
+                            child: Text(
+                              'Thinking Skills',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.bold,
+                                color: _diagnosticSubView == 1
+                                    ? (isDark ? Colors.white : AppTheme.lightTextBright)
+                                    : (isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted),
+                              ),
                             ),
                           ),
                         ],
@@ -731,7 +751,8 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
                 ],
               ),
             ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         if (_diagnosticSubView == 0)
@@ -833,12 +854,16 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
                 children: [
                   Icon(Icons.show_chart_rounded, size: 16, color: AppTheme.primary),
                   const SizedBox(width: 6),
-                  Text(
-                    'My Score History & Assessment Trajectory',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                  Expanded(
+                    child: Text(
+                      'My Score History & Assessment Trajectory',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                      ),
                     ),
                   ),
                 ],
@@ -883,7 +908,7 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
               label: 'Lessons Done',
               value: '$lessonsDone',
               icon: Icons.check_circle_outline_rounded,
-              accentColor: isDark ? const Color(0xFF34D399) : const Color(0xFF16A34A),
+              accentColor: AppChartPalette.mastery(isDark),
               isDark: isDark,
             ),
           ),
@@ -893,7 +918,7 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
               label: 'To Do',
               value: '$pending',
               icon: Icons.schedule_rounded,
-              accentColor: isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706),
+              accentColor: AppChartPalette.needsReview(isDark),
               isDark: isDark,
             ),
           ),
@@ -918,7 +943,7 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
             label: 'Active Subjects',
             value: '$activeCourses',
             icon: Icons.book_outlined,
-            accentColor: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
+            accentColor: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
             isDark: isDark,
           ),
         ),
@@ -928,7 +953,7 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
             label: 'Lessons Done',
             value: '$lessonsDone',
             icon: Icons.check_circle_outline_rounded,
-            accentColor: isDark ? const Color(0xFF34D399) : const Color(0xFF16A34A),
+            accentColor: AppChartPalette.mastery(isDark),
             isDark: isDark,
           ),
         ),
@@ -938,7 +963,7 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
             label: 'To Do',
             value: '$pending',
             icon: Icons.schedule_rounded,
-            accentColor: isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706),
+            accentColor: AppChartPalette.needsReview(isDark),
             isDark: isDark,
           ),
         ),
@@ -1004,10 +1029,10 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
     final isDesktop = widget.isDesktop ?? (MediaQuery.of(context).size.width >= 800);
 
     return AnalyticsConcentricDonut(
-      outerValue: completionPct.toDouble() > 0 ? completionPct.toDouble() : 75.0,
-      innerValue: total > 0 ? (lessonsDone / total * 100).clamp(0, 100) : 40.0,
+      outerValue: completionPct.toDouble(),
+      innerValue: total > 0 ? (lessonsDone / total * 100).clamp(0.0, 100.0) : 0.0,
       outerColor: primary,
-      innerColor: const Color(0xFFF59E0B),
+      innerColor: AppChartPalette.needsReview(isDark),
       centerValue: '$completionPct%',
       centerLabel: 'SCORE',
       size: isDesktop ? 165 : 110,
@@ -1022,13 +1047,13 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
         ConcentricStat(
           label: 'Pending',
           value: '$pending',
-          color: const Color(0xFFF59E0B),
-          subtitle: '${100 - completionPct}% remaining',
+          color: AppChartPalette.needsReview(isDark),
+          subtitle: '${total > 0 ? 100 - completionPct : 0}% remaining',
         ),
         ConcentricStat(
           label: 'Total Lessons',
           value: '$total',
-          color: const Color(0xFF10B981),
+          color: AppChartPalette.mastery(isDark),
           subtitle: 'Enrolled module count',
         ),
         ConcentricStat(
@@ -1056,20 +1081,29 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Subject Progress',
-              style: TextStyle(
-                fontSize: isDesktop ? 15 : 14.5,
-                fontWeight: FontWeight.bold,
-                color: Theme.of(context).colorScheme.onSurface,
+            Expanded(
+              child: Text(
+                'Subject Progress',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: isDesktop ? 15 : 14.5,
+                  fontWeight: FontWeight.bold,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
               ),
             ),
-            Text(
-              '$activeCourses Subjects',
-              style: TextStyle(
-                fontSize: 12,
-                color: AppTheme.textMuted,
-                fontWeight: FontWeight.w500,
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                '$activeCourses Subjects',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppTheme.textMuted,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
           ],
@@ -1296,31 +1330,66 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
     bool isDark,
     bool isDesktop,
   ) {
-    final projectedPassRate = _calculateProjectedPassRate(progress, completionPct);
+    final studentStats = ref.watch(studentFourTierAnalyticsProvider);
+    final totalAttempts = (progress['totalAttempts'] as num?)?.toInt() ??
+        (studentStats['totalAttempts'] as num?)?.toInt() ??
+        0;
+    final avgScore = (progress['average'] as num?)?.toDouble() ??
+        (studentStats['avgScore'] as num?)?.toDouble() ??
+        0.0;
+    final effectiveProgress = {
+      ...progress,
+      'totalAttempts': totalAttempts,
+      'average': avgScore,
+    };
+    final projectedPassRate = _calculateProjectedPassRate(effectiveProgress, completionPct);
     final projectedDate = _calculateProjectedCompletionDate(lessonsDone, pending);
     final isHigh = projectedPassRate >= 75;
-    final avgScore = (progress['avgScore'] as num?)?.toDouble() ?? 75.0;
+    final mutedColor = isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted;
+
+    final rawTrajectory = (studentStats['trajectoryPoints'] as List<dynamic>?)
+            ?.cast<Map<String, dynamic>>() ??
+        [];
+    final List<TrendPoint> trendPoints = totalAttempts == 0
+        ? const []
+        : [
+            if (rawTrajectory.isNotEmpty)
+              ...rawTrajectory.map(
+                (tp) => TrendPoint(
+                  label: tp['label'] as String? ?? '',
+                  value: (tp['value'] as num?)?.toDouble() ?? 0.0,
+                ),
+              )
+            else
+              TrendPoint(
+                label: 'Current',
+                value: avgScore > 0 ? avgScore : projectedPassRate.toDouble(),
+              ),
+            TrendPoint(label: 'Forecast', value: projectedPassRate.toDouble()),
+          ];
 
     final gauge = AnalyticsGaugeMeter(
       value: projectedPassRate.toDouble(),
-      label: 'Expected: ${projectedPassRate >= 80 ? 'Grade A' : (projectedPassRate >= 75 ? 'Grade B' : 'Grade C')}',
-      statusText: isHigh ? 'Safe to Pass' : 'Needs Review',
+      label: totalAttempts == 0
+          ? 'Expected: N/A'
+          : 'Expected: ${projectedPassRate >= 80 ? 'Grade A' : (projectedPassRate >= 75 ? 'Grade B' : 'Grade C')}',
+      statusText: totalAttempts == 0
+          ? 'No Data'
+          : (isHigh ? 'Safe to Pass' : 'Needs Review'),
       size: isDesktop ? 150 : 115,
       isDark: isDark,
+      customColor: totalAttempts == 0 ? mutedColor : null,
     );
 
     final trend = AnalyticsTrendChart(
-      points: [
-        const TrendPoint(label: 'W1', value: 70.0),
-        const TrendPoint(label: 'W2', value: 75.0),
-        TrendPoint(label: 'Current', value: completionPct > 0 ? completionPct.toDouble() : (avgScore > 0 ? avgScore : 78.0)),
-        TrendPoint(label: 'Forecast', value: projectedPassRate.toDouble()),
-      ],
+      points: trendPoints,
       height: isDesktop ? 165 : 135,
       baselineY: 75.0,
       baselineLabel: 'Passing Mark (75%)',
       isDark: isDark,
-      lineColor: isHigh ? AppTheme.success : AppTheme.warning,
+      lineColor: totalAttempts == 0
+          ? mutedColor
+          : (isHigh ? AppTheme.success : AppTheme.warning),
     );
 
     return Column(
@@ -1361,25 +1430,66 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: _buildPaceForecastCard(projectedDate, lessonsDone, pending, isDark),
+                child: _buildPaceForecastCard(
+                  projectedDate,
+                  lessonsDone,
+                  pending,
+                  totalAttempts,
+                  projectedPassRate,
+                  isDark,
+                ),
               ),
               const SizedBox(width: 14),
               Expanded(
-                child: _buildPassProbabilityCard(projectedPassRate, progress, completionPct, isDark),
+                child: _buildPassProbabilityCard(
+                  projectedPassRate,
+                  effectiveProgress,
+                  completionPct,
+                  isDark,
+                ),
               ),
             ],
           ),
         ] else ...[
-          _buildPaceForecastCard(projectedDate, lessonsDone, pending, isDark),
+          _buildPaceForecastCard(
+            projectedDate,
+            lessonsDone,
+            pending,
+            totalAttempts,
+            projectedPassRate,
+            isDark,
+          ),
           const SizedBox(height: 10),
-          _buildPassProbabilityCard(projectedPassRate, progress, completionPct, isDark),
+          _buildPassProbabilityCard(
+            projectedPassRate,
+            effectiveProgress,
+            completionPct,
+            isDark,
+          ),
         ],
       ],
     );
   }
 
-  Widget _buildPaceForecastCard(String projectedDate, int lessonsDone, int pending, bool isDark) {
+  Widget _buildPaceForecastCard(
+    String projectedDate,
+    int lessonsDone,
+    int pending,
+    int totalAttempts,
+    int projectedPassRate,
+    bool isDark,
+  ) {
     final primary = AppTheme.primary;
+    final mutedColor = isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted;
+    final paceLabel = totalAttempts == 0
+        ? 'Baseline Needed'
+        : (projectedPassRate >= 75 ? 'On Track' : 'Needs Pace Boost');
+    final paceColor = totalAttempts == 0
+        ? mutedColor
+        : (projectedPassRate >= 75
+            ? AppChartPalette.mastery(isDark)
+            : AppChartPalette.needsReview(isDark));
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -1417,12 +1527,12 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF10B981).withValues(alpha: 0.12),
+                  color: paceColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Text(
-                  'On Track to Pass',
-                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF10B981)),
+                child: Text(
+                  paceLabel,
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: paceColor),
                 ),
               ),
             ],
@@ -1443,7 +1553,9 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
           ),
           const SizedBox(height: 10),
           Text(
-            'Estimated velocity: ~1.2 lessons / week based on recent study activity.',
+            lessonsDone == 0
+                ? 'Complete your first lesson to establish your study pace.'
+                : 'Completed $lessonsDone lesson(s) with $pending remaining across enrolled subjects.',
             style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
           ),
         ],
@@ -1452,8 +1564,12 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
   }
 
   Widget _buildPassProbabilityCard(int projectedPassRate, Map<String, dynamic> progress, int completionPct, bool isDark) {
+    final totalAttempts = progress['totalAttempts'] as int? ?? 0;
+    final hasAttempts = totalAttempts > 0;
     final isHigh = projectedPassRate >= 80;
-    final color = isHigh ? const Color(0xFF10B981) : const Color(0xFFF59E0B);
+    final color = !hasAttempts
+        ? (isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted)
+        : (isHigh ? AppChartPalette.mastery(isDark) : AppChartPalette.needsReview(isDark));
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -1490,7 +1606,7 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
               ),
               const SizedBox(width: 8),
               Text(
-                '$projectedPassRate%',
+                hasAttempts ? '$projectedPassRate%' : 'N/A',
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: color),
               ),
             ],
@@ -1499,7 +1615,7 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
           ClipRRect(
             borderRadius: BorderRadius.circular(3),
             child: LinearProgressIndicator(
-              value: projectedPassRate / 100.0,
+              value: hasAttempts ? (projectedPassRate / 100.0).clamp(0.0, 1.0) : 0.0,
               minHeight: 6,
               backgroundColor: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0),
               valueColor: AlwaysStoppedAnimation<Color>(color),
@@ -1507,9 +1623,11 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
           ),
           const SizedBox(height: 10),
           Text(
-            isHigh
-                ? 'Safe to Pass: Your quiz average and lesson completion are well above the 75% passing mark!'
-                : 'Action Needed: Complete your waiting lessons and quizzes to ensure you pass.',
+            !hasAttempts
+                ? 'Complete a quiz to calculate your passing outlook.'
+                : (isHigh
+                    ? 'Safe to Pass: Your quiz average and lesson completion are well above the 75% passing mark!'
+                    : 'Action Needed: Complete your waiting lessons and quizzes to ensure you pass.'),
             style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
           ),
         ],
@@ -1526,6 +1644,12 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
     bool isDark,
     bool isDesktop,
   ) {
+    final studentStats = ref.watch(studentFourTierAnalyticsProvider);
+    final subjectAttainments =
+        (studentStats['subjectAttainments'] as List<dynamic>?)
+                ?.cast<Map<String, dynamic>>() ??
+            [];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1575,7 +1699,12 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
                   children: courses.map((course) {
                     return SizedBox(
                       width: itemWidth,
-                      child: _buildPredictiveSubjectCard(course, primary, isDark),
+                      child: _buildPredictiveSubjectCard(
+                        course,
+                        primary,
+                        isDark,
+                        attainment: _findAttainment(course, subjectAttainments),
+                      ),
                     );
                   }).toList(),
                 );
@@ -1585,7 +1714,12 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: courses.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (context, index) => _buildPredictiveSubjectCard(courses[index], primary, isDark),
+                itemBuilder: (context, index) => _buildPredictiveSubjectCard(
+                  courses[index],
+                  primary,
+                  isDark,
+                  attainment: _findAttainment(courses[index], subjectAttainments),
+                ),
               );
             },
           ),
@@ -1597,12 +1731,12 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
           padding: EdgeInsets.all(isDesktop ? 16 : 14),
           decoration: BoxDecoration(
             color: overdueQuizzes.isNotEmpty
-                ? const Color(0xFFFEF2F2).withValues(alpha: isDark ? 0.12 : 1.0)
+                ? AppChartPalette.atRisk(isDark).withValues(alpha: isDark ? 0.12 : 0.08)
                 : (isDark ? AppTheme.darkSurface : Colors.white),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: overdueQuizzes.isNotEmpty
-                  ? const Color(0xFFFCA5A5)
+                  ? AppChartPalette.atRisk(isDark).withValues(alpha: 0.45)
                   : (isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
             ),
           ),
@@ -1613,14 +1747,14 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: overdueQuizzes.isNotEmpty
-                      ? const Color(0xFFEF4444).withValues(alpha: 0.15)
+                      ? AppChartPalette.atRisk(isDark).withValues(alpha: 0.15)
                       : primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(
                   overdueQuizzes.isNotEmpty ? Icons.warning_amber_rounded : Icons.event_available_rounded,
                   size: 18,
-                  color: overdueQuizzes.isNotEmpty ? const Color(0xFFEF4444) : primary,
+                  color: overdueQuizzes.isNotEmpty ? AppChartPalette.atRisk(isDark) : primary,
                 ),
               ),
               const SizedBox(width: 12),
@@ -1636,7 +1770,7 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
                         color: overdueQuizzes.isNotEmpty
-                            ? const Color(0xFFDC2626)
+                            ? AppChartPalette.atRisk(isDark)
                             : Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
@@ -1657,18 +1791,51 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
     );
   }
 
-  Widget _buildPredictiveSubjectCard(Map<String, dynamic> course, Color primary, bool isDark) {
+  Map<String, dynamic>? _findAttainment(
+    Map<String, dynamic> course,
+    List<Map<String, dynamic>> attainments,
+  ) {
+    final cId = course['id'] ?? course['subject_id'];
+    final cCode = (course['subject_code'] ?? course['code'] ?? '').toString().trim().toLowerCase();
+    final cName = (course['name'] ?? course['subject_name'] ?? course['title'] ?? '').toString().trim().toLowerCase();
+    for (final a in attainments) {
+      if (cId != null && a['id'] == cId) return a;
+      final aCode = (a['code'] ?? '').toString().trim().toLowerCase();
+      final aName = (a['name'] ?? '').toString().trim().toLowerCase();
+      if (cCode.isNotEmpty && aCode == cCode) return a;
+      if (cName.isNotEmpty && aName == cName) return a;
+    }
+    return null;
+  }
+
+  Widget _buildPredictiveSubjectCard(
+    Map<String, dynamic> course,
+    Color primary,
+    bool isDark, {
+    Map<String, dynamic>? attainment,
+  }) {
     final code = (course['subject_code'] ?? course['code'] ?? 'SUBJ').toString();
     final name = (course['name'] ?? course['subject_name'] ?? course['title'] ?? 'Course').toString();
-    final completedLos = (course['completed_los'] as num?)?.toInt() ?? 0;
-    final totalLos = (course['total_los'] as num?)?.toInt() ?? 0;
-    final ratio = totalLos > 0 ? (completedLos / totalLos).clamp(0.0, 1.0) : 0.0;
-    final pct = (ratio * 100).round();
+    final attemptsCount = (attainment?['attemptsCount'] as num?)?.toInt() ?? 0;
+    final subjAvgScore = (attainment?['avgScore'] as num?)?.toDouble() ?? 0.0;
 
-    final isAtRisk = pct == 0;
-    final isOnTrack = pct >= 50;
-    final statusLabel = isOnTrack ? 'On Track' : (isAtRisk ? 'Needs Work' : 'In Progress');
-    final statusColor = isOnTrack ? const Color(0xFF10B981) : (isAtRisk ? const Color(0xFFEF4444) : const Color(0xFFF59E0B));
+    final String statusLabel;
+    final Color statusColor;
+    final String expectedText;
+
+    if (attemptsCount > 0) {
+      final isOnTrack = subjAvgScore >= 75;
+      final isAtRisk = subjAvgScore < 65;
+      statusLabel = isOnTrack ? 'On Track' : (isAtRisk ? 'Needs Work' : 'Approaching');
+      statusColor = isOnTrack
+          ? AppChartPalette.mastery(isDark)
+          : (isAtRisk ? AppChartPalette.atRisk(isDark) : AppChartPalette.needsReview(isDark));
+      expectedText = 'Expected: ${subjAvgScore.round()}%';
+    } else {
+      statusLabel = 'Not Assessed';
+      statusColor = isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted;
+      expectedText = 'No Quiz Data';
+    }
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -1732,9 +1899,13 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                'Expected: ${isOnTrack ? "92%" : (isAtRisk ? "68%" : "84%")}',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: statusColor),
+              Flexible(
+                child: Text(
+                  expectedText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: statusColor),
+                ),
               ),
             ],
           ),
@@ -1760,6 +1931,7 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
     final overdueQuizzes = _getOverdueQuizzes(quizzes);
     final lowestCourse = _getLowestProgressSubject(courses);
 
+    final series4Color = AppChartPalette.series4(isDark);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1768,10 +1940,10 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
             Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: const Color(0xFF6366F1).withValues(alpha: isDark ? 0.2 : 0.1),
+                color: series4Color.withValues(alpha: isDark ? 0.2 : 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(Icons.tips_and_updates_rounded, size: 16, color: Color(0xFF6366F1)),
+              child: Icon(Icons.tips_and_updates_rounded, size: 16, color: series4Color),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -1790,12 +1962,12 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
-                color: const Color(0xFF6366F1).withValues(alpha: 0.1),
+                color: series4Color.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: const Text(
+              child: Text(
                 'Top 3 Steps',
-                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF6366F1)),
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: series4Color),
               ),
             ),
           ],
@@ -1806,7 +1978,7 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
         if (overdueQuizzes.isNotEmpty) ...[
           _buildPrescriptiveActionCard(
             priorityBadge: 'DUE SOON',
-            badgeColor: const Color(0xFFEF4444),
+            badgeColor: AppChartPalette.atRisk(isDark),
             title: 'Answer Waiting Quiz: ${overdueQuizzes.first['title']}',
             description: 'Due date passed for ${overdueQuizzes.first['subject_code']}. Complete this quiz now to raise your expected grade!',
             actionLabel: 'Take Quiz Now',
@@ -1820,7 +1992,7 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
         ] else if (quizzes.any((q) => q['status'] == 'pending')) ...[
           _buildPrescriptiveActionCard(
             priorityBadge: 'NEXT QUIZ',
-            badgeColor: const Color(0xFFF59E0B),
+            badgeColor: AppChartPalette.needsReview(isDark),
             title: 'Prepare Quiz: ${quizzes.firstWhere((q) => q['status'] == 'pending')['title']}',
             description: 'Scheduled quiz coming up. Review your lesson notes to get high marks.',
             actionLabel: 'Review Quizzes',
@@ -1834,7 +2006,7 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
         ] else ...[
           _buildPrescriptiveActionCard(
             priorityBadge: 'ALL CAUGHT UP',
-            badgeColor: const Color(0xFF10B981),
+            badgeColor: AppChartPalette.mastery(isDark),
             title: 'All Quizzes Answered',
             description: 'Awesome job! You have answered all available quizzes.',
             actionLabel: 'View Scores',
@@ -1853,7 +2025,7 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
         if (lowestCourse != null) ...[
           _buildPrescriptiveActionCard(
             priorityBadge: 'NEXT LESSON',
-            badgeColor: const Color(0xFF0D9488),
+            badgeColor: AppChartPalette.series1(isDark),
             title: 'Read Next Lesson: ${lowestCourse['subject_code'] ?? lowestCourse['code']}',
             description: 'Read the next lesson topic to stay ahead in class and boost your score.',
             actionLabel: 'Open Subject',
@@ -1871,7 +2043,7 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
         // Priority 3: Schedule Gap Strategy
         _buildPrescriptiveActionCard(
           priorityBadge: 'STUDY TIP',
-          badgeColor: const Color(0xFF6366F1),
+          badgeColor: series4Color,
           title: 'Daily 15-Minute Review',
           description: 'Spending 15 minutes reviewing lesson notes and flashcards every day helps you remember lessons easily.',
           actionLabel: 'View Schedule',
@@ -2069,7 +2241,7 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.psychology_outlined, size: 20, color: Color(0xFF6366F1)),
+              Icon(Icons.psychology_outlined, size: 20, color: AppChartPalette.series4(isDark)),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -2146,9 +2318,7 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
       final weighted = (avgScore * 0.75) + (completionPct * 0.25);
       return weighted.clamp(40, 98).round();
     }
-    if (completionPct >= 50) return 88;
-    if (completionPct >= 20) return 82;
-    return 74;
+    return 0;
   }
 
   String _calculateProjectedCompletionDate(int lessonsDone, int pending) {

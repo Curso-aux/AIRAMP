@@ -1547,9 +1547,12 @@ class _TeacherDashboardScreenState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            if (code.isNotEmpty) ...[
+                            if (code.isNotEmpty)
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 5,
@@ -1561,6 +1564,8 @@ class _TeacherDashboardScreenState
                                 ),
                                 child: Text(
                                   code,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,
@@ -1568,25 +1573,25 @@ class _TeacherDashboardScreenState
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                            ],
                             Text(
                               unlockType,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 11,
                                 color: AppTheme.textSecondary,
                               ),
                             ),
-                            if (semester.isNotEmpty) ...[
-                              const SizedBox(width: 6),
+                            if (semester.isNotEmpty)
                               Text(
                                 '· $semester',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: AppTheme.textMuted,
                                 ),
                               ),
-                            ],
                           ],
                         ),
                         const SizedBox(height: 3),
@@ -1925,82 +1930,93 @@ class _TeacherDashboardScreenState
         // View switcher and filter controls
         const SizedBox(height: 12),
         if (isDesktop) ...[
-          Row(
-            children: [
-              // Constrained Segmented Switcher
-              SizedBox(
-                width: 440,
-                height: 38,
-                child: Container(
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? AppTheme.darkSurfaceLight
-                        : const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: AppTheme.border.withValues(alpha: 0.5),
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                // Constrained Segmented Switcher
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: SizedBox(
+                    height: 38,
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? AppTheme.darkSurfaceLight
+                            : const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: AppTheme.border.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          _buildMobileViewSegment(
+                            0,
+                            Icons.grid_view_rounded,
+                            'Cards',
+                            onStateChanged: onStateChanged,
+                          ),
+                          _buildMobileViewSegment(
+                            1,
+                            Icons.pie_chart_rounded,
+                            'Donut',
+                            onStateChanged: onStateChanged,
+                          ),
+                          _buildMobileViewSegment(
+                            2,
+                            Icons.trending_up_rounded,
+                            'Mastery',
+                            onStateChanged: onStateChanged,
+                          ),
+                          _buildMobileViewSegment(
+                            3,
+                            Icons.grid_on_rounded,
+                            'Heatmap',
+                            onStateChanged: onStateChanged,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  child: Row(
-                    children: [
-                      _buildMobileViewSegment(
-                        0,
-                        Icons.grid_view_rounded,
-                        'Cards',
-                        onStateChanged: onStateChanged,
-                      ),
-                      _buildMobileViewSegment(
-                        1,
-                        Icons.pie_chart_rounded,
-                        'Donut',
-                        onStateChanged: onStateChanged,
-                      ),
-                      _buildMobileViewSegment(
-                        2,
-                        Icons.trending_up_rounded,
-                        'Mastery',
-                        onStateChanged: onStateChanged,
-                      ),
-                      _buildMobileViewSegment(
-                        3,
-                        Icons.grid_on_rounded,
-                        'Heatmap',
-                        onStateChanged: onStateChanged,
-                      ),
-                    ],
-                  ),
                 ),
-              ),
-              const Spacer(),
-              // Section Filter Dropdown
-              SizedBox(
-                width: 220,
-                height: 38,
-                child: _buildSectionDropdownWidget(
-                  effectiveSection: effectiveSection,
-                  sectionOptions: sectionOptions,
-                  allStudents: allStudents,
-                  onStateChanged: onStateChanged,
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    // Section Filter Dropdown
+                    SizedBox(
+                      width: 220,
+                      height: 38,
+                      child: _buildSectionDropdownWidget(
+                        effectiveSection: effectiveSection,
+                        sectionOptions: sectionOptions,
+                        allStudents: allStudents,
+                        onStateChanged: onStateChanged,
+                      ),
+                    ),
+                    // Student Filter Dropdown
+                    SizedBox(
+                      width: 220,
+                      height: 38,
+                      child: _buildStudentDropdownWidget(
+                        effectiveStudentId: effectiveStudentId,
+                        effectiveSection: effectiveSection,
+                        availableStudents: availableStudents,
+                        onStateChanged: onStateChanged,
+                      ),
+                    ),
+                    if (hasActiveFilter) _buildResetFilterBtnWidget(onStateChanged),
+                  ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              // Student Filter Dropdown
-              SizedBox(
-                width: 220,
-                height: 38,
-                child: _buildStudentDropdownWidget(
-                  effectiveStudentId: effectiveStudentId,
-                  effectiveSection: effectiveSection,
-                  availableStudents: availableStudents,
-                  onStateChanged: onStateChanged,
-                ),
-              ),
-              if (hasActiveFilter) ...[
-                const SizedBox(width: 6),
-                _buildResetFilterBtnWidget(onStateChanged),
               ],
-            ],
+            ),
           ),
         ] else ...[
           Container(
@@ -2189,6 +2205,7 @@ class _TeacherDashboardScreenState
             forecastPassRate: forecastPassRate,
             atRiskStudents: atRiskStudents,
             totalAttempts: totalAttempts,
+            classAssessmentTrajectory: classAssessmentTrajectory,
             isDark: isDark,
             onSelectStudent: (studentId) {
               setState(() => _analyticsStudentFilter = studentId);
@@ -2388,7 +2405,7 @@ class _TeacherDashboardScreenState
       subtitle: subtitle,
       icon: icon,
       color: color,
-      trendText: trendText ?? '+3.8% vs last mod',
+      trendText: trendText,
       progress: progress,
       badgeText: badgeText,
     );
@@ -2482,7 +2499,7 @@ class _TeacherDashboardScreenState
                         : 'Active courses'),
               icon: Icons.menu_book_outlined,
               color: AppTheme.primary,
-              trendText: totalSubjects > 0 ? '+1 this term' : null,
+              trendText: null,
               progress: totalSubjects > 0
                   ? (totalSubjects / 8).clamp(0.0, 1.0)
                   : 0.0,
@@ -2505,7 +2522,7 @@ class _TeacherDashboardScreenState
                         : 'Across your classes'),
               icon: Icons.people_alt_outlined,
               color: AppTheme.info,
-              trendText: totalStudents > 0 ? '+4 this term' : null,
+              trendText: null,
               progress: totalStudents > 0
                   ? (totalStudents / 45.0).clamp(0.0, 1.0)
                   : 0.0,
@@ -2529,7 +2546,7 @@ class _TeacherDashboardScreenState
                   ? AppTheme.textSecondary
                   : (passRate >= 75 ? AppTheme.success : AppTheme.warning),
               trendText: totalAttempts > 0
-                  ? (passRate >= 75 ? '+3.8% vs last mod' : '-1.5% vs target')
+                  ? (passRate >= 75 ? 'Target Met' : 'Below 75%')
                   : null,
               progress: totalAttempts > 0 ? (passRate / 100.0) : 0.0,
               badgeText: 'Standard ≥75%',
@@ -2549,7 +2566,9 @@ class _TeacherDashboardScreenState
               color: totalAttempts == 0
                   ? AppTheme.textSecondary
                   : AppTheme.accent,
-              trendText: totalAttempts > 0 ? '+4.2% mastery' : null,
+              trendText: totalAttempts > 0
+                  ? (avgScore >= 85 ? 'Mastery' : (avgScore >= 75 ? 'Proficient' : 'Needs Review'))
+                  : null,
               progress: totalAttempts > 0 ? (avgScore / 100.0) : 0.0,
               badgeText: 'LO Mastery',
             ),
@@ -2573,7 +2592,7 @@ class _TeacherDashboardScreenState
                           : 'Active courses'),
                 icon: Icons.menu_book_outlined,
                 color: AppTheme.primary,
-                trendText: totalSubjects > 0 ? '+1 this term' : null,
+                trendText: null,
                 progress: totalSubjects > 0
                     ? (totalSubjects / 8).clamp(0.0, 1.0)
                     : 0.0,
@@ -2595,7 +2614,7 @@ class _TeacherDashboardScreenState
                           : 'Across your classes'),
                 icon: Icons.people_alt_outlined,
                 color: AppTheme.info,
-                trendText: totalStudents > 0 ? '+4 this term' : null,
+                trendText: null,
                 progress: totalStudents > 0
                     ? (totalStudents / 45.0).clamp(0.0, 1.0)
                     : 0.0,
@@ -2620,7 +2639,7 @@ class _TeacherDashboardScreenState
                     ? AppTheme.textSecondary
                     : (passRate >= 75 ? AppTheme.success : AppTheme.warning),
                 trendText: totalAttempts > 0
-                    ? (passRate >= 75 ? '+3.8% vs last mod' : '-1.5% vs target')
+                    ? (passRate >= 75 ? 'Target Met' : 'Below 75%')
                     : null,
                 progress: totalAttempts > 0 ? (passRate / 100.0) : 0.0,
               ),
@@ -2639,7 +2658,9 @@ class _TeacherDashboardScreenState
                 color: totalAttempts == 0
                     ? AppTheme.textSecondary
                     : AppTheme.accent,
-                trendText: totalAttempts > 0 ? '+4.2% mastery' : null,
+                trendText: totalAttempts > 0
+                    ? (avgScore >= 85 ? 'Mastery' : (avgScore >= 75 ? 'Proficient' : 'Needs Review'))
+                    : null,
                 progress: totalAttempts > 0 ? (avgScore / 100.0) : 0.0,
               ),
             ),
@@ -3514,49 +3535,61 @@ class _TeacherDashboardScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: AppTheme.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(8),
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        Icons.bar_chart_rounded,
+                        size: 16,
+                        color: AppTheme.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        'Score Distribution (Historical)',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.text,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                child: Icon(
-                  Icons.bar_chart_rounded,
-                  size: 16,
-                  color: AppTheme.primary,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Score Distribution (Historical)',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.text,
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primary.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    'Gradebook Distribution',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.primary,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppTheme.primary.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  'Gradebook Distribution',
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.primary,
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 14),
 
@@ -3644,33 +3677,41 @@ class _TeacherDashboardScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'DepEd K-12 Achievement Standards',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? AppTheme.darkText : AppTheme.lightText,
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: AppTheme.primary.withValues(alpha: 0.10),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        'DepEd Order No. 8, s. 2015',
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      Text(
+                        'DepEd K-12 Achievement Standards',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.primary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? AppTheme.darkText : AppTheme.lightText,
                         ),
                       ),
-                    ),
-                  ],
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: AppTheme.primary.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          'DepEd Order No. 8, s. 2015',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 10),
                 _buildInstitutionalTierRow(
@@ -3678,7 +3719,7 @@ class _TeacherDashboardScreenState
                   range: '90–100%',
                   count: effMastery,
                   pct: effMasteryPct,
-                  color: const Color(0xFF059669),
+                  color: AppChartPalette.mastery(isDark),
                   status: 'Eligible for Academic Honors',
                   action: 'Provide extension challenge modules and peer-mentoring leadership',
                   isDark: isDark,
@@ -3689,7 +3730,7 @@ class _TeacherDashboardScreenState
                   range: '75–89%',
                   count: effProficient,
                   pct: effProficientPct,
-                  color: const Color(0xFF0284C7),
+                  color: AppChartPalette.passing(isDark),
                   status: 'Meets Grade-Level Standards',
                   action: 'Maintain core curriculum pacing and scheduled formative assessments',
                   isDark: isDark,
@@ -3700,9 +3741,9 @@ class _TeacherDashboardScreenState
                   range: 'Below 75%',
                   count: effNeedsAttention,
                   pct: effNeedsAttentionPct,
-                  color: const Color(0xFFDC2626),
+                  color: AppChartPalette.atRisk(isDark),
                   status: 'Requires Targeted Remediation',
-                  action: 'Schedule remedial catch-up on local storage and open retake window',
+                  action: 'Schedule targeted remediation and open retake window',
                   isDark: isDark,
                 ),
               ],
@@ -3726,45 +3767,47 @@ class _TeacherDashboardScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  tier,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: isDark ? AppTheme.darkText : AppTheme.lightText,
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
                   ),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  '($range)',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      '$tier ($range)',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                      ),
+                    ),
                   ),
-                ),
-              ],
-            ),
-            Text(
-              '$count Students • $pct%',
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.bold,
-                color: color,
+                ],
               ),
-            ),
-          ],
+              Text(
+                '$count Students • $pct%',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.bold,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 4),
         ClipRRect(
@@ -3777,7 +3820,10 @@ class _TeacherDashboardScreenState
           ),
         ),
         const SizedBox(height: 3),
-        Row(
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 6,
+          runSpacing: 4,
           children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
@@ -3787,20 +3833,19 @@ class _TeacherDashboardScreenState
               ),
               child: Text(
                 status,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: color),
               ),
             ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                '→ $action',
-                style: TextStyle(
-                  fontSize: 10,
-                  color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            Text(
+              '→ $action',
+              style: TextStyle(
+                fontSize: 10,
+                color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
               ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
@@ -4133,11 +4178,33 @@ class _TeacherDashboardScreenState
     required int? forecastPassRate,
     required List<Map<String, dynamic>> atRiskStudents,
     required int totalAttempts,
+    List<Map<String, dynamic>> classAssessmentTrajectory = const [],
     required bool isDark,
     required Function(String studentId) onSelectStudent,
   }) {
     final effPassRate = forecastPassRate ?? 0;
     final effectiveAtRisk = atRiskStudents;
+    final atRiskColor = AppChartPalette.atRisk(isDark);
+    final List<TrendPoint> predictivePoints = totalAttempts == 0
+        ? const []
+        : [
+            if (classAssessmentTrajectory.isNotEmpty)
+              ...classAssessmentTrajectory.map(
+                (item) => TrendPoint(
+                  label: (item['label'] as String? ?? 'Quiz').trim(),
+                  value: ((item['value'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 100.0),
+                ),
+              )
+            else
+              TrendPoint(
+                label: 'Current',
+                value: effPassRate.toDouble().clamp(0.0, 100.0),
+              ),
+            TrendPoint(
+              label: 'Projected',
+              value: effPassRate.toDouble().clamp(0.0, 100.0),
+            ),
+          ];
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -4219,22 +4286,16 @@ class _TeacherDashboardScreenState
                   ),
                   const SizedBox(height: 6),
                   AnalyticsTrendChart(
-                    points: [
-                      TrendPoint(label: 'Assess 1', value: totalAttempts > 0 ? (effPassRate - 6.0).clamp(0.0, 100.0) : 0.0),
-                      TrendPoint(label: 'Assess 2', value: totalAttempts > 0 ? (effPassRate - 2.0).clamp(0.0, 100.0) : 0.0),
-                      TrendPoint(label: 'Assess 3', value: totalAttempts > 0 ? (effPassRate + 3.0).clamp(0.0, 100.0) : 0.0),
-                      TrendPoint(
-                        label: 'Projected',
-                        value: totalAttempts > 0 ? effPassRate.toDouble() : 0.0,
-                      ),
-                    ],
+                    points: predictivePoints,
                     height: isNarrow ? 165 : 190,
                     baselineY: 75.0,
                     baselineLabel: 'Target 75%',
                     isDark: isDark,
-                    lineColor: effPassRate >= 75
-                        ? AppTheme.success
-                        : AppTheme.warning,
+                    lineColor: totalAttempts == 0
+                        ? AppTheme.textMuted
+                        : (effPassRate >= 75
+                            ? AppTheme.success
+                            : AppTheme.warning),
                   ),
                 ],
               );
@@ -4351,17 +4412,20 @@ class _TeacherDashboardScreenState
               children: effectiveAtRisk.map((st) {
                 final name = st['name'] as String? ?? 'Student';
                 final rawSec = st['section'] as String?;
-                final sec = (rawSec != null && rawSec.isNotEmpty && rawSec != 'Grade 10')
-                    ? rawSec
-                    : 'Grade 12 - Sapphire';
-                final scoreStr =
-                    st['grade']?.toString() ?? '${st['avgScore'] ?? 65}%';
+                final sec = (rawSec != null && rawSec.trim().isNotEmpty)
+                    ? rawSec.trim()
+                    : 'Unassigned';
+                final rawAvg = (st['avgScore'] as num?)?.round();
+                final scoreStr = st['grade']?.toString() ??
+                    (rawAvg != null ? '$rawAvg%' : 'N/A');
                 final reason = (st['gap'] ?? st['riskReason'] ?? 'Needs review')
                     .toString();
-                final studentId = (st['id'] ?? 'std_mock').toString();
+                final studentId = (st['id'] ?? '').toString();
 
                 return InkWell(
-                  onTap: () => onSelectStudent(studentId),
+                  onTap: studentId.isNotEmpty
+                      ? () => onSelectStudent(studentId)
+                      : null,
                   borderRadius: BorderRadius.circular(10),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
@@ -4384,41 +4448,45 @@ class _TeacherDashboardScreenState
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(
-                              0xFFEF4444,
-                            ).withValues(alpha: 0.15),
+                            color: atRiskColor.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             scoreStr,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFFEF4444),
+                              color: atRiskColor,
                             ),
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              name,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.text,
+                        Flexible(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.text,
+                                ),
                               ),
-                            ),
-                            Text(
-                              '$sec • Gap: $reason',
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: AppTheme.textSecondary,
+                              Text(
+                                '$sec • Gap: $reason',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: AppTheme.textSecondary,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -4438,36 +4506,7 @@ class _TeacherDashboardScreenState
     required List<Map<String, dynamic>> recommendedActions,
     required bool isDark,
   }) {
-    final effectiveActions = recommendedActions.isNotEmpty &&
-            !recommendedActions.any((a) =>
-                (a['title'] as String? ?? '').contains('Publish First Practice Quiz'))
-        ? recommendedActions
-        : [
-            {
-              'title': 'Schedule Targeted Remedial Catch-Up',
-              'description':
-                  'Offer a 20-minute catch-up session for students needing extra practice on local storage before the upcoming exam.',
-              'actionType': 'view_students',
-              'badge': 'Intervention',
-              'icon': 'support_agent_outlined',
-            },
-            {
-              'title': 'Re-Open Quiz 3 for Retake Window',
-              'description':
-                  'Allow students with excused absences or connectivity gaps to complete their pending quiz submission.',
-              'actionType': 'create_quiz',
-              'badge': 'Make-Up Window',
-              'icon': 'quiz_outlined',
-            },
-            {
-              'title': 'Distribute UI Architecture Advanced Extension',
-              'description':
-                  'Share enrichment modules and sample UI projects with high-performing students who scored 90% or above.',
-              'actionType': 'view_roster',
-              'badge': 'Enrichment',
-              'icon': 'menu_book_outlined',
-            },
-          ];
+    final effectiveActions = recommendedActions;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -4525,8 +4564,27 @@ class _TeacherDashboardScreenState
           ),
           const SizedBox(height: 14),
 
-          // Action cards grid/column
-          if (isDesktop && effectiveActions.length > 1)
+          // Action cards grid/column or clean empty state
+          if (effectiveActions.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: isDark ? AppTheme.darkBackground : const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0),
+                ),
+              ),
+              child: Text(
+                'No immediate intervention recommendations yet. Recommendations will appear once class enrollments and assessments are active.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppTheme.textSecondary,
+                ),
+              ),
+            )
+          else if (isDesktop && effectiveActions.length > 1)
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: effectiveActions.map((action) {
@@ -5376,21 +5434,29 @@ class _TeacherDashboardScreenState
                                 color: AppTheme.primary,
                               ),
                               const SizedBox(width: 4),
-                              Text(
-                                '$studentCount ${studentCount == 1 ? 'Student' : 'Students'}',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppTheme.text,
+                              Expanded(
+                                child: Text(
+                                  '$studentCount ${studentCount == 1 ? 'Student' : 'Students'}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.text,
+                                  ),
                                 ),
                               ),
-                              const Spacer(),
-                              Text(
-                                'View Roster',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppTheme.primary,
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  'View Roster',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppTheme.primary,
+                                  ),
                                 ),
                               ),
                             ],

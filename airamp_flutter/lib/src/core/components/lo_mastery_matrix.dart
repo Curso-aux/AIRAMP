@@ -730,35 +730,45 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                decoration: BoxDecoration(
-                  color: AppTheme.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  code,
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.primary,
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    code,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.primary,
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(width: 5),
+              const SizedBox(width: 4),
               if (topic.isNotEmpty)
-                Flexible(
+                Expanded(
                   child: Text(
                     topic,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 10, color: AppTheme.textSecondary),
                   ),
+                )
+              else
+                const Spacer(),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  'Pass: $passingScore%',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 9.5, color: AppTheme.textSecondary),
                 ),
-              const Spacer(),
-              Text(
-                'Pass: $passingScore%',
-                style: TextStyle(fontSize: 9.5, color: AppTheme.textSecondary),
               ),
             ],
           ),
@@ -1183,12 +1193,16 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        targetLabel,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                      Flexible(
+                        child: Text(
+                          targetLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                          ),
                         ),
                       ),
                     ],
@@ -1230,47 +1244,80 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
-                      Column(
-                        children: [
-                          Text('Score Mastery', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
-                          const SizedBox(height: 2),
-                          Text(
-                            avgScore != null ? '${avgScore.toStringAsFixed(1)}%' : '—',
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: visuals.text(isDark),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            Text(
+                              'Score Mastery',
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 2),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                avgScore != null ? '${avgScore.toStringAsFixed(1)}%' : '—',
+                                style: TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.bold,
+                                  color: visuals.text(isDark),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      Column(
-                        children: [
-                          Text('Pass Rate', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
-                          const SizedBox(height: 2),
-                          Text(
-                            passRate != null ? '${passRate.toStringAsFixed(0)}%' : '—',
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                      Expanded(
+                        child: Column(
+                          children: [
+                            Text(
+                              'Pass Rate',
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 2),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                passRate != null ? '${passRate.toStringAsFixed(0)}%' : '—',
+                                style: TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.bold,
+                                  color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      Column(
-                        children: [
-                          Text('Recorded Attempts', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
-                          const SizedBox(height: 2),
-                          Text(
-                            '$passedCount / $attCount',
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                      Expanded(
+                        child: Column(
+                          children: [
+                            Text(
+                              'Recorded Attempts',
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 2),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                '$passedCount / $attCount',
+                                style: TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.bold,
+                                  color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -1339,19 +1386,23 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
                               ],
                             ),
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: (att['is_passed'] == 1 ? AppTheme.success : AppTheme.error)
-                                  .withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              '${att['percentage']}% • ${att['is_passed'] == 1 ? 'Passed' : 'Needs Review'}',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: att['is_passed'] == 1 ? AppTheme.success : AppTheme.error,
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: (att['is_passed'] == 1 ? AppTheme.success : AppTheme.error)
+                                    .withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                '${att['percentage']}% • ${att['is_passed'] == 1 ? 'Passed' : 'Needs Review'}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: att['is_passed'] == 1 ? AppTheme.success : AppTheme.error,
+                                ),
                               ),
                             ),
                           ),

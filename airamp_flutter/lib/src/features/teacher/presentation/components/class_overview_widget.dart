@@ -536,9 +536,13 @@ class _ClassOverviewWidgetState extends ConsumerState<ClassOverviewWidget> {
             // Row 2: Progress indicator & activities completed
             Row(
               children: [
-                Text(
-                  'Activities: $completed completed',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.textMuted),
+                Flexible(
+                  child: Text(
+                    'Activities: $completed completed',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.textMuted),
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(

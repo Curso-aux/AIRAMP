@@ -176,14 +176,18 @@ class _StudentFourTierAnalyticsWidgetState
                       color: needsReviewColor,
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      totalAttempts > 0
-                          ? '$passedAttempts of $totalAttempts Quizzes Passed'
-                          : 'Ready to Learn',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? AppTheme.darkTextBright : AppTheme.lightTextBright,
+                    Flexible(
+                      child: Text(
+                        totalAttempts > 0
+                            ? '$passedAttempts of $totalAttempts Quizzes Passed'
+                            : 'Ready to Learn',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? AppTheme.darkTextBright : AppTheme.lightTextBright,
+                        ),
                       ),
                     ),
                   ],
@@ -197,14 +201,18 @@ class _StudentFourTierAnalyticsWidgetState
                       color: tier1Color,
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      totalAttempts > 0
-                          ? 'Quiz Average: ${avgScore.round()}% • Projected: ${projectedScore.round()}%'
-                          : 'Take your first quiz to track your mastery pace',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                    Flexible(
+                      child: Text(
+                        totalAttempts > 0
+                            ? 'Quiz Average: ${avgScore.round()}% • Projected: ${projectedScore.round()}%'
+                            : 'Take your first quiz to track your mastery pace',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                        ),
                       ),
                     ),
                   ],
@@ -336,8 +344,9 @@ class _StudentFourTierAnalyticsWidgetState
                     borderRadius: BorderRadius.circular(6),
                   ),
                   padding: const EdgeInsets.all(2),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                  child: Wrap(
+                    spacing: 2,
+                    runSpacing: 2,
                     children: [
                       InkWell(
                         onTap: () => setState(() => _diagnosticView = 0),
@@ -380,18 +389,22 @@ class _StudentFourTierAnalyticsWidgetState
                                           : AppTheme.lightTextMuted),
                               ),
                               const SizedBox(width: 4),
-                              Text(
-                                'Subjects',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: _diagnosticView == 0
-                                      ? (isDark
-                                            ? Colors.white
-                                            : AppTheme.lightTextBright)
-                                      : (isDark
-                                            ? AppTheme.darkTextMuted
-                                            : AppTheme.lightTextMuted),
+                              Flexible(
+                                child: Text(
+                                  'Subjects',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: _diagnosticView == 0
+                                        ? (isDark
+                                              ? Colors.white
+                                              : AppTheme.lightTextBright)
+                                        : (isDark
+                                              ? AppTheme.darkTextMuted
+                                              : AppTheme.lightTextMuted),
+                                  ),
                                 ),
                               ),
                             ],
@@ -439,18 +452,22 @@ class _StudentFourTierAnalyticsWidgetState
                                           : AppTheme.lightTextMuted),
                               ),
                               const SizedBox(width: 4),
-                              Text(
-                                'Thinking Skills',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: _diagnosticView == 1
-                                      ? (isDark
-                                            ? Colors.white
-                                            : AppTheme.lightTextBright)
-                                      : (isDark
-                                            ? AppTheme.darkTextMuted
-                                            : AppTheme.lightTextMuted),
+                              Flexible(
+                                child: Text(
+                                  'Thinking Skills',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: _diagnosticView == 1
+                                        ? (isDark
+                                              ? Colors.white
+                                              : AppTheme.lightTextBright)
+                                        : (isDark
+                                              ? AppTheme.darkTextMuted
+                                              : AppTheme.lightTextMuted),
+                                  ),
                                 ),
                               ),
                             ],
@@ -906,36 +923,47 @@ class _StudentFourTierAnalyticsWidgetState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: tierColor.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      tierBadge.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
-                        color: tierColor,
-                        letterSpacing: 0.3,
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: tierColor.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          tierBadge.toUpperCase(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700,
+                            color: tierColor,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Icon(icon, size: 16, color: tierColor),
-                ],
-              ),
-              ?action,
-            ],
+                    const SizedBox(width: 8),
+                    Icon(icon, size: 16, color: tierColor),
+                  ],
+                ),
+                ?action,
+              ],
+            ),
           ),
           const SizedBox(height: 8),
           Text(
@@ -971,20 +999,31 @@ class _StudentFourTierAnalyticsWidgetState
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w500,
-              color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w500,
+                color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+              ),
             ),
           ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.bold,
-              color: color,
+          const SizedBox(width: 6),
+          Flexible(
+            flex: 2,
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
             ),
           ),
         ],
@@ -1079,12 +1118,16 @@ class _StudentFourTierAnalyticsWidgetState
                   : AppTheme.lightTextSecondary,
             ),
           ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.bold,
-              color: color,
+          Flexible(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
             ),
           ),
         ],

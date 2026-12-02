@@ -76,7 +76,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     
     final initial = currentUser?.fullName.isNotEmpty == true 
         ? currentUser!.fullName[0].toUpperCase() 
-        : 'T';
+        : 'A';
 
     return Scaffold(
       backgroundColor: AppTheme.background,
@@ -95,7 +95,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                       children: [
                         Text('Admin Dashboard', style: TextStyle(fontSize: 14, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6))),
                         Text(
-                          currentUser?.fullName ?? 'Teacher John Reyes',
+                          currentUser?.fullName ?? 'Campus Admin',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface),
@@ -672,7 +672,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
     required Map<String, dynamic> demographics,
   }) {
     final assignedStudents = (totalStudents - unassignedStudents).clamp(0, totalStudents);
-    final placementRate = totalStudents > 0 ? ((assignedStudents / totalStudents) * 100).round() : 100;
+    final placementRate = totalStudents > 0 ? ((assignedStudents / totalStudents) * 100).round() : 0;
     final regular = demographics['regular'] as int? ?? (totalStudents - unassignedStudents);
     final irregular = demographics['irregular'] as int? ?? 0;
     final transferee = demographics['transferee'] as int? ?? 0;
@@ -705,14 +705,19 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Cohort Demographics & Section Allocation',
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.bold,
-                color: isDark ? AppTheme.darkText : AppTheme.lightText,
+            Expanded(
+              child: Text(
+                'Cohort Demographics & Section Allocation',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                ),
               ),
             ),
+            const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(
@@ -736,7 +741,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             LollipopItem(
               label: 'Standard Curriculum Students',
               subtitle: 'Students taking standard full-load curriculum',
-              value: (totalStudents > 0 ? (regular / totalStudents * 100) : 100).toDouble().clamp(0, 100),
+              value: (totalStudents > 0 ? (regular / totalStudents * 100) : 0).toDouble().clamp(0, 100),
               color: AppTheme.primary,
               badgeText: '$regular Students',
             ),
@@ -934,14 +939,19 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.text,
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.text,
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 6),
                   Text(
                     value,
                     style: TextStyle(
@@ -982,7 +992,9 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final benchmarkMet = passRate >= 75;
-    final projectedNatReadiness = (passRate > 0 ? passRate + 3 : 80).clamp(50, 100);
+    final projectedNatReadiness = totalAttempts > 0
+        ? (passRate + 3).clamp(0, 100)
+        : 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1090,7 +1102,7 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                 children: [
                   _buildTierChip('NAT Forecast', '$projectedNatReadiness%', isDark),
                   _buildTierChip('Retention Risk', totalAttempts == 0 ? 'No Data' : (benchmarkMet ? 'Low Risk' : 'Elevated'), isDark),
-                  _buildTierChip('Trajectory', avgScore >= 80 ? 'Accelerated' : 'Steady', isDark),
+                  _buildTierChip('Trajectory', totalAttempts == 0 ? 'No Data' : (avgScore >= 80 ? 'Accelerated' : 'Steady'), isDark),
                 ],
               ),
               const SizedBox(height: 12),
@@ -1209,23 +1221,28 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-                decoration: BoxDecoration(
-                  color: tierColor.withValues(alpha: isDark ? 0.22 : 0.12),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  tierBadge,
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.bold,
-                    color: tierColor,
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                  decoration: BoxDecoration(
+                    color: tierColor.withValues(alpha: isDark ? 0.22 : 0.12),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    tierBadge,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.bold,
+                      color: tierColor,
+                    ),
                   ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               Icon(icon, size: 16, color: tierColor),
             ],
           ),
@@ -1256,19 +1273,27 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            '$label: ',
-            style: TextStyle(
-              fontSize: 10,
-              color: isDark ? AppTheme.darkTextMuted : AppTheme.lightTextSecondary,
+          Flexible(
+            child: Text(
+              '$label: ',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10,
+                color: isDark ? AppTheme.darkTextMuted : AppTheme.lightTextSecondary,
+              ),
             ),
           ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              color: isDark ? AppTheme.darkText : AppTheme.lightText,
+          Flexible(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                color: isDark ? AppTheme.darkText : AppTheme.lightText,
+              ),
             ),
           ),
         ],
@@ -1289,7 +1314,10 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         children: [
           Icon(icon, color: effectiveColor, size: 22),
           const SizedBox(height: 10),
-          Text(count, style: TextStyle(color: AppTheme.text, fontSize: 22, fontWeight: FontWeight.bold)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(count, style: TextStyle(color: AppTheme.text, fontSize: 22, fontWeight: FontWeight.bold)),
+          ),
           const SizedBox(height: 4),
           Text(
             title,

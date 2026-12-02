@@ -287,47 +287,52 @@ class _QuizItemAnalysisDialogState
                     const SizedBox(height: 18),
 
                     // Actions
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(ctx, false),
-                          child: Text(
-                            'Cancel',
-                            style: TextStyle(
-                              color: AppTheme.textSecondary,
-                              fontWeight: FontWeight.w600,
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.end,
+                        spacing: 10,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(ctx, false),
+                            child: Text(
+                              'Cancel',
+                              style: TextStyle(
+                                color: AppTheme.textSecondary,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.warning,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 12,
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.warning,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 12,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              elevation: 0,
                             ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                            onPressed: () => Navigator.pop(ctx, true),
+                            icon: const Icon(
+                              Icons.delete_sweep_rounded,
+                              size: 18,
                             ),
-                            elevation: 0,
-                          ),
-                          onPressed: () => Navigator.pop(ctx, true),
-                          icon: const Icon(
-                            Icons.delete_sweep_rounded,
-                            size: 18,
-                          ),
-                          label: const Text(
-                            'Purge Test Quizzes',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
+                            label: const Text(
+                              'Purge Test Quizzes',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -778,9 +783,13 @@ class _QuizItemAnalysisDialogState
                 children: [
                   Icon(Icons.quiz_outlined, size: 18, color: AppTheme.primary),
                   const SizedBox(width: 10),
-                  Text(
-                    'Choose a Quiz to view Item Analysis...',
-                    style: TextStyle(color: AppTheme.textSecondary),
+                  Flexible(
+                    child: Text(
+                      'Choose a Quiz to view Item Analysis...',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: AppTheme.textSecondary),
+                    ),
                   ),
                 ],
               ),
@@ -944,73 +953,78 @@ class _QuizItemAnalysisDialogState
             // Top action bar with Export and Sample info
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
+              child: SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    Text(
                       '${report.quizTitle} (${report.totalAttempts} students · ${report.totalQuestions} questions)',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
                         color: AppTheme.text,
                       ),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppTheme.error,
-                          side: BorderSide(
-                            color: AppTheme.error.withValues(alpha: 0.5),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppTheme.error,
+                            side: BorderSide(
+                              color: AppTheme.error.withValues(alpha: 0.5),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
                           ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
+                          onPressed: () => _confirmDeleteSingleQuiz(
+                            report.quizId,
+                            report.quizTitle,
+                            attemptCount: report.totalAttempts,
                           ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        onPressed: () => _confirmDeleteSingleQuiz(
-                          report.quizId,
-                          report.quizTitle,
-                          attemptCount: report.totalAttempts,
-                        ),
-                        icon: const Icon(Icons.delete_outline_rounded, size: 16),
-                        label: const Text(
-                          'Delete',
-                          style: TextStyle(fontSize: 12),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppTheme.primary,
-                          side: BorderSide(
-                            color: AppTheme.primary.withValues(alpha: 0.5),
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
+                          icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                          label: const Text(
+                            'Delete',
+                            style: TextStyle(fontSize: 12),
                           ),
                         ),
-                        onPressed: () => _exportCsvReport(context, report),
-                        icon: const Icon(Icons.download_rounded, size: 16),
-                        label: const Text(
-                          'Export CSV',
-                          style: TextStyle(fontSize: 12),
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppTheme.primary,
+                            side: BorderSide(
+                              color: AppTheme.primary.withValues(alpha: 0.5),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          onPressed: () => _exportCsvReport(context, report),
+                          icon: const Icon(Icons.download_rounded, size: 16),
+                          label: const Text(
+                            'Export CSV',
+                            style: TextStyle(fontSize: 12),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
 
@@ -1023,17 +1037,17 @@ class _QuizItemAnalysisDialogState
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
+                  color: AppTheme.warning.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: const Color(0xFFF59E0B).withValues(alpha: 0.35),
+                    color: AppTheme.warning.withValues(alpha: 0.35),
                   ),
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.tips_and_updates_outlined,
-                      color: Color(0xFFF59E0B),
+                      color: AppTheme.warning,
                       size: 18,
                     ),
                     const SizedBox(width: 10),
@@ -1296,16 +1310,16 @@ class _QuizItemAnalysisDialogState
     final needsAttentionCount =
         report.reviseCount + report.discardCount + report.checkKeyCount;
 
-    return Row(
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
       children: [
         _buildFilterChip('All (${report.questions.length})', 0),
-        const SizedBox(width: 6),
         _buildFilterChip(
           'Needs Attention ($needsAttentionCount)',
           1,
           badgeColor: needsAttentionCount > 0 ? AppTheme.warning : null,
         ),
-        const SizedBox(width: 6),
         _buildFilterChip('Retained (${report.retainCount})', 2),
       ],
     );
@@ -1924,12 +1938,16 @@ class _QuizItemAnalysisDialogState
               ),
             ),
             const SizedBox(width: 12),
-            Text(
-              'Confirm CSV Export',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.text,
+            Flexible(
+              child: Text(
+                'Confirm CSV Export',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.text,
+                ),
               ),
             ),
           ],

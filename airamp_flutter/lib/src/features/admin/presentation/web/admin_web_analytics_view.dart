@@ -198,7 +198,7 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                         ? '$displayPassedAttempts of $displayAttempts passed ($displayAvgScore% avg)'
                         : '0 exams recorded ($tfLabel)';
 
-                    final totalSectionsCount = (analytics['totalSections'] as int?) ?? (sectionDistribution.isNotEmpty ? sectionDistribution.length : 6);
+                    final totalSectionsCount = (analytics['totalSections'] as int?) ?? sectionDistribution.length;
                     final sectionBadge = '$totalSectionsCount ${totalSectionsCount == 1 ? 'Section' : 'Sections'}';
                     final courseBadge = '$totalSubjects ${totalSubjects == 1 ? 'Course' : 'Courses'}';
                     final unitBadge = '$totalLos ${totalLos == 1 ? 'Unit' : 'Units'}';
@@ -212,7 +212,7 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                       trendText: '$displayStudents active',
                       isPositiveTrend: true,
                       badgeText: sectionBadge,
-                      progress: (displayStudents / displayUsers).clamp(0.0, 1.0),
+                      progress: displayUsers > 0 ? (displayStudents / displayUsers).clamp(0.0, 1.0) : 0.0,
                       isDark: isDark,
                       compact: isMobile,
                     );
@@ -225,7 +225,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                       trendText: '$displayEnrollments enrolled',
                       isPositiveTrend: true,
                       badgeText: courseBadge,
-                      progress: 0.85,
+                      progress: displayEnrollments > 0
+                          ? (totalSubjects > 0 ? (displayEnrollments / (totalSubjects * 30.0)).clamp(0.05, 1.0) : 1.0)
+                          : 0.0,
                       isDark: isDark,
                       compact: isMobile,
                     );
@@ -657,35 +659,49 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                       children: [
                         _buildTierMetricChip('Estimated Exam Readiness', '$projectedNatReadiness%', isDark),
                         _buildTierMetricChip('Student Risk Level', totalAttempts == 0 ? 'No Data' : (benchmarkMet ? 'Low' : 'Needs Review'), isDark),
-                        _buildTierMetricChip('Learning Speed', avgScore >= 80 ? 'Fast' : 'Steady', isDark),
+                        _buildTierMetricChip('Learning Speed', totalAttempts == 0 ? 'No Data' : (avgScore >= 80 ? 'Fast' : 'Steady'), isDark),
                       ],
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        AnalyticsGaugeMeter(
+                    LayoutBuilder(
+                      builder: (context, tier3Constraints) {
+                        final isNarrow = tier3Constraints.maxWidth < 360;
+                        final gauge = AnalyticsGaugeMeter(
                           value: projectedNatReadiness.toDouble(),
                           label: 'Exam Ready',
                           statusText: totalAttempts == 0 ? 'No Data' : (benchmarkMet ? 'Target Met' : 'Needs Help'),
-                          size: 155,
+                          size: isNarrow ? 130 : 155,
                           isDark: isDark,
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: AnalyticsTrendChart(
-                            points: [
-                              TrendPoint(label: 'Prelims', value: totalAttempts > 0 ? (avgScore * 0.9).clamp(0.0, 100.0) : 0.0),
-                              TrendPoint(label: 'Midterms', value: totalAttempts > 0 ? avgScore.toDouble() : 0.0),
-                              TrendPoint(label: 'Projected', value: totalAttempts > 0 ? projectedNatReadiness.toDouble() : 0.0),
+                        );
+                        final trend = AnalyticsTrendChart(
+                          points: [
+                            TrendPoint(label: 'Prelims', value: totalAttempts > 0 ? (avgScore * 0.9).clamp(0.0, 100.0) : 0.0),
+                            TrendPoint(label: 'Midterms', value: totalAttempts > 0 ? avgScore.toDouble() : 0.0),
+                            TrendPoint(label: 'Projected', value: totalAttempts > 0 ? projectedNatReadiness.toDouble() : 0.0),
+                          ],
+                          height: isNarrow ? 165 : 190,
+                          baselineY: 75.0,
+                          baselineLabel: 'Target 75%',
+                          isDark: isDark,
+                          lineColor: benchmarkMet ? AppTheme.success : AppTheme.warning,
+                        );
+                        if (isNarrow) {
+                          return Column(
+                            children: [
+                              Center(child: gauge),
+                              const SizedBox(height: 12),
+                              trend,
                             ],
-                            height: 190,
-                            baselineY: 75.0,
-                            baselineLabel: 'Target 75%',
-                            isDark: isDark,
-                            lineColor: benchmarkMet ? AppTheme.success : AppTheme.warning,
-                          ),
-                        ),
-                      ],
+                          );
+                        }
+                        return Row(
+                          children: [
+                            gauge,
+                            const SizedBox(width: 14),
+                            Expanded(child: trend),
+                          ],
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -943,14 +959,19 @@ class AdminWebAnalyticsView extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Student Grade Distribution & Action Plan Alignment',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? AppTheme.darkText : AppTheme.lightText,
+              Expanded(
+                child: Text(
+                  'Student Grade Distribution & Action Plan Alignment',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
@@ -976,34 +997,47 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            t['tier'] as String,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                      Expanded(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
                             ),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            '(${t['range']})',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text.rich(
+                                TextSpan(
+                                  children: [
+                                    TextSpan(
+                                      text: '${t['tier']} ',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                                      ),
+                                    ),
+                                    TextSpan(
+                                      text: '(${t['range']})',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       Text(
                         '$count Students • $pct%',
                         style: TextStyle(
@@ -1031,16 +1065,22 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        t['status'] as String,
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                      Expanded(
+                        child: Text(
+                          t['status'] as String,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       Flexible(
                         child: Text(
                           'Action: ${t['action']}',
+                          maxLines: 2,
                           style: TextStyle(
                             fontSize: 10,
                             fontStyle: FontStyle.italic,
@@ -1343,7 +1383,7 @@ class AdminWebAnalyticsView extends ConsumerWidget {
     required bool isDark,
   }) {
     final assignedStudents = (totalStudents - unassignedStudents).clamp(0, totalStudents);
-    final placementRate = totalStudents > 0 ? ((assignedStudents / totalStudents) * 100).round() : 100;
+    final placementRate = totalStudents > 0 ? ((assignedStudents / totalStudents) * 100).round() : 0;
 
     final regular = demographics['regular'] as int? ?? (totalStudents - unassignedStudents);
     final irregular = demographics['irregular'] as int? ?? 0;
@@ -1456,9 +1496,14 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                '$assignedStudents of $totalStudents Assigned ($placementRate%)',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: isDark ? AppTheme.darkText : AppTheme.lightText),
+              Flexible(
+                child: Text(
+                  '$assignedStudents of $totalStudents Assigned ($placementRate%)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: isDark ? AppTheme.darkText : AppTheme.lightText),
+                ),
               ),
             ],
           ),
@@ -1512,7 +1557,7 @@ class AdminWebAnalyticsView extends ConsumerWidget {
               LollipopItem(
                 label: 'Standard Curriculum Students',
                 subtitle: 'Students taking standard full-load curriculum',
-                value: (totalStudents > 0 ? (regular / totalStudents * 100) : 100).toDouble().clamp(0, 100),
+                value: (totalStudents > 0 ? (regular / totalStudents * 100) : 0).toDouble().clamp(0, 100),
                 color: AppTheme.primary,
                 badgeText: '$regular Students',
               ),
@@ -2138,12 +2183,16 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                       children: [
                         Icon(Icons.account_balance_outlined, size: 13, color: isDark ? AppTheme.darkPrimary : AppTheme.lightPrimary),
                         const SizedBox(width: 5),
-                        Text(
-                          '$schoolName ($schoolCode)',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.bold,
-                            color: primaryTextColor,
+                        Flexible(
+                          child: Text(
+                            '$schoolName ($schoolCode)',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.bold,
+                              color: primaryTextColor,
+                            ),
                           ),
                         ),
                       ],
@@ -2161,12 +2210,16 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                       children: [
                         Icon(Icons.calendar_month_rounded, size: 13, color: isDark ? AppTheme.darkPrimary : Colors.blue.shade700),
                         const SizedBox(width: 5),
-                        Text(
-                          'Active Term: $activeSem · $activeAy',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.bold,
-                            color: isDark ? AppTheme.darkPrimary : Colors.blue.shade800,
+                        Flexible(
+                          child: Text(
+                            'Active Term: $activeSem · $activeAy',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.bold,
+                              color: isDark ? AppTheme.darkPrimary : Colors.blue.shade800,
+                            ),
                           ),
                         ),
                       ],
@@ -2280,26 +2333,14 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                           : (isDark ? AppTheme.darkWarning : Colors.amber.shade800),
                     ),
                     const SizedBox(width: 6),
-                    if (isNarrow)
-                      Expanded(
-                        child: Text(
-                          isVerified
-                              ? 'Archive Verified (${renewalState.verificationResult?.studentCount ?? 0} Students) — Reset Trigger Unlocked'
-                              : 'Archive Pending — Reset Trigger Safeguarded & Locked',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: isVerified
-                                ? (isDark ? AppTheme.darkSuccess : Colors.green.shade800)
-                                : (isDark ? AppTheme.darkWarning : Colors.amber.shade900),
-                          ),
-                        ),
-                      )
-                    else
-                      Text(
+                    Flexible(
+                      fit: isNarrow ? FlexFit.tight : FlexFit.loose,
+                      child: Text(
                         isVerified
                             ? 'Archive Verified (${renewalState.verificationResult?.studentCount ?? 0} Students) — Reset Trigger Unlocked'
                             : 'Archive Pending — Reset Trigger Safeguarded & Locked',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -2308,6 +2349,7 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                               : (isDark ? AppTheme.darkWarning : Colors.amber.shade900),
                         ),
                       ),
+                    ),
                   ],
                 ),
               ),
@@ -2410,7 +2452,7 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.red.shade700,
+                    backgroundColor: AppTheme.error,
                     foregroundColor: Colors.white,
                     disabledBackgroundColor: isDark ? AppTheme.darkSurfaceElevated : Colors.grey.shade300,
                     disabledForegroundColor: isDark ? AppTheme.darkTextMuted : Colors.grey.shade600,

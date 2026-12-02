@@ -15,6 +15,7 @@ final teacherDashboardProvider = NotifierProvider<TeacherDashboardNotifier, Map<
 class TeacherDashboardNotifier extends Notifier<Map<String, dynamic>> {
   String? _section;
   String? _studentId;
+  String? _lastTeacherId;
 
   String? get currentSection => _section;
   String? get currentStudentId => _studentId;
@@ -22,6 +23,11 @@ class TeacherDashboardNotifier extends Notifier<Map<String, dynamic>> {
   @override
   Map<String, dynamic> build() {
     final user = ref.watch(authProvider);
+    if (user?.id != _lastTeacherId) {
+      _section = null;
+      _studentId = null;
+      _lastTeacherId = user?.id;
+    }
     if (user != null && user.id.isNotEmpty) {
       Future.microtask(() => _load());
     }
@@ -283,11 +289,16 @@ final teacherAnnouncementsProvider = NotifierProvider<TeacherAnnouncementsNotifi
 
 class TeacherAnnouncementsNotifier extends Notifier<List<Map<String, dynamic>>> {
   String _selectedSection = 'All Handled Sections';
+  String? _lastTeacherId;
   String get selectedSection => _selectedSection;
 
   @override
   List<Map<String, dynamic>> build() {
     final user = ref.watch(authProvider);
+    if (user?.id != _lastTeacherId) {
+      _selectedSection = 'All Handled Sections';
+      _lastTeacherId = user?.id;
+    }
     if (user != null && user.id.isNotEmpty) {
       Future.microtask(() => _load());
     }
