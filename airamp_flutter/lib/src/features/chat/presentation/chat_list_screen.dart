@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/animations/app_transitions.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/theme_provider.dart';
+import '../../auth/application/auth_provider.dart';
 import '../application/chat_provider.dart';
 import '../domain/chat_models.dart';
-import '../../auth/application/auth_provider.dart';
-import 'new_conversation_modal.dart';
 import 'chat_room_screen.dart';
-import '../../../core/components/user_avatar_widget.dart';
-import '../../../core/animations/app_transitions.dart';
+import 'components/chat_avatar.dart';
+import 'components/chat_details_panel.dart';
+import 'new_conversation_modal.dart';
 
 class ChatListScreen extends ConsumerStatefulWidget {
-  const ChatListScreen({super.key});
+  final String? initialConversationId;
+
+  const ChatListScreen({super.key, this.initialConversationId});
 
   @override
   ConsumerState<ChatListScreen> createState() => _ChatListScreenState();
@@ -21,38 +24,28 @@ class ChatListScreen extends ConsumerStatefulWidget {
 class _ChatListScreenState extends ConsumerState<ChatListScreen> {
   int _selectedTab = 0; // 0 = Chats, 1 = Contacts
   String? _activeConversationId;
+  bool _showDetailsPanel = false;
+
   final TextEditingController _convoSearchController = TextEditingController();
-  final TextEditingController _contactSearchController = TextEditingController();
+  final TextEditingController _contactSearchController =
+      TextEditingController();
 
   String _convoSearchQuery = '';
   String _contactSearchQuery = '';
-  String _selectedRole = 'all'; // 'all', 'teacher', 'student'
-  String _selectedGrade = 'All';
+  String _chatFilter =
+      'all'; // 'all' | 'unread' | 'groups' | 'direct' | 'archived'
+  String _selectedRole = 'all'; // 'all' | 'teacher' | 'admin' | 'student'
   String _selectedSection = 'All';
-  bool _showArchived = false;
-
-  List<String> _getDynamicSectionOptions(List<ChatUser> availableUsers) {
-    final set = <String>{'All'};
-    for (final u in availableUsers) {
-      final s = u.section?.trim();
-      if (s != null && s.isNotEmpty) {
-        var clean = s;
-        if (clean.toLowerCase().startsWith('grade')) {
-          final idx = clean.indexOf('-');
-          if (idx != -1) clean = clean.substring(idx + 1).trim();
-        }
-        set.add(clean);
-      }
-    }
-    final list = set.toList()..sort();
-    return list;
-  }
+  String _selectedCampus = 'All';
 
   @override
   void initState() {
     super.initState();
+    _activeConversationId = widget.initialConversationId;
     Future.microtask(() async {
+      if (!mounted) return;
       await ref.read(chatProvider.notifier).loadAvailableUsers();
+      if (!mounted) return;
       await ref.read(chatProvider.notifier).loadLocalConversations();
     });
   }
@@ -64,106 +57,197 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     super.dispose();
   }
 
-  void _openNewConversationModal(BuildContext context) async {
-    final conv = await showNewConversationModal(context);
+  List<String> _getDynamicSectionOptions(List<ChatUser> availableUsers) {
+    final set = <String>{'All'};
+    for (final u in availableUsers) {
+      final clean = u.cleanSection;
+      if (clean.isNotEmpty) set.add(clean);
+    }
+    final list = set.toList()..sort();
+    return list;
+  }
 
-    if (conv != null && context.mounted) {
-      if (MediaQuery.of(context).size.width >= 900) {
-        setState(() {
-          _activeConversationId = conv.id;
-          _selectedTab = 0;
-        });
-      } else {
-        context.push('/chat/${conv.id}');
+  List<String> _getDynamicCampusOptions(
+    List<ChatConversation> convos,
+    List<ChatUser> users,
+  ) {
+    final set = <String>{'All'};
+    for (final c in convos) {
+      if (c.schoolId != null && c.schoolId!.trim().isNotEmpty) {
+        set.add(c.schoolId!.trim());
       }
+    }
+    for (final u in users) {
+      if (u.schoolId != null && u.schoolId!.trim().isNotEmpty) {
+        set.add(u.schoolId!.trim());
+      }
+    }
+    final list = set.toList()..sort();
+    return list;
+  }
+
+  void _openConversation(String conversationId) {
+    if (MediaQuery.of(context).size.width >= 900) {
+      setState(() {
+        _activeConversationId = conversationId;
+        _selectedTab = 0;
+      });
+    } else {
+      context.push('/chat/$conversationId');
+    }
+  }
+
+  Future<void> _openNewConversationModal(
+    BuildContext context, {
+    int initialTab = 0,
+  }) async {
+    final conv = await showNewConversationModal(
+      context,
+      initialTab: initialTab,
+    );
+    if (conv != null && mounted) {
+      _openConversation(conv.id);
     }
   }
 
   Future<void> _startDirectChat(ChatUser user) async {
-    final conv = await ref.read(chatProvider.notifier).getOrCreateConversation(user.id);
+    final conv = await ref
+        .read(chatProvider.notifier)
+        .getOrCreateConversation(user.id);
     if (conv != null && mounted) {
-      if (MediaQuery.of(context).size.width >= 900) {
-        setState(() {
-          _activeConversationId = conv.id;
-          _selectedTab = 0;
-        });
-      } else {
-        context.push('/chat/${conv.id}');
-      }
+      _openConversation(conv.id);
     }
   }
 
   List<ChatUser> _getFilteredContacts(List<ChatUser> allUsers) {
     var list = allUsers;
 
-    // Filter by role
     if (_selectedRole == 'teacher') {
-      list = list.where((u) => u.role == 'teacher' || u.role == 'admin' || u.role == 'super_admin').toList();
+      list = list.where((u) => u.role == 'teacher').toList();
+    } else if (_selectedRole == 'admin') {
+      list = list
+          .where((u) => u.role == 'admin' || u.role == 'super_admin')
+          .toList();
     } else if (_selectedRole == 'student') {
       list = list.where((u) => u.role == 'student').toList();
     }
 
-    // Filter by grade
-    if (_selectedGrade != 'All') {
-      list = list.where((u) =>
-        u.grade == _selectedGrade ||
-        (u.section != null && u.section!.startsWith(_selectedGrade))).toList();
+    if (_selectedCampus != 'All') {
+      list = list
+          .where(
+            (u) =>
+                u.role == 'super_admin' ||
+                (u.schoolId ?? 'sch_main') == _selectedCampus,
+          )
+          .toList();
     }
 
-    // Filter by section
     if (_selectedSection != 'All') {
-      final sTarget = _selectedSection.toLowerCase().trim();
+      final target = _selectedSection.toLowerCase().trim();
       list = list.where((u) {
-        if (u.section == null) return false;
-        var sSec = u.section!.toLowerCase().trim();
-        if (sSec.startsWith('grade')) {
-          final idx = sSec.indexOf('-');
-          if (idx != -1) sSec = sSec.substring(idx + 1).trim();
-        }
-        return sSec == sTarget || u.section!.toLowerCase().contains(sTarget);
+        final clean = u.cleanSection.toLowerCase();
+        return clean == target ||
+            (u.section?.toLowerCase().contains(target) ?? false);
       }).toList();
     }
 
-    // Filter by search query
     if (_contactSearchQuery.trim().isNotEmpty) {
       final q = _contactSearchQuery.toLowerCase().trim();
       list = list.where((u) {
-        final nameMatch = u.fullName.toLowerCase().contains(q);
-        final emailMatch = u.email.toLowerCase().contains(q);
-        final sectionMatch = u.section != null && u.section!.toLowerCase().contains(q);
-        final gradeMatch = u.grade != null && u.grade!.toLowerCase().contains(q);
-        final roleLabel = (u.role == 'admin' || u.role == 'super_admin' || u.role == 'teacher') ? 'teacher' : 'student';
-        final roleMatch = roleLabel.contains(q);
-        return nameMatch || emailMatch || sectionMatch || gradeMatch || roleMatch;
+        return u.fullName.toLowerCase().contains(q) ||
+            u.email.toLowerCase().contains(q) ||
+            (u.section?.toLowerCase().contains(q) ?? false) ||
+            (u.grade?.toLowerCase().contains(q) ?? false) ||
+            u.roleLabel.toLowerCase().contains(q);
+      }).toList();
+    }
+
+    // Online contacts bubble to top naturally
+    list = List<ChatUser>.from(list)
+      ..sort((a, b) {
+        if (a.isOnline != b.isOnline) return a.isOnline ? -1 : 1;
+        return a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase());
+      });
+
+    return list;
+  }
+
+  List<ChatConversation> _getFilteredConversations(
+    List<ChatConversation> conversations,
+  ) {
+    var list = conversations.where((c) {
+      if (_chatFilter == 'archived') return c.isArchived;
+      if (c.isArchived) return false;
+      if (_chatFilter == 'unread') return c.unreadCount > 0;
+      if (_chatFilter == 'groups') return c.isGroup;
+      if (_chatFilter == 'direct') return !c.isGroup;
+      return true;
+    }).toList();
+
+    if (_selectedCampus != 'All') {
+      list = list
+          .where((c) => (c.schoolId ?? 'sch_main') == _selectedCampus)
+          .toList();
+    }
+
+    if (_convoSearchQuery.trim().isNotEmpty) {
+      final q = _convoSearchQuery.toLowerCase().trim();
+      list = list.where((c) {
+        final nameMatch = (c.name ?? '').toLowerCase().contains(q);
+        final lastMsgMatch = c.previewSnippet.toLowerCase().contains(q);
+        final secMatch = (c.sectionKey ?? '').toLowerCase().contains(q);
+        return nameMatch || lastMsgMatch || secMatch;
       }).toList();
     }
 
     return list;
   }
 
-  List<ChatConversation> _getFilteredConversations(List<ChatConversation> conversations) {
-    var list = conversations.where((c) => c.isArchived == _showArchived).toList();
-    if (_convoSearchQuery.trim().isEmpty) return list;
-    final q = _convoSearchQuery.toLowerCase().trim();
-    return list.where((c) {
-      final nameMatch = (c.name ?? '').toLowerCase().contains(q);
-      final lastMsgMatch = (c.lastMessage?.text ?? '').toLowerCase().contains(q);
-      return nameMatch || lastMsgMatch;
-    }).toList();
+  String _formatRelativeTime(ChatConversation convo) {
+    final raw = convo.lastMessage?.createdAt ?? convo.lastMessageAt;
+    return ChatTime.formatRelativeInboxPht(
+      raw,
+      messageId: convo.lastMessage?.id,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     ref.watch(themeProvider);
     final chatState = ref.watch(chatProvider);
+    final currentUser = ref.watch(authProvider);
 
-    final filteredConversations = _getFilteredConversations(chatState.conversations);
+    // Guard against ghost deleted active conversation on desktop
+    if (_activeConversationId != null &&
+        !chatState.conversations.any((c) => c.id == _activeConversationId)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          setState(() {
+            _activeConversationId = null;
+            _showDetailsPanel = false;
+          });
+        }
+      });
+    }
+
+    final filteredConversations = _getFilteredConversations(
+      chatState.conversations,
+    );
     final filteredContacts = _getFilteredContacts(chatState.availableUsers);
+
     final screenWidth = MediaQuery.of(context).size.width;
     final isDesktop = screenWidth >= 900;
-    final sidebarWidth = (screenWidth * 0.30).clamp(380.0, 460.0);
+    final canDockDetails = screenWidth >= 1220;
+    final sidebarWidth = (screenWidth * 0.28).clamp(330.0, 395.0);
 
-    final listPane = _buildListPane(context, filteredConversations, filteredContacts, chatState, isDesktop: isDesktop);
+    final listPane = _buildListPane(
+      context,
+      filteredConversations,
+      filteredContacts,
+      chatState,
+      currentUser,
+      isDesktop: isDesktop,
+    );
 
     if (isDesktop) {
       return Scaffold(
@@ -171,27 +255,65 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
         body: SafeArea(
           child: Row(
             children: [
+              // ── Pane 1: Messenger Inbox / Contacts Sidebar ──
               SizedBox(
                 width: sidebarWidth,
                 child: Container(
                   decoration: BoxDecoration(
                     color: AppTheme.surface,
-                    border: Border(
-                      right: BorderSide(color: AppTheme.border),
-                    ),
+                    border: Border(right: BorderSide(color: AppTheme.border)),
                   ),
                   child: listPane,
                 ),
               ),
+
+              // ── Pane 2: Active Chat Room ──
               Expanded(
                 child: _activeConversationId != null
                     ? ChatRoomScreen(
                         key: ValueKey(_activeConversationId),
                         conversationId: _activeConversationId!,
                         isEmbedded: true,
+                        isDetailsOpen: canDockDetails && _showDetailsPanel,
+                        onToggleDetails: canDockDetails
+                            ? () => setState(
+                                () => _showDetailsPanel = !_showDetailsPanel,
+                              )
+                            : null,
+                        onConversationDeleted: () {
+                          setState(() {
+                            _activeConversationId = null;
+                            _showDetailsPanel = false;
+                          });
+                        },
                       )
-                    : _buildDesktopChatPlaceholder(context),
+                    : _buildDesktopChatPlaceholder(context, currentUser),
               ),
+
+              // ── Pane 3: Collapsible Messenger Details Drawer ──
+              if (canDockDetails &&
+                  _showDetailsPanel &&
+                  _activeConversationId != null)
+                SizedBox(
+                  width: 300,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: AppTheme.surface,
+                      border: Border(left: BorderSide(color: AppTheme.border)),
+                    ),
+                    child: ChatDetailsPanel(
+                      key: ValueKey('details_$_activeConversationId'),
+                      conversationId: _activeConversationId!,
+                      onClose: () => setState(() => _showDetailsPanel = false),
+                      onDeleted: () {
+                        setState(() {
+                          _activeConversationId = null;
+                          _showDetailsPanel = false;
+                        });
+                      },
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -204,38 +326,97 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     );
   }
 
-  Widget _buildDesktopChatPlaceholder(BuildContext context) {
+  Widget _buildDesktopChatPlaceholder(BuildContext context, User? currentUser) {
+    final canCreateGroup = currentUser != null && currentUser.role != 'student';
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              color: AppTheme.primary.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                color: AppTheme.primary.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.forum_rounded,
+                size: 50,
+                color: AppTheme.primary,
+              ),
             ),
-            child: Icon(Icons.forum_outlined, size: 52, color: AppTheme.primary),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            'Select a Conversation',
-            style: TextStyle(
-              fontSize: 19,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.text,
+            const SizedBox(height: 18),
+            Text(
+              'Select a Conversation',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.text,
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 380),
-            child: Text(
-              'Choose a message thread from the left or select a contact to start consulting with students or colleagues.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13.5, color: AppTheme.textSecondary, height: 1.45),
+            const SizedBox(height: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 380),
+              child: Text(
+                'Choose a thread from the left or start a new direct message or group chat across your school.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  color: AppTheme.textSecondary,
+                  height: 1.45,
+                ),
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 22),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              alignment: WrapAlignment.center,
+              children: [
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.primary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: () =>
+                      _openNewConversationModal(context, initialTab: 0),
+                  icon: const Icon(Icons.edit_square, size: 17),
+                  label: const Text(
+                    'New Message',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                if (canCreateGroup)
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: () =>
+                        _openNewConversationModal(context, initialTab: 1),
+                    icon: const Icon(Icons.group_add_rounded, size: 18),
+                    label: const Text(
+                      'New Group Chat',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -244,307 +425,313 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     BuildContext context,
     List<ChatConversation> filteredConversations,
     List<ChatUser> filteredContacts,
-    dynamic chatState, {
+    ChatState chatState,
+    User? currentUser, {
     required bool isDesktop,
   }) {
+    final canCreateGroup = currentUser != null && currentUser.role != 'student';
+    final activeConvoCount = chatState.conversations
+        .where((c) => !c.isArchived)
+        .length;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-            // Executive Header with connection status and Quick Compose Action
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Messages & Contacts',
-                      style: TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: -0.4,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  // Connection Status Pill
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: chatState.isConnected
-                          ? AppTheme.success.withValues(alpha: 0.12)
-                          : AppTheme.textMuted.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: chatState.isConnected
-                            ? AppTheme.success.withValues(alpha: 0.3)
-                            : AppTheme.border,
-                        width: 0.8,
+        // ── Messenger Header ──
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 14, 14, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        'Messages & Contacts',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.4,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: chatState.isConnected ? AppTheme.success : AppTheme.textMuted,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          chatState.isConnected ? 'Connected' : 'Offline',
-                          style: TextStyle(
-                            color: chatState.isConnected ? AppTheme.success : AppTheme.textMuted,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  // New Conversation Compose Icon Button (eliminates bottom FAB collision)
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () => _openNewConversationModal(context),
-                      borderRadius: BorderRadius.circular(10),
+                    const SizedBox(width: 8),
+                    // Compact live status dot
+                    Tooltip(
+                      message: chatState.isConnected
+                          ? 'Real-time connected'
+                          : 'Offline mode (syncs on reconnect)',
                       child: Container(
-                        padding: const EdgeInsets.all(7),
-                        decoration: BoxDecoration(
-                          color: AppTheme.primary.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: AppTheme.primary.withValues(alpha: 0.25)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
                         ),
-                        child: Icon(Icons.edit_square, color: AppTheme.primary, size: 18),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-
-            // Segmented Tab Switcher: Chats | Contacts (Institutional Slate Style)
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 20),
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? const Color(0xFF1E293B)
-                    : const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppTheme.border.withValues(alpha: 0.5)),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: InkWell(
-                      key: const Key('tab_chats'),
-                      onTap: () => setState(() => _selectedTab = 0),
-                      borderRadius: BorderRadius.circular(8),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 150),
-                        padding: const EdgeInsets.symmetric(vertical: 8),
                         decoration: BoxDecoration(
-                          color: _selectedTab == 0
-                              ? (Theme.of(context).brightness == Brightness.dark
-                                  ? const Color(0xFF334155)
-                                  : Colors.white)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(8),
-                          boxShadow: _selectedTab == 0
-                              ? [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.05),
-                                    blurRadius: 3,
-                                    offset: const Offset(0, 1),
-                                  ),
-                                ]
-                              : null,
+                          color: chatState.isConnected
+                              ? AppTheme.success.withValues(alpha: 0.12)
+                              : AppTheme.textMuted.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(14),
                         ),
-                        alignment: Alignment.center,
                         child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              Icons.chat_bubble_outline_rounded,
-                              size: 15,
-                              color: _selectedTab == 0
-                                  ? (Theme.of(context).brightness == Brightness.dark
-                                      ? Colors.white
-                                      : const Color(0xFF0F172A))
-                                  : AppTheme.textMuted,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Chats',
-                              style: TextStyle(
-                                fontWeight: _selectedTab == 0 ? FontWeight.w700 : FontWeight.w500,
-                                fontSize: 13,
-                                color: _selectedTab == 0
-                                  ? (Theme.of(context).brightness == Brightness.dark
-                                      ? Colors.white
-                                      : const Color(0xFF0F172A))
-                                  : AppTheme.textMuted,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                              width: 6,
+                              height: 6,
                               decoration: BoxDecoration(
-                                color: _selectedTab == 0
-                                    ? (Theme.of(context).brightness == Brightness.dark
-                                        ? const Color(0xFF1E293B)
-                                        : const Color(0xFFE2E8F0))
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(10),
+                                color: chatState.isConnected
+                                    ? AppTheme.success
+                                    : AppTheme.textMuted,
+                                shape: BoxShape.circle,
                               ),
-                              child: Text(
-                                '${chatState.conversations.where((c) => !c.isArchived).length}',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: _selectedTab == 0
-                                      ? (Theme.of(context).brightness == Brightness.dark
-                                          ? Colors.white70
-                                          : const Color(0xFF475569))
-                                      : AppTheme.textMuted,
-                                ),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              chatState.isConnected ? 'Live' : 'Offline',
+                              style: TextStyle(
+                                color: chatState.isConnected
+                                    ? AppTheme.success
+                                    : AppTheme.textMuted,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ],
                         ),
                       ),
                     ),
+                  ],
+                ),
+              ),
+              if (canCreateGroup)
+                IconButton(
+                  tooltip: 'Create Group Chat',
+                  onPressed: () =>
+                      _openNewConversationModal(context, initialTab: 1),
+                  icon: Icon(
+                    Icons.group_add_outlined,
+                    color: AppTheme.primary,
+                    size: 20,
                   ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: InkWell(
-                      key: const Key('tab_contacts'),
-                      onTap: () => setState(() => _selectedTab = 1),
-                      borderRadius: BorderRadius.circular(8),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 150),
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        decoration: BoxDecoration(
-                          color: _selectedTab == 1
-                              ? (Theme.of(context).brightness == Brightness.dark
-                                  ? const Color(0xFF334155)
-                                  : Colors.white)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(8),
-                          boxShadow: _selectedTab == 1
-                              ? [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.05),
-                                    blurRadius: 3,
-                                    offset: const Offset(0, 1),
-                                  ),
-                                ]
-                              : null,
-                        ),
-                        alignment: Alignment.center,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.people_alt_outlined,
-                              size: 15,
-                              color: _selectedTab == 1
-                                  ? (Theme.of(context).brightness == Brightness.dark
-                                      ? Colors.white
-                                      : const Color(0xFF0F172A))
-                                  : AppTheme.textMuted,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Contacts',
-                              style: TextStyle(
-                                fontWeight: _selectedTab == 1 ? FontWeight.w700 : FontWeight.w500,
-                                fontSize: 13,
-                                color: _selectedTab == 1
-                                  ? (Theme.of(context).brightness == Brightness.dark
-                                      ? Colors.white
-                                      : const Color(0xFF0F172A))
-                                  : AppTheme.textMuted,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                              decoration: BoxDecoration(
-                                color: _selectedTab == 1
-                                    ? (Theme.of(context).brightness == Brightness.dark
-                                        ? const Color(0xFF1E293B)
-                                        : const Color(0xFFE2E8F0))
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                '${chatState.availableUsers.length}',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: _selectedTab == 1
-                                      ? (Theme.of(context).brightness == Brightness.dark
-                                          ? Colors.white70
-                                          : const Color(0xFF475569))
-                                      : AppTheme.textMuted,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                  visualDensity: VisualDensity.compact,
+                ),
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () =>
+                      _openNewConversationModal(context, initialTab: 0),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: AppTheme.primary.withValues(alpha: 0.25),
                       ),
                     ),
+                    child: Icon(
+                      Icons.edit_square,
+                      color: AppTheme.primary,
+                      size: 18,
+                    ),
                   ),
-                ],
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
 
-            // Tab Content
-            Expanded(
-              child: _selectedTab == 0
-                  ? _buildChatsView(filteredConversations)
-                  : _buildContactsView(filteredContacts),
-            ),
-          ],
-        );
+        // ── Segmented Switcher: Chats | Contacts ──
+        Container(
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFF1E293B)
+                : const Color(0xFFF1F5F9),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppTheme.border.withValues(alpha: 0.5)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: _buildMainSegmentTab(
+                  key: const Key('tab_chats'),
+                  icon: Icons.chat_bubble_outline_rounded,
+                  label: 'Chats',
+                  count: activeConvoCount,
+                  isActive: _selectedTab == 0,
+                  onTap: () => setState(() => _selectedTab = 0),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: _buildMainSegmentTab(
+                  key: const Key('tab_contacts'),
+                  icon: Icons.people_alt_outlined,
+                  label: 'Contacts',
+                  count: chatState.availableUsers.length,
+                  isActive: _selectedTab == 1,
+                  onTap: () => setState(() => _selectedTab = 1),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        // ── Active Tab Body ──
+        Expanded(
+          child: _selectedTab == 0
+              ? _buildChatsView(filteredConversations, chatState, currentUser)
+              : _buildContactsView(filteredContacts, chatState, currentUser),
+        ),
+      ],
+    );
   }
 
-  // ── Chats View ─────────────────────────────────────────────
+  Widget _buildMainSegmentTab({
+    required Key key,
+    required IconData icon,
+    required String label,
+    required int count,
+    required bool isActive,
+    required VoidCallback onTap,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return InkWell(
+      key: key,
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(vertical: 7.5),
+        decoration: BoxDecoration(
+          color: isActive
+              ? (isDark ? const Color(0xFF334155) : Colors.white)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          boxShadow: isActive
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 3,
+                    offset: const Offset(0, 1),
+                  ),
+                ]
+              : null,
+        ),
+        alignment: Alignment.center,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 15,
+              color: isActive
+                  ? (isDark ? Colors.white : const Color(0xFF0F172A))
+                  : AppTheme.textMuted,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                fontSize: 13,
+                color: isActive
+                    ? (isDark ? Colors.white : const Color(0xFF0F172A))
+                    : AppTheme.textMuted,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+              decoration: BoxDecoration(
+                color: isActive
+                    ? (isDark
+                          ? const Color(0xFF1E293B)
+                          : const Color(0xFFE2E8F0))
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '$count',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: isActive
+                      ? (isDark ? Colors.white70 : const Color(0xFF475569))
+                      : AppTheme.textMuted,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
-  Widget _buildChatsView(List<ChatConversation> conversations) {
-    final chatState = ref.watch(chatProvider);
-    final archivedCount = chatState.conversations.where((c) => c.isArchived).length;
+  // ── Chats Inbox View ────────────────────────────────────────────────────
+
+  Widget _buildChatsView(
+    List<ChatConversation> conversations,
+    ChatState chatState,
+    User? currentUser,
+  ) {
+    final archivedCount = chatState.conversations
+        .where((c) => c.isArchived)
+        .length;
+    final unreadThreadsCount = chatState.conversations
+        .where((c) => !c.isArchived && c.unreadCount > 0)
+        .length;
+    final campuses = _getDynamicCampusOptions(
+      chatState.conversations,
+      chatState.availableUsers,
+    );
+
+    // Active Now / Quick Contacts Rail (online users first, up to 14 contacts)
+    final railContacts = List<ChatUser>.from(chatState.availableUsers)
+      ..sort((a, b) {
+        if (a.isOnline != b.isOnline) return a.isOnline ? -1 : 1;
+        return a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase());
+      });
 
     return Column(
       children: [
-        // Search bar
+        // ── Messenger Pill Search Bar ──
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: TextField(
             controller: _convoSearchController,
             maxLength: 60,
-            buildCounter: (context, {required currentLength, required isFocused, maxLength}) => null,
-            style: TextStyle(color: AppTheme.text),
+            buildCounter:
+                (
+                  context, {
+                  required currentLength,
+                  required isFocused,
+                  maxLength,
+                }) => null,
+            style: TextStyle(color: AppTheme.text, fontSize: 13.5),
             onChanged: (val) => setState(() => _convoSearchQuery = val),
             decoration: InputDecoration(
-              hintText: 'Search conversations...',
+              hintText: 'Search Messenger...',
               counterText: '',
               prefixIcon: Icon(
-                Icons.search,
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
+                Icons.search_rounded,
+                size: 19,
+                color: AppTheme.textMuted,
               ),
               suffixIcon: _convoSearchQuery.isNotEmpty
                   ? IconButton(
-                      icon: Icon(Icons.clear, color: AppTheme.textMuted, size: 18),
+                      icon: Icon(
+                        Icons.clear,
+                        color: AppTheme.textMuted,
+                        size: 17,
+                      ),
                       onPressed: () {
                         _convoSearchController.clear();
                         setState(() => _convoSearchQuery = '');
@@ -552,324 +739,515 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                     )
                   : null,
               filled: true,
-              fillColor: Theme.of(context).colorScheme.surface,
+              fillColor: AppTheme.background,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Theme.of(context).dividerColor),
+                borderRadius: BorderRadius.circular(22),
+                borderSide: BorderSide(
+                  color: AppTheme.border.withValues(alpha: 0.6),
+                ),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Theme.of(context).dividerColor),
+                borderRadius: BorderRadius.circular(22),
+                borderSide: BorderSide(
+                  color: AppTheme.border.withValues(alpha: 0.6),
+                ),
               ),
-              contentPadding: const EdgeInsets.symmetric(vertical: 12),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(22),
+                borderSide: BorderSide(color: AppTheme.primary, width: 1.1),
+              ),
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 10),
             ),
           ),
         ),
         const SizedBox(height: 10),
 
-        // Active / Archived Toggle Pill (if any archived or viewing archived)
-        if (archivedCount > 0 || _showArchived) ...[
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              children: [
-                GestureDetector(
-                  onTap: () => setState(() => _showArchived = false),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: !_showArchived ? AppTheme.primary : Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: !_showArchived ? AppTheme.primary : AppTheme.border),
-                    ),
-                    child: Text(
-                      'Active Chats',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: !_showArchived ? Colors.black : AppTheme.textSecondary,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                GestureDetector(
-                  onTap: () => setState(() => _showArchived = true),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: _showArchived ? Colors.amber.shade700 : Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: _showArchived ? Colors.amber.shade700 : AppTheme.border),
-                    ),
-                    child: Row(
+        // ── Active Now / Quick Contacts Rail ──
+        if (railContacts.isNotEmpty && _convoSearchQuery.isEmpty) ...[
+          SizedBox(
+            height: 76,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: railContacts.take(14).length,
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              itemBuilder: (context, i) {
+                final u = railContacts[i];
+                final firstName = u.fullName.trim().split(' ').first;
+                return InkWell(
+                  onTap: () => _startDirectChat(u),
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
+                    width: 58,
+                    child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.archive_outlined,
-                          size: 14,
-                          color: _showArchived ? Colors.white : AppTheme.textSecondary,
-                        ),
-                        const SizedBox(width: 4),
+                        ChatAvatar.fromUser(u, size: 46),
+                        const SizedBox(height: 4),
                         Text(
-                          'Archived ($archivedCount)',
+                          firstName,
                           style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: _showArchived ? Colors.white : AppTheme.textSecondary,
+                            fontSize: 11,
+                            fontWeight: u.isOnline
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: AppTheme.text,
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
                         ),
                       ],
                     ),
                   ),
-                ),
-              ],
+                );
+              },
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
         ],
 
-        // Gesture guide header
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+        // ── Messenger Filter Pills ──
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(
-                child: Text(
-                  _showArchived
-                      ? 'Showing archived conversations'
-                      : (MediaQuery.of(context).size.width >= 900
-                          ? 'Click to open · Long-press for options'
-                          : 'Slide right to edit · Slide left to archive'),
-                  style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
-                  overflow: TextOverflow.ellipsis,
-                ),
+              _buildInboxFilterPill('all', 'All'),
+              const SizedBox(width: 6),
+              _buildInboxFilterPill(
+                'unread',
+                unreadThreadsCount > 0
+                    ? 'Unread ($unreadThreadsCount)'
+                    : 'Unread',
               ),
-              if (!_showArchived && archivedCount > 0) ...[
+              const SizedBox(width: 6),
+              _buildInboxFilterPill('groups', 'Groups'),
+              const SizedBox(width: 6),
+              _buildInboxFilterPill('direct', 'Direct'),
+              if (archivedCount > 0 || _chatFilter == 'archived') ...[
+                const SizedBox(width: 6),
+                _buildInboxFilterPill(
+                  'archived',
+                  'Archived ($archivedCount)',
+                  accentAmber: true,
+                ),
+              ],
+              if (currentUser?.role == 'super_admin' &&
+                  campuses.length > 2) ...[
                 const SizedBox(width: 8),
-                GestureDetector(
-                  onTap: () => setState(() => _showArchived = true),
-                  child: Text(
-                    'View Archived ($archivedCount)',
-                    style: TextStyle(fontSize: 11, color: AppTheme.primary, fontWeight: FontWeight.bold),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.background,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppTheme.border),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: campuses.contains(_selectedCampus)
+                          ? _selectedCampus
+                          : 'All',
+                      isDense: true,
+                      style: TextStyle(fontSize: 11.5, color: AppTheme.text),
+                      items: campuses
+                          .map(
+                            (c) => DropdownMenuItem(
+                              value: c,
+                              child: Text(
+                                c == 'All' ? 'All Campuses' : 'Campus: $c',
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setState(() => _selectedCampus = v);
+                      },
+                    ),
                   ),
                 ),
               ],
             ],
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
 
+        // ── Conversations List ──
         Expanded(
           child: RefreshIndicator(
             onRefresh: () async {
               await ref.read(chatProvider.notifier).loadAvailableUsers();
-              await ref.read(chatProvider.notifier).loadLocalConversations();
+              await ref
+                  .read(chatProvider.notifier)
+                  .loadLocalConversations(force: true);
             },
             child: conversations.isEmpty
                 ? ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: [
                       SizedBox(
-                        height: MediaQuery.of(context).size.height * 0.5,
-                        child: _buildEmptyState(context),
+                        height: MediaQuery.of(context).size.height * 0.44,
+                        child: _buildEmptyInboxState(context, archivedCount),
                       ),
                     ],
                   )
-                : ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  itemCount: conversations.length,
-                  separatorBuilder: (_, _) => Divider(color: AppTheme.border, height: 1),
-                  itemBuilder: (context, index) {
-                    final convo = conversations[index];
-                    final isGroup = convo.type == 'group';
-                    final currentUserId = ref.read(authProvider)?.id;
-                    final otherUser = isGroup
-                        ? null
-                        : (convo.participants.where((p) => p.id != currentUserId).firstOrNull ?? convo.participants.firstOrNull);
-
-                    return Dismissible(
-                      key: Key('convo_${convo.id}'),
-                      direction: DismissDirection.horizontal,
-                      background: Container(
-                        alignment: Alignment.centerLeft,
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        decoration: BoxDecoration(
-                          color: Colors.blue.shade600,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Row(
-                          children: [
-                            Icon(Icons.edit, color: Colors.white, size: 20),
-                            SizedBox(width: 8),
-                            Text('Edit Name', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
-                          ],
-                        ),
-                      ),
-                      secondaryBackground: Container(
-                        alignment: Alignment.centerRight,
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        decoration: BoxDecoration(
-                          color: convo.isArchived ? Colors.teal.shade600 : Colors.amber.shade700,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Text(
-                              convo.isArchived ? 'Unarchive' : 'Archive / Delete',
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
-                            ),
-                            const SizedBox(width: 8),
-                            Icon(convo.isArchived ? Icons.unarchive : Icons.archive, color: Colors.white, size: 20),
-                          ],
-                        ),
-                      ),
-                      confirmDismiss: (direction) async {
-                        if (direction == DismissDirection.startToEnd) {
-                          _showEditChatDialog(convo);
-                          return false;
-                        } else {
-                          _showChatOptionsSheet(convo);
-                          return false;
-                        }
-                      },
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: (MediaQuery.of(context).size.width >= 900 && _activeConversationId == convo.id)
-                              ? AppTheme.primary.withValues(alpha: 0.12)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          leading: _buildAvatar(
-                            convo.name ?? 'Chat',
-                            role: isGroup ? 'group' : (otherUser?.role ?? 'student'),
-                            isGroup: isGroup,
-                            size: 44,
-                            imageSource: otherUser?.profileImage,
-                          ),
-                          title: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  convo.name ?? 'Chat',
-                                  style: TextStyle(
-                                    color: Theme.of(context).colorScheme.onSurface,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 15,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              if (isGroup)
-                                Container(
-                                  margin: const EdgeInsets.only(left: 6),
-                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: convo.sectionKey != null
-                                        ? AppTheme.primary.withValues(alpha: 0.15)
-                                        : AppTheme.primarySoft,
-                                    borderRadius: BorderRadius.circular(5),
-                                    border: Border.all(
-                                      color: AppTheme.primary.withValues(alpha: 0.4),
-                                      width: 0.8,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    convo.sectionKey != null
-                                        ? 'Section · ${convo.sectionKey}'
-                                        : 'Group',
-                                    style: TextStyle(
-                                      color: AppTheme.primary,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                          subtitle: Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Text(
-                              convo.lastMessage?.text ?? 'No messages yet',
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                                fontSize: 13,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          trailing: convo.unreadCount > 0
-                              ? Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.primary,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Text(
-                                    convo.unreadCount.toString(),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                )
-                              : Icon(Icons.chevron_right_rounded, color: AppTheme.textMuted, size: 20),
-                          onTap: () {
-                            if (MediaQuery.of(context).size.width >= 900) {
-                              setState(() => _activeConversationId = convo.id);
-                            } else {
-                              context.push('/chat/${convo.id}');
-                            }
-                          },
-                          onLongPress: () {
-                            _showChatOptionsSheet(convo);
-                          },
-                        ),
-                      ),
-                    );
-                  },
-                ),
+                : ListView.builder(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    itemCount: conversations.length,
+                    itemBuilder: (context, index) {
+                      final convo = conversations[index];
+                      return _buildConversationTile(
+                        context,
+                        convo,
+                        chatState,
+                        currentUser?.id,
+                      );
+                    },
+                  ),
           ),
         ),
       ],
     );
   }
 
-  // ── Contacts View ──────────────────────────────────────────
+  Widget _buildInboxFilterPill(
+    String keyVal,
+    String label, {
+    bool accentAmber = false,
+  }) {
+    final isSelected = _chatFilter == keyVal;
+    final activeColor = accentAmber ? Colors.amber.shade700 : AppTheme.primary;
+    return GestureDetector(
+      onTap: () => setState(() => _chatFilter = keyVal),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5.5),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? activeColor.withValues(alpha: 0.16)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: isSelected
+                ? activeColor.withValues(alpha: 0.45)
+                : AppTheme.border.withValues(alpha: 0.8),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            color: isSelected ? activeColor : AppTheme.textSecondary,
+          ),
+        ),
+      ),
+    );
+  }
 
-  Widget _buildContactsView(List<ChatUser> contacts) {
-    final currentUser = ref.watch(authProvider);
+  Widget _buildConversationTile(
+    BuildContext context,
+    ChatConversation convo,
+    ChatState chatState,
+    String? myId,
+  ) {
+    final isGroup = convo.isGroup;
+    ChatUser? otherUser;
+    if (!isGroup) {
+      final candidate =
+          convo.participants.where((p) => p.id != myId).firstOrNull ??
+          convo.participants.firstOrNull;
+      otherUser = candidate != null
+          ? (chatState.resolveUser(candidate.id) ?? candidate)
+          : null;
+    }
+
+    final isDesktop = MediaQuery.of(context).size.width >= 900;
+    final isSelected = isDesktop && _activeConversationId == convo.id;
+    final hasUnread = convo.unreadCount > 0;
+    final isTyping = convo.typingUserNames.isNotEmpty;
+    final timeStr = _formatRelativeTime(convo);
+
+    // Format Messenger-style preview ("You: ..." or "Maria: ...")
+    String preview = convo.previewSnippet;
+    if (!isTyping &&
+        convo.lastMessage != null &&
+        !convo.lastMessage!.isSystem) {
+      final lm = convo.lastMessage!;
+      if (lm.senderId == myId) {
+        preview = 'You: ${lm.previewText}';
+      } else if (isGroup) {
+        final senderName =
+            lm.senderName ?? chatState.resolveUser(lm.senderId)?.fullName ?? '';
+        if (senderName.isNotEmpty) {
+          preview = '${senderName.split(' ').first}: ${lm.previewText}';
+        }
+      }
+    }
+
+    return Dismissible(
+      key: Key('convo_${convo.id}'),
+      direction: DismissDirection.horizontal,
+      background: Container(
+        margin: const EdgeInsets.symmetric(vertical: 2),
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        decoration: BoxDecoration(
+          color: Colors.blue.shade600,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: const Row(
+          children: [
+            Icon(Icons.edit, color: Colors.white, size: 19),
+            SizedBox(width: 8),
+            Text(
+              'Edit Name',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+              ),
+            ),
+          ],
+        ),
+      ),
+      secondaryBackground: Container(
+        margin: const EdgeInsets.symmetric(vertical: 2),
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        decoration: BoxDecoration(
+          color: convo.isArchived
+              ? Colors.teal.shade600
+              : Colors.amber.shade700,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            Text(
+              convo.isArchived ? 'Unarchive' : 'More / Archive',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              convo.isArchived ? Icons.unarchive : Icons.archive,
+              color: Colors.white,
+              size: 19,
+            ),
+          ],
+        ),
+      ),
+      confirmDismiss: (direction) async {
+        if (direction == DismissDirection.startToEnd) {
+          _showEditChatDialog(convo);
+        } else {
+          _showChatOptionsSheet(convo);
+        }
+        return false;
+      },
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 2),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? AppTheme.primary.withValues(alpha: 0.12)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: ListTile(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 10,
+            vertical: 4,
+          ),
+          leading: ChatAvatar(
+            name: convo.name ?? 'Chat',
+            role: isGroup ? 'group' : (otherUser?.role ?? 'student'),
+            isGroup: isGroup,
+            size: 48,
+            imageSource: otherUser?.profileImage ?? convo.avatarUrl,
+            isOnline: !isGroup && (otherUser?.isOnline ?? false),
+          ),
+          title: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  convo.name ?? 'Chat',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontWeight: hasUnread ? FontWeight.w800 : FontWeight.w600,
+                    fontSize: 14.5,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (convo.isPinned) ...[
+                const SizedBox(width: 4),
+                Icon(Icons.push_pin_rounded, size: 13, color: AppTheme.primary),
+              ],
+              if (convo.isMuted) ...[
+                const SizedBox(width: 4),
+                Icon(
+                  Icons.notifications_off_outlined,
+                  size: 13,
+                  color: AppTheme.textMuted,
+                ),
+              ],
+              if (timeStr.isNotEmpty) ...[
+                const SizedBox(width: 6),
+                Text(
+                  timeStr,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: hasUnread ? FontWeight.w700 : FontWeight.w400,
+                    color: hasUnread ? AppTheme.primary : AppTheme.textMuted,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Row(
+              children: [
+                if (isGroup && convo.sectionKey != null) ...[
+                  Container(
+                    margin: const EdgeInsets.only(right: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      convo.sectionKey!,
+                      style: TextStyle(
+                        color: AppTheme.primary,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+                Expanded(
+                  child: Text(
+                    preview,
+                    style: TextStyle(
+                      color: isTyping
+                          ? AppTheme.primary
+                          : (hasUnread
+                                ? AppTheme.text
+                                : AppTheme.textSecondary),
+                      fontSize: 12.5,
+                      fontWeight: hasUnread ? FontWeight.w700 : FontWeight.w400,
+                      fontStyle: isTyping ? FontStyle.italic : FontStyle.normal,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (hasUnread)
+                  Container(
+                    margin: const EdgeInsets.only(left: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6.5,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primary,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      convo.unreadCount > 99 ? '99+' : '${convo.unreadCount}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  )
+                else if (isDesktop)
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 26,
+                      minHeight: 26,
+                    ),
+                    icon: Icon(
+                      Icons.more_horiz_rounded,
+                      size: 18,
+                      color: AppTheme.textMuted,
+                    ),
+                    tooltip: 'Options',
+                    onPressed: () => _showChatOptionsSheet(convo),
+                  ),
+              ],
+            ),
+          ),
+          onTap: () => _openConversation(convo.id),
+          onLongPress: () => _showChatOptionsSheet(convo),
+        ),
+      ),
+    );
+  }
+
+  // ── Contacts / People Directory View ────────────────────────────────────
+
+  Widget _buildContactsView(
+    List<ChatUser> contacts,
+    ChatState chatState,
+    User? currentUser,
+  ) {
     final isStudent = currentUser?.role == 'student';
-    final dynamicSections = _getDynamicSectionOptions(ref.watch(chatProvider).availableUsers);
+    final dynamicSections = _getDynamicSectionOptions(chatState.availableUsers);
 
     return Column(
       children: [
-        // Contact Search
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: TextField(
             controller: _contactSearchController,
             maxLength: 60,
-            buildCounter: (context, {required currentLength, required isFocused, maxLength}) => null,
-            style: TextStyle(color: AppTheme.text),
+            buildCounter:
+                (
+                  context, {
+                  required currentLength,
+                  required isFocused,
+                  maxLength,
+                }) => null,
+            style: TextStyle(color: AppTheme.text, fontSize: 13.5),
             onChanged: (val) => setState(() => _contactSearchQuery = val),
             decoration: InputDecoration(
-              hintText: 'Search by name, email, grade, section...',
+              hintText: 'Search by name, email, role, or section...',
               counterText: '',
               prefixIcon: Icon(
-                Icons.search,
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45),
-                size: 20,
+                Icons.search_rounded,
+                size: 19,
+                color: AppTheme.textMuted,
               ),
               suffixIcon: _contactSearchQuery.isNotEmpty
                   ? IconButton(
-                      icon: Icon(Icons.clear, color: AppTheme.textMuted, size: 18),
+                      icon: Icon(
+                        Icons.clear,
+                        color: AppTheme.textMuted,
+                        size: 17,
+                      ),
                       onPressed: () {
                         _contactSearchController.clear();
                         setState(() => _contactSearchQuery = '');
@@ -877,510 +1255,317 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                     )
                   : null,
               filled: true,
-              fillColor: Theme.of(context).colorScheme.surface,
+              fillColor: AppTheme.background,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: AppTheme.border.withValues(alpha: 0.7)),
+                borderRadius: BorderRadius.circular(22),
+                borderSide: BorderSide(
+                  color: AppTheme.border.withValues(alpha: 0.6),
+                ),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: AppTheme.border.withValues(alpha: 0.7)),
+                borderRadius: BorderRadius.circular(22),
+                borderSide: BorderSide(
+                  color: AppTheme.border.withValues(alpha: 0.6),
+                ),
               ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: AppTheme.primary, width: 1.2),
-              ),
-              contentPadding: const EdgeInsets.symmetric(vertical: 12),
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 10),
             ),
           ),
         ),
         const SizedBox(height: 10),
 
-        // Responsive Filter Toolbar: Roles, Section, Reset (or Student Directory Banner)
         if (isStudent) ...[
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 20),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            decoration: BoxDecoration(
-              color: AppTheme.primary.withValues(alpha: Theme.of(context).brightness == Brightness.dark ? 0.15 : 0.08),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppTheme.primary.withValues(alpha: 0.22)),
-            ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
-                Icon(Icons.school_outlined, size: 16, color: AppTheme.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Faculty Directory • Your Instructors & Academic Staff',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.text,
-                    ),
-                  ),
-                ),
+                _buildContactRoleChip('all', 'All Contacts'),
+                const SizedBox(width: 6),
+                _buildContactRoleChip('teacher', 'My Teachers'),
+                const SizedBox(width: 6),
+                _buildContactRoleChip('student', 'Classmates'),
               ],
             ),
           ),
         ] else ...[
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
-                _buildRoleChip('all', 'All'),
+                _buildContactRoleChip('all', 'All Contacts'),
                 const SizedBox(width: 6),
-                _buildRoleChip('teacher', 'Faculty'),
+                _buildContactRoleChip('teacher', 'Teachers'),
                 const SizedBox(width: 6),
-                _buildRoleChip('student', 'Students'),
-                if (_selectedRole != 'teacher' && dynamicSections.length > 1) ...[
+                _buildContactRoleChip('admin', 'Admins'),
+                const SizedBox(width: 6),
+                _buildContactRoleChip('student', 'Students'),
+                if (_selectedRole != 'teacher' &&
+                    _selectedRole != 'admin' &&
+                    dynamicSections.length > 1) ...[
                   const SizedBox(width: 6),
                   Container(
-                    height: 18,
-                    width: 1,
-                    color: AppTheme.border,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.background,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppTheme.border),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: dynamicSections.contains(_selectedSection)
+                            ? _selectedSection
+                            : 'All',
+                        isDense: true,
+                        style: TextStyle(fontSize: 12, color: AppTheme.text),
+                        items: dynamicSections
+                            .map(
+                              (opt) => DropdownMenuItem(
+                                value: opt,
+                                child: Text(
+                                  opt == 'All' ? 'Section: All' : 'Sec. $opt',
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (val) {
+                          if (val != null) {
+                            setState(() => _selectedSection = val);
+                          }
+                        },
+                      ),
+                    ),
                   ),
-                  const SizedBox(width: 6),
-                  _buildDropdownChip(
-                    label: _selectedSection == 'All' ? 'Section: All' : 'Sec. $_selectedSection',
-                    isActive: _selectedSection != 'All',
-                    value: dynamicSections.contains(_selectedSection) ? _selectedSection : 'All',
-                    items: dynamicSections,
-                    onChanged: (val) {
-                      if (val != null) setState(() => _selectedSection = val);
-                    },
-                  ),
-                ],
-                if (_selectedSection != 'All' || _selectedRole != 'all') ...[
-                  const SizedBox(width: 6),
-                  _buildResetChip(),
                 ],
               ],
             ),
           ),
         ],
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
 
-        // Contacts list count header
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 18),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Flexible(
-                child: Text(
-                  '${contacts.length} DIRECTORY CONTACTS',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.7,
-                    color: AppTheme.textMuted,
-                  ),
-                  overflow: TextOverflow.ellipsis,
+              Text(
+                '${contacts.length} DIRECTORY CONTACTS',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.7,
+                  color: AppTheme.textMuted,
                 ),
               ),
-              if (contacts.isNotEmpty) ...[
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    'Tap contact to view profile',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: AppTheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.end,
-                  ),
+              const Spacer(),
+              Text(
+                '${contacts.where((u) => u.isOnline).length} online',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF16A34A),
                 ),
-              ],
+              ),
             ],
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
 
-        // Contacts List
         Expanded(
           child: RefreshIndicator(
-            onRefresh: () async {
-              await ref.read(chatProvider.notifier).loadAvailableUsers();
-            },
+            onRefresh: () =>
+                ref.read(chatProvider.notifier).loadAvailableUsers(),
             child: contacts.isEmpty
                 ? ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: [
                       SizedBox(
-                        height: MediaQuery.of(context).size.height * 0.5,
+                        height: MediaQuery.of(context).size.height * 0.42,
                         child: _buildEmptyContactsState(),
                       ),
                     ],
                   )
                 : ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-                  itemCount: contacts.length,
-                  separatorBuilder: (_, _) => Divider(color: AppTheme.border.withValues(alpha: 0.6), height: 1),
-                  itemBuilder: (context, index) {
-                    final user = contacts[index];
-                    final isTeacher = user.role == 'teacher' || user.role == 'admin' || user.role == 'super_admin';
-                    final isDark = Theme.of(context).brightness == Brightness.dark;
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
+                    itemCount: contacts.length,
+                    separatorBuilder: (_, _) => Divider(
+                      color: AppTheme.border.withValues(alpha: 0.5),
+                      height: 1,
+                    ),
+                    itemBuilder: (context, index) {
+                      final user = contacts[index];
+                      final List<String> academicParts = [];
+                      if (!user.isStaff) {
+                        if (user.grade != null && user.grade!.isNotEmpty) {
+                          academicParts.add(user.grade!);
+                        }
+                        if (user.cleanSection.isNotEmpty) {
+                          academicParts.add('Sec. ${user.cleanSection}');
+                        }
+                      }
 
-                    // Academic Metadata Subtitle (e.g. Grade 12 • Sec. Sapphire)
-                    final List<String> metaParts = [];
-                    if (isTeacher) {
-                      metaParts.add(user.role == 'super_admin' ? 'Administration' : (user.role == 'admin' ? 'School Admin' : 'Faculty'));
-                      metaParts.add(user.email);
-                    } else {
-                      final rawSec = user.section?.trim() ?? '';
-                      String cleanSec = rawSec;
-                      if (cleanSec.toLowerCase().startsWith('grade')) {
-                        final dashIdx = cleanSec.indexOf('-');
-                        if (dashIdx != -1) cleanSec = cleanSec.substring(dashIdx + 1).trim();
-                      }
-                      if (user.grade != null && user.grade!.isNotEmpty) {
-                        metaParts.add(user.grade!);
-                      }
-                      if (cleanSec.isNotEmpty) {
-                        metaParts.add('Sec. $cleanSec');
-                      }
-                    }
-                    final subtitleText = metaParts.join(' • ');
-
-                    return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
-                      leading: GestureDetector(
+                      return ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 2,
+                          horizontal: 6,
+                        ),
+                        leading: ChatAvatar.fromUser(user, size: 42),
+                        title: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                user.fullName,
+                                style: TextStyle(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurface,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14.5,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            ChatRoleBadge(role: user.role, compact: true),
+                          ],
+                        ),
+                        subtitle: Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (academicParts.isNotEmpty)
+                                Text(
+                                  academicParts.join(' • '),
+                                  style: TextStyle(
+                                    color: AppTheme.textSecondary,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              if (user.email.isNotEmpty)
+                                Text(
+                                  user.email,
+                                  style: TextStyle(
+                                    color: AppTheme.textMuted,
+                                    fontSize: 11.5,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                            ],
+                          ),
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: Icon(
+                                Icons.info_outline_rounded,
+                                size: 19,
+                                color: AppTheme.textMuted,
+                              ),
+                              tooltip: 'Profile Details',
+                              onPressed: () => _showUserProfileModal(user),
+                            ),
+                            IconButton(
+                              icon: Icon(
+                                Icons.chat_bubble_outline_rounded,
+                                size: 19,
+                                color: AppTheme.primary,
+                              ),
+                              tooltip: 'Message',
+                              onPressed: () => _startDirectChat(user),
+                            ),
+                          ],
+                        ),
                         onTap: () => _showUserProfileModal(user),
-                        child: _buildAvatar(
-                          user.fullName,
-                          role: user.role,
-                          size: 42,
-                          imageSource: user.profileImage,
-                        ),
-                      ),
-                      title: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              user.fullName,
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.onSurface,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          // Subtle, Institutional Role Tag (No neon gaming pills)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                            decoration: BoxDecoration(
-                              color: isTeacher
-                                  ? (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9))
-                                  : (isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC)),
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(
-                                color: isTeacher
-                                    ? (isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1))
-                                    : (isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
-                                width: 0.8,
-                              ),
-                            ),
-                            child: Text(
-                              isTeacher
-                                  ? (user.role == 'super_admin' ? 'Admin' : (user.role == 'admin' ? 'Administrator' : 'Teacher'))
-                                  : 'Student',
-                              style: TextStyle(
-                                color: isTeacher
-                                    ? (isDark ? const Color(0xFFCBD5E1) : const Color(0xFF334155))
-                                    : (isDark ? const Color(0xFF64748B) : const Color(0xFF64748B)),
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      subtitle: Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          subtitleText,
-                          style: TextStyle(
-                            color: AppTheme.textMuted,
-                            fontSize: 13,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: Icon(
-                              Icons.info_outline_rounded,
-                              size: 19,
-                              color: AppTheme.textMuted,
-                            ),
-                            tooltip: 'Profile Details',
-                            onPressed: () => _showUserProfileModal(user),
-                          ),
-                          IconButton(
-                            icon: Icon(
-                              Icons.chat_bubble_outline_rounded,
-                              size: 19,
-                              color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569),
-                            ),
-                            tooltip: 'Start Direct Message',
-                            onPressed: () => _startDirectChat(user),
-                          ),
-                        ],
-                      ),
-                      onTap: () => _showUserProfileModal(user),
-                    );
-                  },
-                ),
+                      );
+                    },
+                  ),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildRoleChip(String roleKey, String label) {
+  Widget _buildContactRoleChip(String roleKey, String label) {
     final isSelected = _selectedRole == roleKey;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return GestureDetector(
       onTap: () => setState(() => _selectedRole = roleKey),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6.5),
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected
-              ? (isDark ? const Color(0xFF334155) : const Color(0xFF1E293B))
-              : Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(8),
+          color: isSelected ? AppTheme.primary : AppTheme.background,
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: isSelected
-                ? (isDark ? const Color(0xFF475569) : const Color(0xFF1E293B))
-                : (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
-            width: 1.0,
+            color: isSelected ? AppTheme.primary : AppTheme.border,
           ),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 12,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-            color: isSelected
-                ? Colors.white
-                : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569)),
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            color: isSelected ? Colors.white : AppTheme.textSecondary,
           ),
         ),
       ),
     );
   }
 
-  Widget _buildDropdownChip({
-    required String label,
-    required bool isActive,
-    required String value,
-    required List<String> items,
-    required ValueChanged<String?> onChanged,
-  }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-      decoration: BoxDecoration(
-        color: isActive
-            ? (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9))
-            : Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: isActive
-              ? (isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1))
-              : (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
-          width: 1.0,
-        ),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: items.contains(value) ? value : (items.isNotEmpty ? items.first : 'All'),
-          isDense: true,
-          dropdownColor: Theme.of(context).colorScheme.surface,
-          icon: Icon(
-            Icons.keyboard_arrow_down_rounded,
-            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-            size: 16,
-          ),
-          style: TextStyle(
-            fontSize: 12,
-            color: isActive
-                ? (isDark ? Colors.white : const Color(0xFF0F172A))
-                : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569)),
-            fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
-          ),
-          items: items.map((opt) {
-            return DropdownMenuItem(
-              value: opt,
-              child: Text(
-                opt == 'All'
-                    ? (label.startsWith('Sec') ? 'Section: All' : 'Grade: All')
-                    : (label.startsWith('Sec') && !opt.startsWith('Sec') ? 'Sec. $opt' : opt),
-              ),
-            );
-          }).toList(),
-          onChanged: onChanged,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildResetChip() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _selectedRole = 'all';
-          _selectedGrade = 'All';
-          _selectedSection = 'All';
-        });
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.refresh_rounded,
-              size: 13,
-              color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-            ),
-            const SizedBox(width: 4),
-            Text(
-              'Reset',
-              style: TextStyle(
-                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAvatar(String name, {required String role, bool isGroup = false, double size = 42, String? imageSource}) {
-    final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
-    final isTeacher = role == 'teacher' || role == 'admin' || role == 'super_admin';
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    // Institutional Academic Palette: Calm, dignified, and editorial (no neon glow or gaming gradients)
-    final Color bgColor;
-    final Color textColor;
-    final Color borderColor;
-
-    if (isGroup) {
-      bgColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
-      textColor = isDark ? Colors.white : const Color(0xFF1E293B);
-      borderColor = isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1);
-    } else if (isTeacher) {
-      // Distinguished Deep Academic Slate-Navy for Faculty/Admin
-      bgColor = isDark ? const Color(0xFF1E3A8A) : const Color(0xFF1E293B);
-      textColor = Colors.white;
-      borderColor = isDark ? const Color(0xFF3B82F6) : const Color(0xFF334155);
-    } else {
-      // Understated Cool Slate for Students
-      bgColor = isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9);
-      textColor = isDark ? const Color(0xFFCBD5E1) : const Color(0xFF334155);
-      borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1);
-    }
-
-    if (!isGroup && imageSource != null && imageSource.isNotEmpty) {
-      return UserAvatarWidget(
-        imageSource: imageSource,
-        fallbackInitial: initial,
-        size: size,
-        backgroundColor: bgColor,
-        textColor: textColor,
-      );
-    }
-
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: bgColor,
-        border: Border.all(
-          color: borderColor.withValues(alpha: 0.8),
-          width: 1.0,
-        ),
-      ),
-      alignment: Alignment.center,
-      child: isGroup
-          ? Icon(Icons.groups_rounded, color: textColor, size: size * 0.5)
-          : Text(
-              initial,
-              style: TextStyle(
-                color: textColor,
-                fontWeight: FontWeight.w700,
-                fontSize: size * 0.42,
-              ),
-            ),
-    );
-  }
+  // ── Empty States ────────────────────────────────────────────────────────
 
   Widget _buildEmptyContactsState() {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
+        padding: const EdgeInsets.symmetric(horizontal: 28),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              Icons.person_search,
-              size: 56,
+              Icons.person_search_rounded,
+              size: 48,
               color: AppTheme.textMuted.withValues(alpha: 0.5),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Text(
               'No contacts found',
               style: TextStyle(
-                fontSize: 17,
+                fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: Theme.of(context).colorScheme.onSurface,
+                color: AppTheme.text,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Text(
-              'Try changing your search keywords, role, grade, or section filters.',
+              'Try adjusting your search or filter selections.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+              style: TextStyle(color: AppTheme.textSecondary, fontSize: 12.5),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             OutlinedButton(
               onPressed: () {
                 setState(() {
                   _contactSearchController.clear();
                   _contactSearchQuery = '';
                   _selectedRole = 'all';
-                  _selectedGrade = 'All';
                   _selectedSection = 'All';
+                  _selectedCampus = 'All';
                 });
               },
-              child: const Text('Reset All Filters'),
+              child: const Text('Reset Filters'),
             ),
           ],
         ),
@@ -1388,65 +1573,74 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     );
   }
 
-  Widget _buildEmptyState(BuildContext context) {
-    final chatState = ref.watch(chatProvider);
-    final archivedCount = chatState.conversations.where((c) => c.isArchived).length;
-
+  Widget _buildEmptyInboxState(BuildContext context, int archivedCount) {
+    final isArchivedView = _chatFilter == 'archived';
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            _showArchived ? Icons.archive_outlined : Icons.chat_bubble_outline,
-            size: 64,
-            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            _showArchived
-                ? 'No archived chats'
-                : (archivedCount > 0 ? 'No active conversations yet' : 'No conversations yet'),
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: Theme.of(context).colorScheme.onSurface,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 28),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              isArchivedView
+                  ? Icons.archive_outlined
+                  : Icons.chat_bubble_outline_rounded,
+              size: 54,
+              color: AppTheme.textMuted.withValues(alpha: 0.4),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            _showArchived
-                ? 'Slide a chat left or long-press to archive it'
-                : 'Select a contact from the Contacts tab to start a chat',
-            style: TextStyle(color: AppTheme.textSecondary),
-          ),
-          const SizedBox(height: 24),
-          if (!_showArchived)
-            ElevatedButton.icon(
-              onPressed: () => setState(() => _selectedTab = 1),
-              icon: const Icon(Icons.contacts_outlined, color: Colors.black),
-              label: const Text('View Contacts'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Colors.black,
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+            const SizedBox(height: 14),
+            Text(
+              isArchivedView
+                  ? 'No archived chats'
+                  : (archivedCount > 0
+                        ? 'No active conversations yet'
+                        : 'No conversations yet'),
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.text,
               ),
-            )
-          else
-            OutlinedButton(
-              onPressed: () => setState(() => _showArchived = false),
-              child: const Text('Back to Active Chats'),
             ),
-        ],
+            const SizedBox(height: 6),
+            Text(
+              isArchivedView
+                  ? 'Long-press or swipe a chat to archive it.'
+                  : 'Select a contact or tap Compose to start messaging.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+            ),
+            const SizedBox(height: 18),
+            if (isArchivedView)
+              OutlinedButton(
+                onPressed: () => setState(() => _chatFilter = 'all'),
+                child: const Text('Back to Active Chats'),
+              )
+            else
+              ElevatedButton.icon(
+                onPressed: () => setState(() => _selectedTab = 1),
+                icon: const Icon(Icons.contacts_outlined, size: 18),
+                label: const Text('Browse Contacts'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
 
-  // ── Profile & Chat Actions Modals ──────────────────────────
+  // ── User Profile & Conversation Options Modals ──────────────────────────
 
   void _showUserProfileModal(ChatUser user) {
-    final isTeacher = user.role == 'admin' || user.role == 'super_admin';
     showModalBottomSheet(
       context: context,
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -1458,7 +1652,6 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
                 width: 40,
@@ -1469,96 +1662,88 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-              // Large Avatar
-              _buildAvatar(
-                user.fullName,
-                role: user.role,
-                size: 76,
-                imageSource: user.profileImage,
-              ),
+              ChatAvatar.fromUser(user, size: 76),
               const SizedBox(height: 14),
               Text(
                 user.fullName,
                 style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
+                  color: AppTheme.text,
                   fontWeight: FontWeight.bold,
                   fontSize: 20,
-                  letterSpacing: -0.3,
                 ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 6),
-              // Role Badge
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                decoration: BoxDecoration(
-                  color: isTeacher
-                      ? AppTheme.primary.withValues(alpha: 0.12)
-                      : AppTheme.accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isTeacher
-                        ? AppTheme.primary.withValues(alpha: 0.35)
-                        : AppTheme.accent.withValues(alpha: 0.35),
-                  ),
-                ),
-                child: Text(
-                  isTeacher ? (user.role == 'super_admin' ? 'Super Admin' : 'Teacher') : 'Student',
-                  style: TextStyle(
-                    color: isTeacher ? AppTheme.primary : AppTheme.accent,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              // Profile Details Card
+              ChatRoleBadge(role: user.role),
+              const SizedBox(height: 18),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: AppTheme.background,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppTheme.border.withValues(alpha: 0.7)),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: AppTheme.border.withValues(alpha: 0.7),
+                  ),
                 ),
                 child: Column(
                   children: [
-                    _buildProfileInfoRow(Icons.mail_outline_rounded, 'Email', user.email),
+                    _buildProfileRow(
+                      Icons.mail_outline_rounded,
+                      'Email',
+                      user.email.isNotEmpty ? user.email : 'Not set',
+                    ),
                     if (user.grade != null && user.grade!.isNotEmpty) ...[
                       const Divider(height: 16),
-                      _buildProfileInfoRow(Icons.school_outlined, 'Grade Level', user.grade!),
+                      _buildProfileRow(
+                        Icons.school_outlined,
+                        'Grade Level',
+                        user.grade!,
+                      ),
                     ],
                     if (user.section != null && user.section!.isNotEmpty) ...[
                       const Divider(height: 16),
-                      _buildProfileInfoRow(Icons.meeting_room_outlined, 'Section', user.section!),
+                      _buildProfileRow(
+                        Icons.meeting_room_outlined,
+                        'Section',
+                        user.section!,
+                      ),
                     ],
                     const Divider(height: 16),
-                    _buildProfileInfoRow(Icons.badge_outlined, 'Account Role', isTeacher ? 'Faculty / Admin' : 'Learner'),
+                    _buildProfileRow(
+                      Icons.badge_outlined,
+                      'Account Role',
+                      user.isStaff ? user.roleLabel : 'Learner',
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
-              // Action Buttons
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        elevation: 0,
-                      ),
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        _startDirectChat(user);
-                      },
-                      icon: const Icon(Icons.chat_bubble_outline_rounded, size: 19, color: Colors.white),
-                      label: Text('Message ${user.fullName.split(' ').first}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.primary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    elevation: 0,
+                  ),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    _startDirectChat(user);
+                  },
+                  icon: const Icon(Icons.chat_bubble_outline_rounded, size: 19),
+                  label: Text(
+                    'Message ${user.fullName.split(' ').first}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
                     ),
                   ),
-                ],
+                ),
               ),
             ],
           ),
@@ -1567,16 +1752,28 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
     );
   }
 
-  Widget _buildProfileInfoRow(IconData icon, String label, String value) {
+  Widget _buildProfileRow(IconData icon, String label, String value) {
     return Row(
       children: [
-        Icon(icon, size: 18, color: AppTheme.textSecondary),
+        Icon(icon, size: 17, color: AppTheme.textSecondary),
         const SizedBox(width: 10),
-        Text(label, style: TextStyle(color: AppTheme.textSecondary, fontSize: 13)),
-        const Spacer(),
         Text(
-          value,
-          style: TextStyle(color: AppTheme.text, fontWeight: FontWeight.bold, fontSize: 13),
+          label,
+          style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              color: AppTheme.text,
+              fontWeight: FontWeight.bold,
+              fontSize: 13,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
       ],
     );
@@ -1584,63 +1781,39 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
 
   void _showChatOptionsSheet(ChatConversation convo) {
     final isDesktop = MediaQuery.of(context).size.width >= 900;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    Widget buildOptionsContent(BuildContext ctx) {
-      final isArchived = convo.isArchived;
-
+    Widget buildContent(BuildContext ctx) {
       return Material(
         color: AppTheme.surface,
-        borderRadius: isDesktop ? BorderRadius.circular(16) : const BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: isDesktop
+            ? BorderRadius.circular(16)
+            : const BorderRadius.vertical(top: Radius.circular(20)),
         clipBehavior: Clip.antiAlias,
-        child: Container(
-          decoration: isDesktop
-              ? BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppTheme.border.withValues(alpha: 0.8)),
-                )
-              : null,
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (!isDesktop) ...[
-                  Center(
-                    child: Container(
-                      width: 36,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: AppTheme.border,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
+                  Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppTheme.border,
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                 ],
-
-                // Conversation Header
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 18),
                   child: Row(
                     children: [
-                      Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: AppTheme.primary.withValues(alpha: isDark ? 0.2 : 0.1),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppTheme.primary.withValues(alpha: 0.25)),
-                        ),
-                        child: Center(
-                          child: Icon(
-                            convo.type == 'group' ? Icons.groups_rounded : Icons.person_rounded,
-                            color: AppTheme.primary,
-                            size: 20,
-                          ),
-                        ),
+                      ChatAvatar(
+                        name: convo.name ?? 'Chat',
+                        isGroup: convo.isGroup,
+                        size: 38,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -1657,91 +1830,118 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(height: 1),
                             Text(
-                              convo.type == 'group' ? 'Group Chat' : 'Direct Message',
-                              style: TextStyle(color: AppTheme.textMuted, fontSize: 11.5),
+                              convo.isGroup ? 'Group Chat' : 'Direct Message',
+                              style: TextStyle(
+                                color: AppTheme.textMuted,
+                                fontSize: 11.5,
+                              ),
                             ),
                           ],
                         ),
                       ),
-                      if (isDesktop)
-                        IconButton(
-                          icon: Icon(Icons.close_rounded, size: 20, color: AppTheme.textSecondary),
-                          onPressed: () => Navigator.pop(ctx),
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                        ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 10),
-                Divider(height: 1, color: AppTheme.border.withValues(alpha: 0.6)),
-                const SizedBox(height: 4),
-
-                // Option 1: Edit Name (Clean Neutral)
+                Divider(height: 1, color: AppTheme.border),
                 ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 2),
-                  leading: Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: AppTheme.background,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppTheme.border.withValues(alpha: 0.7)),
-                    ),
-                    child: Icon(Icons.edit_outlined, color: AppTheme.textSecondary, size: 17),
+                  leading: Icon(
+                    convo.isPinned
+                        ? Icons.push_pin_rounded
+                        : Icons.push_pin_outlined,
+                    size: 20,
+                    color: AppTheme.textSecondary,
+                  ),
+                  title: Text(convo.isPinned ? 'Unpin Chat' : 'Pin Chat'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    ref
+                        .read(chatProvider.notifier)
+                        .togglePinConversation(convo.id);
+                  },
+                ),
+                ListTile(
+                  leading: Icon(
+                    convo.isMuted
+                        ? Icons.notifications_active_outlined
+                        : Icons.notifications_off_outlined,
+                    size: 20,
+                    color: AppTheme.textSecondary,
                   ),
                   title: Text(
-                    'Edit Name',
-                    style: TextStyle(color: AppTheme.text, fontWeight: FontWeight.w600, fontSize: 13.5),
+                    convo.isMuted
+                        ? 'Unmute Notifications'
+                        : 'Mute Notifications',
                   ),
-                  subtitle: Text(
-                    'Rename this conversation',
-                    style: TextStyle(color: AppTheme.textMuted, fontSize: 11.5),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    ref
+                        .read(chatProvider.notifier)
+                        .toggleMuteConversation(convo.id);
+                  },
+                ),
+                if (convo.unreadCount > 0)
+                  ListTile(
+                    leading: Icon(
+                      Icons.mark_chat_read_outlined,
+                      size: 20,
+                      color: AppTheme.textSecondary,
+                    ),
+                    title: const Text('Mark as Read'),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      ref
+                          .read(chatProvider.notifier)
+                          .markConversationAsRead(convo.id);
+                    },
                   ),
+                ListTile(
+                  leading: Icon(
+                    Icons.edit_outlined,
+                    size: 20,
+                    color: AppTheme.textSecondary,
+                  ),
+                  title: const Text('Edit Name'),
                   onTap: () {
                     Navigator.pop(ctx);
                     _showEditChatDialog(convo);
                   },
                 ),
-
-                // Option 2: Archive / Unarchive (Clean Neutral)
                 ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 2),
-                  leading: Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: AppTheme.background,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppTheme.border.withValues(alpha: 0.7)),
-                    ),
-                    child: Icon(
-                      isArchived ? Icons.unarchive_outlined : Icons.archive_outlined,
-                      color: AppTheme.textSecondary,
-                      size: 17,
-                    ),
+                  leading: Icon(
+                    convo.isArchived
+                        ? Icons.unarchive_outlined
+                        : Icons.archive_outlined,
+                    size: 20,
+                    color: AppTheme.textSecondary,
                   ),
                   title: Text(
-                    isArchived ? 'Unarchive Chat' : 'Archive Chat',
-                    style: TextStyle(color: AppTheme.text, fontWeight: FontWeight.w600, fontSize: 13.5),
-                  ),
-                  subtitle: Text(
-                    isArchived ? 'Move back to active chats' : 'Hide from active chat list',
-                    style: TextStyle(color: AppTheme.textMuted, fontSize: 11.5),
+                    convo.isArchived ? 'Unarchive Chat' : 'Archive Chat',
                   ),
                   onTap: () async {
                     Navigator.pop(ctx);
-                    await ref.read(chatProvider.notifier).archiveConversation(convo.id, archive: !isArchived);
+                    final wasArchived = convo.isArchived;
+                    await ref
+                        .read(chatProvider.notifier)
+                        .archiveConversation(convo.id, archive: !wasArchived);
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text(isArchived ? 'Chat unarchived' : 'Chat moved to archive'),
+                          content: Text(
+                            wasArchived
+                                ? 'Chat unarchived'
+                                : 'Chat moved to archive',
+                          ),
                           action: SnackBarAction(
                             label: 'Undo',
                             onPressed: () {
-                              ref.read(chatProvider.notifier).archiveConversation(convo.id, archive: isArchived);
+                              ref
+                                  .read(chatProvider.notifier)
+                                  .archiveConversation(
+                                    convo.id,
+                                    archive: wasArchived,
+                                  );
                             },
                           ),
                         ),
@@ -1749,27 +1949,18 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                     }
                   },
                 ),
-
-                // Option 3: Delete (Restrained Destructive)
                 ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 2),
-                  leading: Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: AppTheme.error.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppTheme.error.withValues(alpha: 0.2)),
-                    ),
-                    child: Icon(Icons.delete_outline_rounded, color: AppTheme.error, size: 17),
+                  leading: Icon(
+                    Icons.delete_outline_rounded,
+                    size: 20,
+                    color: AppTheme.error,
                   ),
                   title: Text(
                     'Delete Chat',
-                    style: TextStyle(color: AppTheme.error, fontWeight: FontWeight.w600, fontSize: 13.5),
-                  ),
-                  subtitle: Text(
-                    'Delete conversation and message history',
-                    style: TextStyle(color: AppTheme.textMuted, fontSize: 11.5),
+                    style: TextStyle(
+                      color: AppTheme.error,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   onTap: () {
                     Navigator.pop(ctx);
@@ -1780,9 +1971,8 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
             ),
           ),
         ),
-      ),
-    );
-  }
+      );
+    }
 
     if (isDesktop) {
       AppModalTransitions.showSmoothDialog(
@@ -1793,8 +1983,8 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
           elevation: 0,
           insetPadding: const EdgeInsets.all(24),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 380),
-            child: buildOptionsContent(dialogCtx),
+            constraints: const BoxConstraints(maxWidth: 370),
+            child: buildContent(dialogCtx),
           ),
         ),
       );
@@ -1802,7 +1992,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
       showModalBottomSheet(
         context: context,
         backgroundColor: Colors.transparent,
-        builder: (sheetCtx) => buildOptionsContent(sheetCtx),
+        builder: (sheetCtx) => buildContent(sheetCtx),
       );
     }
   }
@@ -1815,8 +2005,14 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
         title: const Text('Edit Chat Name'),
         content: TextField(
           controller: controller,
-          maxLength: 40,
-          buildCounter: (context, {required currentLength, required isFocused, maxLength}) => null,
+          maxLength: 50,
+          buildCounter:
+              (
+                context, {
+                required currentLength,
+                required isFocused,
+                maxLength,
+              }) => null,
           autofocus: true,
           decoration: const InputDecoration(
             labelText: 'Chat Name',
@@ -1833,7 +2029,9 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
             onPressed: () async {
               final newName = controller.text.trim();
               if (newName.isNotEmpty) {
-                await ref.read(chatProvider.notifier).editConversationName(convo.id, newName);
+                await ref
+                    .read(chatProvider.notifier)
+                    .editConversationName(convo.id, newName);
               }
               if (ctx.mounted) Navigator.pop(ctx);
             },
@@ -1856,7 +2054,7 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
           ],
         ),
         content: Text(
-          'Are you sure you want to delete "${convo.name ?? 'this chat'}"? All message history will be permanently deleted.',
+          'Are you sure you want to delete "${convo.name ?? 'this chat'}"? It will be removed from your inbox.',
         ),
         actions: [
           TextButton(
@@ -1866,9 +2064,17 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppTheme.error),
             onPressed: () async {
-              await ref.read(chatProvider.notifier).deleteConversation(convo.id);
+              await ref
+                  .read(chatProvider.notifier)
+                  .deleteConversation(convo.id);
               if (ctx.mounted) Navigator.pop(ctx);
               if (mounted) {
+                if (_activeConversationId == convo.id) {
+                  setState(() {
+                    _activeConversationId = null;
+                    _showDetailsPanel = false;
+                  });
+                }
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Conversation deleted')),
                 );

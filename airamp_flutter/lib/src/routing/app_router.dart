@@ -480,6 +480,17 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/admin/chat',
+                pageBuilder: (context, state) => AppPageTransitions.page(
+                  key: state.pageKey,
+                  child: const ChatListScreen(),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
       GoRoute(
@@ -621,9 +632,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Mandatory First-Login Password Change Guard:
       // If user must change password, strictly lock navigation to only their profile page.
       if (isAuth && authState.mustChangePassword) {
-        final profilePath = (authState.role == 'admin' || authState.role == 'super_admin')
-            ? '/admin/profile'
-            : (authState.role == 'teacher' ? '/teacher/profile' : '/student/profile');
+        final profilePath = authState.role == 'super_admin'
+            ? '/super-admin/profile'
+            : (authState.role == 'admin'
+                ? '/admin/profile'
+                : (authState.role == 'teacher'
+                    ? '/teacher/profile'
+                    : '/student/profile'));
         if (matched != profilePath) {
           return profilePath;
         }

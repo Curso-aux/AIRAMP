@@ -15,10 +15,7 @@ class StudentScaffold extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final currentUser = ref.watch(authProvider);
     final chatState = ref.watch(chatProvider);
-    final unreadChatCount = chatState.conversations.fold<int>(
-      0,
-      (sum, c) => sum + c.unreadCount,
-    );
+    final unreadChatCount = chatState.totalUnreadCount;
     if (currentUser?.mustChangePassword == true) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         context.go('/student/profile');

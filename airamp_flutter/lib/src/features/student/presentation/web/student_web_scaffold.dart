@@ -7,6 +7,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/theme_provider.dart';
 import '../../../../core/components/app_logo.dart';
 import '../../../auth/application/auth_provider.dart';
+import '../../../chat/application/chat_provider.dart';
 import '../components/student_announcements_sheet.dart';
 import '../components/student_schedule_widget.dart';
 import '../../../../core/components/offline_sync_status_pill.dart';
@@ -472,6 +473,16 @@ class _StudentWebScaffoldState extends ConsumerState<StudentWebScaffold> {
               children: List.generate(_navItems.length, (index) {
                 final item = _navItems[index];
                 final isSelected = activeIndex == index;
+                final isChatItem = item.route == '/student/chat';
+                final unreadCount = isChatItem
+                    ? ref.watch(chatProvider).totalUnreadCount
+                    : 0;
+
+                final iconWidget = Icon(
+                  isSelected ? item.activeIcon : item.icon,
+                  size: 20,
+                  color: isSelected ? _studentAccent : AppTheme.textSecondary,
+                );
 
                 final navItemWidget = InkWell(
                   onTap: () => _onSelectTab(index),
@@ -495,23 +506,16 @@ class _StudentWebScaffoldState extends ConsumerState<StudentWebScaffold> {
                     ),
                     child: isCollapsed
                         ? Center(
-                            child: Icon(
-                              isSelected ? item.activeIcon : item.icon,
-                              size: 20,
-                              color: isSelected
-                                  ? _studentAccent
-                                  : AppTheme.textSecondary,
-                            ),
+                            child: unreadCount > 0
+                                ? Badge.count(
+                                    count: unreadCount,
+                                    child: iconWidget,
+                                  )
+                                : iconWidget,
                           )
                         : Row(
                             children: [
-                              Icon(
-                                isSelected ? item.activeIcon : item.icon,
-                                size: 20,
-                                color: isSelected
-                                    ? _studentAccent
-                                    : AppTheme.textSecondary,
-                              ),
+                              iconWidget,
                               const SizedBox(width: 14),
                               Expanded(
                                 child: Text(
@@ -529,6 +533,25 @@ class _StudentWebScaffoldState extends ConsumerState<StudentWebScaffold> {
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
+                              if (unreadCount > 0)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: _studentAccent,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    unreadCount > 99 ? '99+' : '$unreadCount',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
                             ],
                           ),
                   ),

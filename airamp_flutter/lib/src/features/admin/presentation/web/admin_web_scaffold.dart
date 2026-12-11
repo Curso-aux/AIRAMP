@@ -7,6 +7,7 @@ import '../../../../core/animations/app_page_transitions.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/theme_provider.dart';
 import '../../../auth/application/auth_provider.dart';
+import '../../../chat/application/chat_provider.dart';
 import '../../data/admin_repository.dart';
 import 'components/admin_command_palette.dart';
 import '../../../../core/components/offline_sync_status_pill.dart';
@@ -36,54 +37,71 @@ class _AdminWebScaffoldState extends ConsumerState<AdminWebScaffold> {
       icon: Icons.analytics_outlined,
       activeIcon: Icons.analytics,
       route: '/admin/dashboard',
+      branchIndex: 0,
     ),
     AdminNavItem(
       label: 'Student Directory',
       icon: Icons.people_outline,
       activeIcon: Icons.people,
       route: '/admin/students',
+      branchIndex: 1,
     ),
     AdminNavItem(
       label: 'Faculty & Teachers',
       icon: Icons.badge_outlined,
       activeIcon: Icons.badge,
       route: '/admin/teachers',
+      branchIndex: 2,
     ),
     AdminNavItem(
       label: 'Subjects & Courses',
       icon: Icons.menu_book_outlined,
       activeIcon: Icons.menu_book,
       route: '/admin/subjects',
+      branchIndex: 3,
     ),
     AdminNavItem(
       label: 'Enrollment Keys',
       icon: Icons.key_outlined,
       activeIcon: Icons.key,
       route: '/admin/keys',
+      branchIndex: 4,
     ),
     AdminNavItem(
       label: 'Announcements & Inquiries',
       icon: Icons.campaign_outlined,
       activeIcon: Icons.campaign,
       route: '/admin/announcements',
+      branchIndex: 5,
+    ),
+    AdminNavItem(
+      label: 'Messages & Chat',
+      icon: Icons.chat_bubble_outline_rounded,
+      activeIcon: Icons.chat_bubble_rounded,
+      route: '/admin/chat',
+      branchIndex: 10,
+      isChat: true,
     ),
     AdminNavItem(
       label: 'Quiz Scores & Results',
       icon: Icons.assignment_turned_in_outlined,
       activeIcon: Icons.assignment_turned_in,
       route: '/admin/scores',
+      branchIndex: 6,
     ),
     AdminNavItem(
       label: 'Class Sections',
       icon: Icons.groups_outlined,
       activeIcon: Icons.groups,
       route: '/admin/sections',
+      branchIndex: 7,
     ),
     AdminNavItem(
       label: 'Class Schedules',
       icon: Icons.calendar_month_outlined,
       activeIcon: Icons.calendar_month,
       route: '/admin/schedules',
+      branchIndex: 8,
     ),
   ];
 
@@ -186,6 +204,17 @@ class _AdminWebScaffoldState extends ConsumerState<AdminWebScaffold> {
                     onTap: () {
                       Navigator.pop(sheetCtx);
                       _onSelectTab(5);
+                    },
+                  ),
+                  _buildHubTile(
+                    icon: Icons.chat_bubble_outline_rounded,
+                    activeIcon: Icons.chat_bubble_rounded,
+                    title: 'Messages & Chat',
+                    subtitle: 'Direct & section group messaging across campus',
+                    isSelected: currentIdx == 10,
+                    onTap: () {
+                      Navigator.pop(sheetCtx);
+                      _onSelectTab(10);
                     },
                   ),
                   _buildHubTile(
@@ -320,8 +349,8 @@ class _AdminWebScaffoldState extends ConsumerState<AdminWebScaffold> {
 
   String _getPageTitle() {
     final currentIndex = widget.navigationShell.currentIndex;
-    if (currentIndex >= 0 && currentIndex < _navItems.length) {
-      return _navItems[currentIndex].label;
+    for (final item in _navItems) {
+      if (item.branchIndex == currentIndex) return item.label;
     }
     if (currentIndex == 9) {
       return 'Admin Profile & Settings';
@@ -377,6 +406,22 @@ class _AdminWebScaffoldState extends ConsumerState<AdminWebScaffold> {
                         padding: EdgeInsets.symmetric(vertical: 10),
                         child: OfflineSyncStatusPill(compact: true),
                       ),
+                    IconButton(
+                      tooltip: 'Messages & Chat',
+                      icon: Builder(
+                        builder: (context) {
+                          final unread = ref.watch(chatProvider).totalUnreadCount;
+                          final icon = Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            color: AppTheme.text,
+                          );
+                          return unread > 0
+                              ? Badge.count(count: unread, child: icon)
+                              : icon;
+                        },
+                      ),
+                      onPressed: () => _onSelectTab(10),
+                    ),
                     IconButton(
                       tooltip: 'Search (Ctrl+K)',
                       icon: Icon(Icons.search, color: AppTheme.text),
@@ -937,12 +982,23 @@ class _AdminWebScaffoldState extends ConsumerState<AdminWebScaffold> {
                         child: Column(
                           children: List.generate(_navItems.length, (index) {
                             final item = _navItems[index];
-                            final isSelected = activeIndex == index;
+                            final isSelected = activeIndex == item.branchIndex;
+                            final unreadChatCount = item.isChat
+                                ? ref.watch(chatProvider).totalUnreadCount
+                                : 0;
+
+                            final iconWidget = Icon(
+                              isSelected ? item.activeIcon : item.icon,
+                              color: isSelected
+                                  ? (isDark ? AppTheme.primaryLight : AppTheme.primary)
+                                  : AppTheme.textSecondary,
+                              size: 20,
+                            );
 
                             final navItemWidget = InkWell(
                               onTap: () {
                                 if (isDrawer) Navigator.pop(context);
-                                _onSelectTab(index);
+                                _onSelectTab(item.branchIndex);
                               },
                               borderRadius: BorderRadius.circular(8),
                               child: Container(
@@ -962,13 +1018,12 @@ class _AdminWebScaffoldState extends ConsumerState<AdminWebScaffold> {
                                     SizedBox(
                                       width: 56,
                                       child: Center(
-                                        child: Icon(
-                                          isSelected ? item.activeIcon : item.icon,
-                                          color: isSelected
-                                              ? (isDark ? AppTheme.primaryLight : AppTheme.primary)
-                                              : AppTheme.textSecondary,
-                                          size: 20,
-                                        ),
+                                        child: (isCollapsed && unreadChatCount > 0)
+                                            ? Badge.count(
+                                                count: unreadChatCount,
+                                                child: iconWidget,
+                                              )
+                                            : iconWidget,
                                       ),
                                     ),
                                     // Label
@@ -987,6 +1042,28 @@ class _AdminWebScaffoldState extends ConsumerState<AdminWebScaffold> {
                                         ),
                                       ),
                                     ),
+                                    if (!isCollapsed && unreadChatCount > 0)
+                                      Container(
+                                        margin: const EdgeInsets.only(right: 10),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 7,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppTheme.primary,
+                                          borderRadius: BorderRadius.circular(10),
+                                        ),
+                                        child: Text(
+                                          unreadChatCount > 99
+                                              ? '99+'
+                                              : '$unreadChatCount',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ),
                                   ],
                                 ),
                               ),
@@ -1258,11 +1335,15 @@ class AdminNavItem {
   final IconData icon;
   final IconData activeIcon;
   final String route;
+  final int branchIndex;
+  final bool isChat;
 
   const AdminNavItem({
     required this.label,
     required this.icon,
     required this.activeIcon,
     required this.route,
+    required this.branchIndex,
+    this.isChat = false,
   });
 }

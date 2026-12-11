@@ -9,6 +9,8 @@ import '../../../core/components/user_avatar_widget.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../admin/data/admin_repository.dart';
 import '../../auth/application/auth_provider.dart';
+import '../../chat/application/chat_provider.dart';
+import '../../chat/presentation/chat_list_screen.dart';
 import '../data/super_admin_repository.dart';
 import 'super_admin_theme.dart';
 import '../../../core/components/app_logo.dart';
@@ -22,10 +24,7 @@ import '../../../core/utils/institutional_id_helper.dart';
 class SuperAdminPortalScreen extends ConsumerStatefulWidget {
   final int initialTabIndex;
 
-  const SuperAdminPortalScreen({
-    super.key,
-    this.initialTabIndex = 0,
-  });
+  const SuperAdminPortalScreen({super.key, this.initialTabIndex = 0});
 
   @override
   ConsumerState<SuperAdminPortalScreen> createState() =>
@@ -66,7 +65,9 @@ class _SuperAdminPortalScreenState
 
             void autoGenerateCode() {
               if (!isCodeManuallyEdited) {
-                final existingCodes = schools.map((s) => s['code']?.toString() ?? '').toList();
+                final existingCodes = schools
+                    .map((s) => s['code']?.toString() ?? '')
+                    .toList();
                 final generated = InstitutionalIdHelper.generateCampusCode(
                   campusName: nameCtrl.text,
                   existingCodes: existingCodes,
@@ -186,7 +187,9 @@ class _SuperAdminPortalScreenState
                               : 'Auto-generated institutional code',
                           helperStyle: TextStyle(
                             fontSize: 11,
-                            color: isCodeManuallyEdited ? Colors.amber.shade700 : gTheme.primary,
+                            color: isCodeManuallyEdited
+                                ? Colors.amber.shade700
+                                : gTheme.primary,
                           ),
                           prefixIcon: Icon(
                             Icons.tag_rounded,
@@ -195,7 +198,10 @@ class _SuperAdminPortalScreenState
                           ),
                           suffixIcon: isCodeManuallyEdited
                               ? IconButton(
-                                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                                  icon: const Icon(
+                                    Icons.refresh_rounded,
+                                    size: 18,
+                                  ),
                                   tooltip: 'Reset to auto-generated code',
                                   onPressed: () {
                                     setDialogState(() {
@@ -205,12 +211,20 @@ class _SuperAdminPortalScreenState
                                   },
                                 )
                               : Container(
-                                  margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  margin: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 8,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: gTheme.primarySubtle,
                                     borderRadius: BorderRadius.circular(4),
-                                    border: Border.all(color: gTheme.primaryBorder),
+                                    border: Border.all(
+                                      color: gTheme.primaryBorder,
+                                    ),
                                   ),
                                   child: Text(
                                     'AUTO',
@@ -257,7 +271,8 @@ class _SuperAdminPortalScreenState
                       const SizedBox(height: 12),
                       Builder(
                         builder: (context) {
-                          final isNarrowForm = MediaQuery.sizeOf(context).width < 500;
+                          final isNarrowForm =
+                              MediaQuery.sizeOf(context).width < 500;
                           final statusField = DropdownButtonFormField<String>(
                             initialValue: selectedStatus,
                             isExpanded: true,
@@ -282,11 +297,17 @@ class _SuperAdminPortalScreenState
                             items: const [
                               DropdownMenuItem(
                                 value: 'active',
-                                child: Text('Active Campus', overflow: TextOverflow.ellipsis),
+                                child: Text(
+                                  'Active Campus',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                               DropdownMenuItem(
                                 value: 'inactive',
-                                child: Text('Inactive / Onboarding', overflow: TextOverflow.ellipsis),
+                                child: Text(
+                                  'Inactive / Onboarding',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                             ],
                             onChanged: (val) => setDialogState(
@@ -294,9 +315,13 @@ class _SuperAdminPortalScreenState
                             ),
                           );
 
-                          final availableAdmins = admins.where(
-                            (a) => !schools.any((s) => s['admin_id'] == a['id']),
-                          ).toList();
+                          final availableAdmins = admins
+                              .where(
+                                (a) => !schools.any(
+                                  (s) => s['admin_id'] == a['id'],
+                                ),
+                              )
+                              .toList();
 
                           final adminField = DropdownButtonFormField<String?>(
                             initialValue: selectedAdminId,
@@ -322,7 +347,10 @@ class _SuperAdminPortalScreenState
                             items: [
                               const DropdownMenuItem(
                                 value: null,
-                                child: Text('None (Assign Later)', overflow: TextOverflow.ellipsis),
+                                child: Text(
+                                  'None (Assign Later)',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                               ...admins.map((a) {
                                 final aId = a['id'] as String;
@@ -331,7 +359,8 @@ class _SuperAdminPortalScreenState
                                   orElse: () => <String, dynamic>{},
                                 );
                                 final isAssigned = assignedSchool.isNotEmpty;
-                                final aName = a['full_name'] as String? ?? 'Admin';
+                                final aName =
+                                    a['full_name'] as String? ?? 'Admin';
 
                                 if (isAssigned) {
                                   final sCode = assignedSchool['code'] ?? '';
@@ -340,7 +369,10 @@ class _SuperAdminPortalScreenState
                                     enabled: false,
                                     child: Text(
                                       '$aName (Assigned to $sCode)',
-                                      style: TextStyle(color: gTheme.textMuted, fontSize: 12),
+                                      style: TextStyle(
+                                        color: gTheme.textMuted,
+                                        fontSize: 12,
+                                      ),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   );
@@ -350,7 +382,10 @@ class _SuperAdminPortalScreenState
                                   value: aId,
                                   child: Text(
                                     '$aName (Available)',
-                                    style: TextStyle(color: gTheme.textPrimary, fontWeight: FontWeight.w500),
+                                    style: TextStyle(
+                                      color: gTheme.textPrimary,
+                                      fontWeight: FontWeight.w500,
+                                    ),
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 );
@@ -367,19 +402,31 @@ class _SuperAdminPortalScreenState
                                   decoration: BoxDecoration(
                                     color: Colors.amber.withValues(alpha: 0.1),
                                     borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
+                                    border: Border.all(
+                                      color: Colors.amber.withValues(
+                                        alpha: 0.3,
+                                      ),
+                                    ),
                                   ),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Row(
                                         children: [
-                                          const Icon(Icons.info_outline, size: 16, color: Colors.amber),
+                                          const Icon(
+                                            Icons.info_outline,
+                                            size: 16,
+                                            color: Colors.amber,
+                                          ),
                                           const SizedBox(width: 6),
                                           Expanded(
                                             child: Text(
                                               'All existing administrator accounts are already assigned to other campuses. Each campus requires a dedicated administrator.',
-                                              style: TextStyle(fontSize: 11, color: gTheme.textSecondary),
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                color: gTheme.textSecondary,
+                                              ),
                                             ),
                                           ),
                                         ],
@@ -465,11 +512,15 @@ class _SuperAdminPortalScreenState
 
                     // Check if code is already in use
                     final existingSchools = ref.read(schoolsListProvider);
-                    if (existingSchools.any((s) => (s['code']?.toString().toUpperCase() ?? '') == code)) {
+                    if (existingSchools.any(
+                      (s) =>
+                          (s['code']?.toString().toUpperCase() ?? '') == code,
+                    )) {
                       AiraActionToast.showWarning(
                         context,
                         title: 'Identifier Code Exists',
-                        message: 'The campus identifier code "$code" is already taken. Please enter or generate a unique code.',
+                        message:
+                            'The campus identifier code "$code" is already taken. Please enter or generate a unique code.',
                       );
                       return;
                     }
@@ -484,7 +535,8 @@ class _SuperAdminPortalScreenState
                         AiraActionToast.showWarning(
                           context,
                           title: 'Administrator Unavailable',
-                          message: 'This account is already a campus admin in ${conflict['name']} (${conflict['code']}). Each campus requires a dedicated administrator. Please register or select another account.',
+                          message:
+                              'This account is already a campus admin in ${conflict['name']} (${conflict['code']}). Each campus requires a dedicated administrator. Please register or select another account.',
                         );
                         return;
                       }
@@ -506,7 +558,8 @@ class _SuperAdminPortalScreenState
                         AiraActionToast.showSuccess(
                           context,
                           title: 'Campus Registered',
-                          message: 'Registered campus "$name" ($code) successfully.',
+                          message:
+                              'Registered campus "$name" ($code) successfully.',
                         );
                       }
                     } catch (e) {
@@ -712,20 +765,27 @@ class _SuperAdminPortalScreenState
                                 ),
                                 tooltip: 'Auto-Generate Password',
                                 onPressed: () {
-                                  final gen = 'Admin@${DateTime.now().millisecondsSinceEpoch % 10000}!';
+                                  final gen =
+                                      'Admin@${DateTime.now().millisecondsSinceEpoch % 10000}!';
                                   passCtrl.text = gen;
                                   setDialogState(() {});
                                 },
                               ),
                               IconButton(
                                 icon: Icon(
-                                  obscurePass ? Icons.visibility_off : Icons.visibility,
+                                  obscurePass
+                                      ? Icons.visibility_off
+                                      : Icons.visibility,
                                   size: 18,
                                   color: gTheme.textSecondary,
                                 ),
-                                tooltip: obscurePass ? 'Show Password' : 'Hide Password',
+                                tooltip: obscurePass
+                                    ? 'Show Password'
+                                    : 'Hide Password',
                                 onPressed: () {
-                                  setDialogState(() => obscurePass = !obscurePass);
+                                  setDialogState(
+                                    () => obscurePass = !obscurePass,
+                                  );
                                 },
                               ),
                             ],
@@ -812,7 +872,9 @@ class _SuperAdminPortalScreenState
                               ),
                             ),
                             ...schools.map((s) {
-                              final hasAdmin = s['admin_id'] != null && s['admin_id'].toString().isNotEmpty;
+                              final hasAdmin =
+                                  s['admin_id'] != null &&
+                                  s['admin_id'].toString().isNotEmpty;
                               return DropdownMenuItem(
                                 value: s['id'] as String,
                                 child: Text(
@@ -851,7 +913,8 @@ class _SuperAdminPortalScreenState
                             AiraActionToast.showWarning(
                               context,
                               title: 'Validation Error',
-                              message: 'Name, email, and password are required.',
+                              message:
+                                  'Name, email, and password are required.',
                             );
                             return;
                           }
@@ -860,18 +923,29 @@ class _SuperAdminPortalScreenState
 
                           final schoolsList = ref.read(schoolsListProvider);
                           final chosenCampus = schoolsList.firstWhere(
-                            (s) => s['id'] == (selectedRole == 'super_admin' ? 'sch_main' : selectedSchool),
-                            orElse: () => {'name': 'Unassigned (Floating Admin)', 'code': 'NONE'},
+                            (s) =>
+                                s['id'] ==
+                                (selectedRole == 'super_admin'
+                                    ? 'sch_main'
+                                    : selectedSchool),
+                            orElse: () => {
+                              'name': 'Unassigned (Floating Admin)',
+                              'code': 'NONE',
+                            },
                           );
-                          final resolvedCampusName = selectedRole == 'super_admin'
+                          final resolvedCampusName =
+                              selectedRole == 'super_admin'
                               ? 'Global Master Jurisdiction (All Campuses)'
                               : (selectedSchool == 'unassigned'
-                                  ? 'Unassigned (Ready for assignment)'
-                                  : '${chosenCampus['name']} (${chosenCampus['code']})');
+                                    ? 'Unassigned (Ready for assignment)'
+                                    : '${chosenCampus['name']} (${chosenCampus['code']})');
 
-                          final targetSchoolScope = selectedRole == 'super_admin'
+                          final targetSchoolScope =
+                              selectedRole == 'super_admin'
                               ? 'sch_main'
-                              : (selectedSchool == 'unassigned' ? null : selectedSchool);
+                              : (selectedSchool == 'unassigned'
+                                    ? null
+                                    : selectedSchool);
 
                           try {
                             await ref
@@ -938,8 +1012,11 @@ class _SuperAdminPortalScreenState
     required String role,
     required String campusName,
   }) {
-    final roleTitle = role == 'super_admin' ? 'Super Administrator' : 'Campus Administrator';
-    final credentialsText = '''
+    final roleTitle = role == 'super_admin'
+        ? 'Super Administrator'
+        : 'Campus Administrator';
+    final credentialsText =
+        '''
 AIRAMP ACCESS CREDENTIALS
 Role: $roleTitle
 Full Name: $fullName
@@ -964,7 +1041,11 @@ Portal Login: https://aira-app-database.web.app/#/login?role=admin
                 color: gTheme.primarySubtle,
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Icon(Icons.mark_email_read_outlined, color: gTheme.primary, size: 24),
+              child: Icon(
+                Icons.mark_email_read_outlined,
+                color: gTheme.primary,
+                size: 24,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -981,10 +1062,7 @@ Portal Login: https://aira-app-database.web.app/#/login?role=admin
                   ),
                   Text(
                     'Credentials generated & email queued',
-                    style: TextStyle(
-                      color: gTheme.textSecondary,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: gTheme.textSecondary, fontSize: 12),
                   ),
                 ],
               ),
@@ -1012,7 +1090,10 @@ Portal Login: https://aira-app-database.web.app/#/login?role=admin
                     Expanded(
                       child: Text(
                         'An invitation email with access credentials and the portal URL has been queued to $email. You may also copy these details directly below.',
-                        style: TextStyle(fontSize: 12, color: gTheme.textPrimary),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: gTheme.textPrimary,
+                        ),
                       ),
                     ),
                   ],
@@ -1069,10 +1150,14 @@ Portal Login: https://aira-app-database.web.app/#/login?role=admin
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(),
                               onPressed: () {
-                                Clipboard.setData(ClipboardData(text: temporaryPassword));
+                                Clipboard.setData(
+                                  ClipboardData(text: temporaryPassword),
+                                );
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
-                                    content: Text('Password copied to clipboard'),
+                                    content: Text(
+                                      'Password copied to clipboard',
+                                    ),
                                     duration: Duration(seconds: 2),
                                   ),
                                 );
@@ -1207,6 +1292,8 @@ Portal Login: https://aira-app-database.web.app/#/login?role=admin
         return 'Security & Activity History';
       case 4:
         return 'My Profile & Account';
+      case 5:
+        return 'Messages & Chat';
       default:
         return 'Admin Portal';
     }
@@ -1224,26 +1311,38 @@ Portal Login: https://aira-app-database.web.app/#/login?role=admin
         'Overview & Metrics',
         Icons.dashboard_outlined,
         Icons.dashboard_rounded,
+        0,
       ),
       _NavDescriptor(
         'Campuses & Schools',
         Icons.account_balance_outlined,
         Icons.account_balance_rounded,
+        1,
       ),
       _NavDescriptor(
         'Administrator Accounts',
         Icons.admin_panel_settings_outlined,
         Icons.admin_panel_settings_rounded,
+        2,
       ),
       _NavDescriptor(
         'Security & Activity Log',
         Icons.verified_user_outlined,
         Icons.verified_user_rounded,
+        3,
+      ),
+      _NavDescriptor(
+        'Messages & Chat',
+        Icons.chat_bubble_outline_rounded,
+        Icons.chat_bubble_rounded,
+        5,
+        isChat: true,
       ),
       _NavDescriptor(
         'My Profile & Account',
         Icons.manage_accounts_outlined,
         Icons.manage_accounts_rounded,
+        4,
       ),
     ];
 
@@ -1292,13 +1391,35 @@ Portal Login: https://aira-app-database.web.app/#/login?role=admin
                     child: OfflineSyncStatusPill(compact: true),
                   ),
                 IconButton(
+                  tooltip: 'Messages & Chat',
+                  icon: Builder(
+                    builder: (context) {
+                      final unread = ref.watch(chatProvider).totalUnreadCount;
+                      final icon = Icon(
+                        _activeTabIndex == 5
+                            ? Icons.chat_bubble_rounded
+                            : Icons.chat_bubble_outline_rounded,
+                        color: _activeTabIndex == 5
+                            ? gTheme.primary
+                            : gTheme.textPrimary,
+                      );
+                      return unread > 0
+                          ? Badge.count(count: unread, child: icon)
+                          : icon;
+                    },
+                  ),
+                  onPressed: () => setState(() => _activeTabIndex = 5),
+                ),
+                IconButton(
                   icon: Icon(
                     isDark
                         ? Icons.light_mode_outlined
                         : Icons.dark_mode_outlined,
                     color: gTheme.textPrimary,
                   ),
-                  tooltip: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+                  tooltip: isDark
+                      ? 'Switch to Light Mode'
+                      : 'Switch to Dark Mode',
                   onPressed: () =>
                       ref.read(themeProvider.notifier).toggleTheme(),
                 ),
@@ -1348,7 +1469,11 @@ Portal Login: https://aira-app-database.web.app/#/login?role=admin
                       value: 'logout',
                       child: Row(
                         children: [
-                          Icon(Icons.logout_rounded, size: 16, color: gTheme.dangerText),
+                          Icon(
+                            Icons.logout_rounded,
+                            size: 16,
+                            color: gTheme.dangerText,
+                          ),
                           const SizedBox(width: 8),
                           Text(
                             'Sign Out',
@@ -1385,16 +1510,14 @@ Portal Login: https://aira-app-database.web.app/#/login?role=admin
             bottomNavigationBar: Container(
               decoration: BoxDecoration(
                 color: gTheme.surface,
-                border: Border(
-                  top: BorderSide(color: gTheme.border, width: 1),
-                ),
+                border: Border(top: BorderSide(color: gTheme.border, width: 1)),
               ),
               child: SafeArea(
                 top: false,
                 child: NavigationBar(
                   backgroundColor: gTheme.surface,
                   elevation: 0,
-                  selectedIndex: _activeTabIndex,
+                  selectedIndex: _activeTabIndex < 5 ? _activeTabIndex : 0,
                   onDestinationSelected: (idx) {
                     setState(() => _activeTabIndex = idx);
                   },
@@ -1503,6 +1626,8 @@ Portal Login: https://aira-app-database.web.app/#/login?role=admin
         return SuperAdminSecurityTab();
       case 4:
         return const SuperAdminProfileTab();
+      case 5:
+        return const ChatListScreen();
       default:
         return SuperAdminOverviewTab(
           onNavigateTab: (index) => setState(() => _activeTabIndex = index),
@@ -1700,12 +1825,21 @@ Portal Login: https://aira-app-database.web.app/#/login?role=admin
             itemCount: navItems.length,
             itemBuilder: (context, index) {
               final item = navItems[index];
-              final isSelected = _activeTabIndex == index;
+              final isSelected = _activeTabIndex == item.tabIndex;
+              final unreadChatCount = item.isChat
+                  ? ref.watch(chatProvider).totalUnreadCount
+                  : 0;
+
+              final iconWidget = Icon(
+                isSelected ? item.activeIcon : item.icon,
+                color: isSelected ? gTheme.primary : gTheme.textSecondary,
+                size: 19,
+              );
 
               final navItemWidget = InkWell(
                 onTap: () {
                   if (isDrawer) Navigator.pop(context);
-                  setState(() => _activeTabIndex = index);
+                  setState(() => _activeTabIndex = item.tabIndex);
                 },
                 borderRadius: BorderRadius.circular(8),
                 child: Container(
@@ -1735,13 +1869,12 @@ Portal Login: https://aira-app-database.web.app/#/login?role=admin
                       SizedBox(
                         width: 48,
                         child: Center(
-                          child: Icon(
-                            isSelected ? item.activeIcon : item.icon,
-                            color: isSelected
-                                ? gTheme.primary
-                                : gTheme.textSecondary,
-                            size: 19,
-                          ),
+                          child: (isCollapsed && unreadChatCount > 0)
+                              ? Badge.count(
+                                  count: unreadChatCount,
+                                  child: iconWidget,
+                                )
+                              : iconWidget,
                         ),
                       ),
                       Expanded(
@@ -1763,6 +1896,26 @@ Portal Login: https://aira-app-database.web.app/#/login?role=admin
                           ),
                         ),
                       ),
+                      if (!isCollapsed && unreadChatCount > 0)
+                        Container(
+                          margin: const EdgeInsets.only(right: 10),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: gTheme.primary,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            unreadChatCount > 99 ? '99+' : '$unreadChatCount',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -1797,7 +1950,10 @@ Portal Login: https://aira-app-database.web.app/#/login?role=admin
                 child: Tooltip(
                   message: 'My Profile & Account',
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: _activeTabIndex == 4
                           ? gTheme.primarySubtle
@@ -1839,7 +1995,8 @@ Portal Login: https://aira-app-database.web.app/#/login?role=admin
                                     children: [
                                       Expanded(
                                         child: Text(
-                                          currentUser?.fullName ?? 'Super Administrator',
+                                          currentUser?.fullName ??
+                                              'Super Administrator',
                                           style: TextStyle(
                                             fontSize: 12.5,
                                             fontWeight: FontWeight.bold,
@@ -1935,6 +2092,14 @@ class _NavDescriptor {
   final String title;
   final IconData icon;
   final IconData activeIcon;
+  final int tabIndex;
+  final bool isChat;
 
-  _NavDescriptor(this.title, this.icon, this.activeIcon);
+  _NavDescriptor(
+    this.title,
+    this.icon,
+    this.activeIcon,
+    this.tabIndex, {
+    this.isChat = false,
+  });
 }

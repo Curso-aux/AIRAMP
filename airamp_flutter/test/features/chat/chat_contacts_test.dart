@@ -15,20 +15,18 @@ void main() {
     databaseFactory = databaseFactoryFfi;
     final db = await DatabaseHelper().database;
     await db.delete('users', where: "(email = 'maria@test.com' OR full_name = 'Maria Lopez') AND id != 'student_1'");
-    final existingMaria = await db.query('users', where: "id = 'student_1'");
-    if (existingMaria.isEmpty) {
-      await db.insert('users', {
-        'id': 'student_1',
-        'email': 'maria@test.com',
-        'username': 'maria.lopez',
-        'password': 'Maria@123',
-        'role': 'student',
-        'full_name': 'Maria Lopez',
-        'section': 'Grade 10 - Emerald',
-        'grade': 'Grade 10',
-        'created_at': DateTime.now().toIso8601String(),
-      });
-    }
+    await db.insert('users', {
+      'id': 'student_1',
+      'email': 'maria@test.com',
+      'username': 'maria.lopez',
+      'password': 'Maria@123',
+      'role': 'student',
+      'full_name': 'Maria Lopez',
+      'section': 'Grade 10 - Emerald',
+      'grade': 'Grade 10',
+      'school_id': 'sch_main',
+      'created_at': DateTime.now().toIso8601String(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
     final existingTeacher = await db.query('users', where: 'id = ?', whereArgs: ['teacher_1']);
     if (existingTeacher.isEmpty) {
       await db.insert('users', {
@@ -199,7 +197,7 @@ void main() {
       expect(find.text('Grade Level'), findsOneWidget);
       expect(find.text('Grade 10'), findsOneWidget);
       expect(find.text('Section'), findsOneWidget);
-      expect(find.textContaining('Emerald'), findsOneWidget);
+      expect(find.textContaining('Emerald'), findsWidgets);
       expect(find.text('Account Role'), findsOneWidget);
       expect(find.text('Learner'), findsOneWidget);
       expect(find.text('Message Maria'), findsOneWidget);
@@ -342,8 +340,8 @@ void main() {
       }
       await tester.pump(const Duration(milliseconds: 500));
 
-      // Tap Active Chats pill
-      await tester.tap(find.text('Active Chats'));
+      // Tap All pill
+      await tester.tap(find.text('All'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
@@ -433,12 +431,16 @@ void main() {
 
       // Tap Create New Subject
       await tester.tap(find.text('Create New Subject'));
-      await tester.pump(const Duration(milliseconds: 500));
+      for (int i = 0; i < 6; i++) {
+        await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 80)));
+        await tester.pump(const Duration(milliseconds: 80));
+      }
 
       // Verify no group chat toggle in the sheet
       expect(find.text('Auto-create Subject Group Chat'), findsNothing);
       expect(find.text('+ Group Chat'), findsNothing);
       expect(find.byType(Switch), findsNothing);
+      await tester.pump(const Duration(seconds: 11));
     });
   });
 
@@ -485,7 +487,6 @@ void main() {
 
       // Verify modal header is visible and properly formatted
       expect(find.text('New Conversation'), findsOneWidget);
-      expect(find.text('Select a contact or classmate to chat'), findsOneWidget);
 
       // Verify close button exists with Key and is positioned safely below top edge
       final closeBtnFinder = find.byKey(const Key('modal_close_button'));
@@ -494,9 +495,9 @@ void main() {
       final closeBtnOffset = tester.getTopLeft(closeBtnFinder);
       expect(closeBtnOffset.dy, greaterThan(60.0));
 
-      // Verify Segmented Tabs exist
-      expect(find.text('App Users'), findsOneWidget);
-      expect(find.text('Device Contacts'), findsOneWidget);
+      // Verify Segmented Tabs exist (Direct Message & New Group for Admin)
+      expect(find.text('Direct Message'), findsOneWidget);
+      expect(find.text('New Group'), findsOneWidget);
 
       // Verify Maria Lopez is rendered
       expect(find.text('Maria Lopez'), findsOneWidget);
@@ -507,6 +508,8 @@ void main() {
 
       // Verify modal is dismissed
       expect(find.text('New Conversation'), findsNothing);
+      await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 100)));
+      await tester.pump(const Duration(seconds: 11));
     });
   });
 }

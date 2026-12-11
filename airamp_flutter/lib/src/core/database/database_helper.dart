@@ -323,6 +323,39 @@ class DatabaseHelper {
         'ALTER TABLE conversations ADD COLUMN participant_ids TEXT',
       );
     } catch (_) {}
+    // Chat v2 Messenger columns (idempotent upgrades for existing devices)
+    for (final sql in const [
+      'ALTER TABLE conversations ADD COLUMN is_muted INTEGER DEFAULT 0',
+      'ALTER TABLE conversations ADD COLUMN is_pinned INTEGER DEFAULT 0',
+      'ALTER TABLE conversations ADD COLUMN last_message_id TEXT',
+      'ALTER TABLE conversations ADD COLUMN last_message_text TEXT',
+      'ALTER TABLE conversations ADD COLUMN last_message_sender_id TEXT',
+      'ALTER TABLE conversations ADD COLUMN last_message_sender_name TEXT',
+      'ALTER TABLE conversations ADD COLUMN last_message_at TEXT',
+      'ALTER TABLE conversations ADD COLUMN updated_at TEXT',
+      'ALTER TABLE conversations ADD COLUMN avatar_url TEXT',
+      'ALTER TABLE conversations ADD COLUMN my_last_read_at TEXT',
+      'ALTER TABLE conversations ADD COLUMN other_last_read_at TEXT',
+      'ALTER TABLE conversations ADD COLUMN cleared_at TEXT',
+      'ALTER TABLE conversations ADD COLUMN hidden_at TEXT',
+      'ALTER TABLE messages ADD COLUMN sender_name TEXT',
+      'ALTER TABLE messages ADD COLUMN sender_role TEXT',
+      "ALTER TABLE messages ADD COLUMN message_type TEXT DEFAULT 'text'",
+      'ALTER TABLE messages ADD COLUMN attachment_url TEXT',
+      'ALTER TABLE messages ADD COLUMN attachment_name TEXT',
+      'ALTER TABLE messages ADD COLUMN attachment_size INTEGER',
+      'ALTER TABLE messages ADD COLUMN reply_to_id TEXT',
+      'ALTER TABLE messages ADD COLUMN reply_preview_text TEXT',
+      'ALTER TABLE messages ADD COLUMN reply_sender_name TEXT',
+      'ALTER TABLE messages ADD COLUMN edited_at TEXT',
+      'ALTER TABLE messages ADD COLUMN deleted_at TEXT',
+      'ALTER TABLE messages ADD COLUMN reactions_json TEXT',
+      "ALTER TABLE messages ADD COLUMN send_status TEXT DEFAULT 'sent'",
+    ]) {
+      try {
+        await db.execute(sql);
+      } catch (_) {}
+    }
     try {
       await db.execute('''
         CREATE TABLE IF NOT EXISTS schools (
@@ -866,12 +899,25 @@ class DatabaseHelper {
         name TEXT,
         subject_id INTEGER,
         is_archived INTEGER DEFAULT 0,
+        is_muted INTEGER DEFAULT 0,
+        is_pinned INTEGER DEFAULT 0,
         section_key TEXT,
         section_id INTEGER,
         room_admin_id TEXT,
         room_admin_name TEXT,
         participant_ids TEXT,
         school_id TEXT DEFAULT 'sch_main',
+        avatar_url TEXT,
+        last_message_id TEXT,
+        last_message_text TEXT,
+        last_message_sender_id TEXT,
+        last_message_sender_name TEXT,
+        last_message_at TEXT,
+        updated_at TEXT,
+        my_last_read_at TEXT,
+        other_last_read_at TEXT,
+        cleared_at TEXT,
+        hidden_at TEXT,
         created_at TEXT NOT NULL
       )
     ''');
@@ -882,7 +928,20 @@ class DatabaseHelper {
         id TEXT PRIMARY KEY,
         conversation_id TEXT NOT NULL,
         sender_id TEXT NOT NULL,
+        sender_name TEXT,
+        sender_role TEXT,
         text TEXT NOT NULL,
+        message_type TEXT DEFAULT 'text',
+        attachment_url TEXT,
+        attachment_name TEXT,
+        attachment_size INTEGER,
+        reply_to_id TEXT,
+        reply_preview_text TEXT,
+        reply_sender_name TEXT,
+        edited_at TEXT,
+        deleted_at TEXT,
+        reactions_json TEXT,
+        send_status TEXT DEFAULT 'sent',
         created_at TEXT NOT NULL,
         is_read INTEGER DEFAULT 0,
         FOREIGN KEY (conversation_id) REFERENCES conversations (id) ON DELETE CASCADE
@@ -1659,7 +1718,11 @@ class DatabaseHelper {
 
   Future<List<Map<String, dynamic>>> getConversations() async {
     final db = await database;
-    return await db.query('conversations', orderBy: 'created_at DESC');
+    return await db.query(
+      'conversations',
+      orderBy:
+          'COALESCE(is_pinned, 0) DESC, COALESCE(last_message_at, updated_at, created_at) DESC',
+    );
   }
 
   Future<Map<String, dynamic>?> getConversationBySubjectId(
@@ -1703,8 +1766,25 @@ class DatabaseHelper {
     final db = await database;
     final cleanKey = sectionKey.trim().toUpperCase();
     final convId = 'sec_chat_$cleanKey';
-    final now = DateTime.now().toIso8601String();
+    final now = DateTime.now().toUtc().toIso8601String();
     final displayName = '$sectionName Official Group';
+
+    // Resolve school_id from sections table when available
+    String resolvedSchoolId = 'sch_main';
+    try {
+      final secLookup = await db.query(
+        'sections',
+        columns: ['school_id'],
+        where: 'id = ? OR UPPER(enrollment_key) = ?',
+        whereArgs: [sectionId, cleanKey],
+        limit: 1,
+      );
+      if (secLookup.isNotEmpty &&
+          secLookup.first['school_id'] != null &&
+          secLookup.first['school_id'].toString().trim().isNotEmpty) {
+        resolvedSchoolId = secLookup.first['school_id'].toString().trim();
+      }
+    } catch (_) {}
 
     final initialParticipants = [teacherId.trim()];
     final participantIdsJson = jsonEncode(initialParticipants);
@@ -1718,9 +1798,10 @@ class DatabaseHelper {
       'room_admin_id': teacherId.trim(),
       'room_admin_name': teacherName.trim(),
       'participant_ids': participantIdsJson,
-      'school_id': 'sch_main',
+      'school_id': resolvedSchoolId,
       'is_archived': 0,
       'created_at': now,
+      'updated_at': now,
     };
 
     // 1. Save or update conversation in local SQLite
@@ -1753,45 +1834,38 @@ class DatabaseHelper {
         }, conflictAlgorithm: ConflictAlgorithm.ignore);
 
         try {
-          await FirestoreService().saveChatMessage(
+          await SupabaseService.instance.saveChatMessage(
             conversationId: convId,
             messageId: welcomeMsgId,
             data: {
               'id': welcomeMsgId,
               'conversation_id': convId,
+              'conversation_name': displayName,
               'sender_id': teacherId.trim(),
               'sender_name': teacherName.trim(),
               'text': welcomeText,
+              'content': welcomeText,
               'created_at': now,
-              'is_read': true,
             },
           );
         } catch (_) {}
       }
     }
 
-    // 3. Sync to Cloud Firestore
+    // 3. Sync section group chat & Room Admin to Supabase (Primary Chat Engine)
     try {
-      final cloudData = {
-        'id': convId,
-        'type': 'group',
-        'group_type': 'section',
-        'name': displayName,
-        'section_id': sectionId,
-        'section_key': cleanKey,
-        'section_name': sectionName,
-        'grade': grade ?? '',
-        'room': room ?? '',
-        'room_admin_id': teacherId.trim(),
-        'room_admin_name': teacherName.trim(),
-        'participants': initialParticipants,
-        'participant_ids': initialParticipants,
-        'created_at': now,
-        'updated_at': now,
-      };
-      await FirestoreService().saveDocument('conversations', convId, cloudData);
+      await SupabaseService.instance.upsertGroupConversation(
+        conversationId: convId,
+        name: displayName,
+        participantIds: initialParticipants,
+        sectionKey: cleanKey,
+        sectionId: sectionId,
+        roomAdminId: teacherId.trim(),
+        roomAdminName: teacherName.trim(),
+        schoolId: resolvedSchoolId,
+      );
     } catch (e) {
-      debugPrint('[DatabaseHelper] Cloud sync createSectionGroupChat note: $e');
+      debugPrint('[DatabaseHelper] Supabase createSectionGroupChat note: $e');
     }
 
     return convoData;
@@ -1883,15 +1957,14 @@ class DatabaseHelper {
         whereArgs: [convId],
       );
 
-      // Sync updated participant roster to Cloud Firestore
+      // Sync updated participant roster to Supabase (Primary Chat Engine)
       try {
-        await FirestoreService().saveDocument('conversations', convId, {
-          'participants': participants,
-          'participant_ids': participants,
-          'updated_at': DateTime.now().toIso8601String(),
-        });
+        await SupabaseService.instance.addConversationParticipants(
+          convId,
+          [cleanStudentId],
+        );
       } catch (e) {
-        debugPrint('[DatabaseHelper] Firestore autoJoinStudent error: $e');
+        debugPrint('[DatabaseHelper] Supabase autoJoinStudent note: $e');
       }
 
       // Automated announcement when a student joins the section group chat
@@ -1906,19 +1979,21 @@ class DatabaseHelper {
             studentRow?['name']?.toString() ??
             'A new student';
         final joinMsgId = 'msg_join_${cleanStudentId}_$convId';
-        final now = DateTime.now().toIso8601String();
+        final now = DateTime.now().toUtc().toIso8601String();
         final joinText = '$studentName has joined the group chat!';
 
         await db.insert('messages', {
           'id': joinMsgId,
           'conversation_id': convId,
           'sender_id': 'system',
+          'sender_name': 'System',
+          'message_type': 'system',
           'text': joinText,
           'created_at': now,
           'is_read': 1,
         }, conflictAlgorithm: ConflictAlgorithm.ignore);
 
-        await FirestoreService().saveChatMessage(
+        await SupabaseService.instance.saveChatMessage(
           conversationId: convId,
           messageId: joinMsgId,
           data: {
@@ -1927,8 +2002,8 @@ class DatabaseHelper {
             'sender_id': 'system',
             'sender_name': 'System',
             'text': joinText,
+            'content': joinText,
             'created_at': now,
-            'is_read': true,
           },
         );
       } catch (_) {}
@@ -2019,10 +2094,111 @@ class DatabaseHelper {
 
   Future<void> saveConversation(Map<String, dynamic> convo) async {
     final db = await database;
+    final id = convo['id']?.toString() ?? '';
+    if (id.isNotEmpty) {
+      final existing = await db.query(
+        'conversations',
+        where: 'id = ?',
+        whereArgs: [id],
+        limit: 1,
+      );
+      if (existing.isNotEmpty) {
+        final merged = Map<String, dynamic>.from(existing.first);
+        convo.forEach((k, v) {
+          if (v != null) {
+            merged[k] = v;
+          }
+        });
+        await db.insert(
+          'conversations',
+          merged,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+        return;
+      }
+    }
     await db.insert(
       'conversations',
       convo,
       conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> updateConversationPrefs(
+    String id, {
+    bool? isArchived,
+    bool? isMuted,
+    bool? isPinned,
+    String? myLastReadAt,
+    String? otherLastReadAt,
+    String? clearedAt,
+    String? hiddenAt,
+    bool clearHidden = false,
+  }) async {
+    final db = await database;
+    final values = <String, dynamic>{};
+    if (isArchived != null) values['is_archived'] = isArchived ? 1 : 0;
+    if (isMuted != null) values['is_muted'] = isMuted ? 1 : 0;
+    if (isPinned != null) values['is_pinned'] = isPinned ? 1 : 0;
+    if (myLastReadAt != null) values['my_last_read_at'] = myLastReadAt;
+    if (otherLastReadAt != null) values['other_last_read_at'] = otherLastReadAt;
+    if (clearedAt != null) values['cleared_at'] = clearedAt;
+    if (clearHidden) {
+      values['hidden_at'] = null;
+    } else if (hiddenAt != null) {
+      values['hidden_at'] = hiddenAt;
+    }
+    if (values.isEmpty) return;
+    await db.update(
+      'conversations',
+      values,
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<void> updateConversationSummary(
+    String id, {
+    String? lastMessageId,
+    String? lastMessageText,
+    String? lastMessageSenderId,
+    String? lastMessageSenderName,
+    String? lastMessageAt,
+  }) async {
+    final db = await database;
+    final values = <String, dynamic>{};
+    if (lastMessageId != null) values['last_message_id'] = lastMessageId;
+    if (lastMessageText != null) values['last_message_text'] = lastMessageText;
+    if (lastMessageSenderId != null) {
+      values['last_message_sender_id'] = lastMessageSenderId;
+    }
+    if (lastMessageSenderName != null) {
+      values['last_message_sender_name'] = lastMessageSenderName;
+    }
+    if (lastMessageAt != null) {
+      values['last_message_at'] = lastMessageAt;
+      values['updated_at'] = lastMessageAt;
+    }
+    if (values.isEmpty) return;
+    await db.update(
+      'conversations',
+      values,
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  Future<void> updateMessageFields(
+    String id,
+    Map<String, dynamic> fields,
+  ) async {
+    if (fields.isEmpty) return;
+    final db = await database;
+    await db.update(
+      'messages',
+      fields,
+      where: 'id = ?',
+      whereArgs: [id],
     );
   }
 
@@ -2098,10 +2274,34 @@ class DatabaseHelper {
 
   Future<void> saveMessage(Map<String, dynamic> msg) async {
     final db = await database;
-    await db.insert(
-      'messages',
-      msg,
-      conflictAlgorithm: ConflictAlgorithm.replace,
+    final msgId = msg['id']?.toString() ?? '';
+    final sanitized = Map<String, dynamic>.from(msg);
+
+    // Atomic single-statement upsert: never races with concurrent getMessages()
+    // and preserves existing local is_read = 1 & reactions_json if already set.
+    final cols = sanitized.keys.toList();
+    final placeholders = List.filled(cols.length, '?').join(', ');
+    final args = cols.map((c) => sanitized[c]).toList();
+    final updateClauses = <String>[];
+    for (final col in cols) {
+      if (col == 'id') continue;
+      if (col == 'is_read') {
+        updateClauses.add(
+          'is_read = CASE WHEN messages.is_read = 1 THEN 1 ELSE excluded.is_read END',
+        );
+      } else if (col == 'reactions_json') {
+        updateClauses.add(
+          'reactions_json = COALESCE(excluded.reactions_json, messages.reactions_json)',
+        );
+      } else {
+        updateClauses.add('$col = excluded.$col');
+      }
+    }
+
+    await db.rawInsert(
+      'INSERT INTO messages (${cols.join(', ')}) VALUES ($placeholders) '
+      'ON CONFLICT(id) DO UPDATE SET ${updateClauses.join(', ')}',
+      args,
     );
 
     // On Web (in-memory SQLite), mirror immediately to localStorage so refresh never loses past messages
@@ -2115,9 +2315,11 @@ class DatabaseHelper {
             list = jsonDecode(cached);
           } catch (_) {}
         }
-        final msgId = msg['id']?.toString() ?? '';
         list.removeWhere((item) => item is Map && item['id'] == msgId);
-        list.add(Map<String, dynamic>.from(msg));
+        list.add(Map<String, dynamic>.from(sanitized));
+        if (list.length > 500) {
+          list = list.sublist(list.length - 500);
+        }
         await prefs.setString(
           'local_cached_chat_messages_v1',
           jsonEncode(list),
@@ -2193,9 +2395,24 @@ class DatabaseHelper {
 
     for (final row in rows) {
       final id = row['id'] as String;
-      final matchingUsers = userIds.where((uId) => id.contains(uId)).toList();
-      if (matchingUsers.length == 2) {
-        final sorted = [matchingUsers[0], matchingUsers[1]]..sort();
+      // Exact delimiter match instead of substring contains() so IDs like
+      // 'student_1' and 'student_10' never collide!
+      String? userA;
+      String? userB;
+      outer:
+      for (int i = 0; i < userIds.length; i++) {
+        for (int j = i + 1; j < userIds.length; j++) {
+          final a = userIds[i];
+          final b = userIds[j];
+          if (id == 'dm_${a}_$b' || id == 'dm_${b}_$a') {
+            userA = a;
+            userB = b;
+            break outer;
+          }
+        }
+      }
+      if (userA != null && userB != null) {
+        final sorted = [userA, userB]..sort();
         final canonicalId = 'dm_${sorted[0]}_${sorted[1]}';
         if (id != canonicalId) {
           final existingCanonical = await db.query(
@@ -2206,7 +2423,10 @@ class DatabaseHelper {
           if (existingCanonical.isEmpty) {
             await db.update(
               'conversations',
-              {'id': canonicalId},
+              {
+                'id': canonicalId,
+                'participant_ids': jsonEncode(sorted),
+              },
               where: 'id = ?',
               whereArgs: [id],
             );
@@ -2218,6 +2438,14 @@ class DatabaseHelper {
             {'conversation_id': canonicalId},
             where: 'conversation_id = ?',
             whereArgs: [id],
+          );
+        } else if (row['participant_ids'] == null ||
+            row['participant_ids'].toString().trim().isEmpty) {
+          await db.update(
+            'conversations',
+            {'participant_ids': jsonEncode(sorted)},
+            where: 'id = ?',
+            whereArgs: [canonicalId],
           );
         }
       }

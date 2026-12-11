@@ -245,7 +245,96 @@ class SupabaseService {
     }
   }
 
-  /// Sync messages from Supabase to local SQLite
+  /// Syncs a section/subject group chat and its participants to Supabase.
+  Future<void> upsertGroupConversation({
+    required String conversationId,
+    required String name,
+    required List<String> participantIds,
+    String? sectionKey,
+    int? sectionId,
+    String? roomAdminId,
+    String? roomAdminName,
+    String schoolId = 'sch_main',
+  }) async {
+    if (!isInitialized) return;
+    final nowUtc = DateTime.now().toUtc().toIso8601String();
+    try {
+      await client!.from('conversations').upsert({
+        'id': conversationId,
+        'is_group': true,
+        'type': 'group',
+        'title': name,
+        'section_key': sectionKey,
+        'section_id': sectionId,
+        'room_admin_id': roomAdminId,
+        'room_admin_name': roomAdminName,
+        'school_id': schoolId,
+        'updated_at': nowUtc,
+      }, onConflict: 'id');
+    } catch (_) {
+      try {
+        await client!.from('conversations').upsert({
+          'id': conversationId,
+          'is_group': true,
+          'title': name,
+        }, onConflict: 'id');
+      } catch (e) {
+        debugPrint('[SupabaseService] upsertGroupConversation note: $e');
+      }
+    }
+
+    if (participantIds.isNotEmpty) {
+      await addConversationParticipants(
+        conversationId,
+        participantIds,
+        adminUserId: roomAdminId,
+      );
+    }
+  }
+
+  /// Adds one or more participants to a conversation in Supabase.
+  Future<void> addConversationParticipants(
+    String conversationId,
+    List<String> userIds, {
+    String? adminUserId,
+  }) async {
+    if (!isInitialized || userIds.isEmpty) return;
+    final cleanIds = userIds
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toSet()
+        .toList();
+    if (cleanIds.isEmpty) return;
+    final nowUtc = DateTime.now().toUtc().toIso8601String();
+    try {
+      await client!.from('conversation_participants').upsert(
+        cleanIds
+            .map(
+              (uid) => {
+                'conversation_id': conversationId,
+                'user_id': uid,
+                'role': uid == adminUserId ? 'admin' : 'member',
+                'joined_at': nowUtc,
+              },
+            )
+            .toList(),
+        onConflict: 'conversation_id,user_id',
+      );
+    } catch (_) {
+      try {
+        await client!.from('conversation_participants').upsert(
+          cleanIds
+              .map((uid) => {'conversation_id': conversationId, 'user_id': uid})
+              .toList(),
+          onConflict: 'conversation_id,user_id',
+        );
+      } catch (e) {
+        debugPrint('[SupabaseService] addConversationParticipants note: $e');
+      }
+    }
+  }
+
+  /// Sync messages from Supabase to local SQLite (preserving local read flags)
   Future<void> syncCloudMessagesForConversation(String conversationId) async {
     if (!isInitialized) return;
 
@@ -261,15 +350,31 @@ class SupabaseService {
         final id = m['id']?.toString() ?? '';
         final text = m['text']?.toString() ?? m['content']?.toString() ?? '';
         final senderId = m['sender_id']?.toString() ?? '';
-        final createdAt = m['created_at']?.toString() ?? DateTime.now().toIso8601String();
-        if (id.isNotEmpty && text.isNotEmpty) {
+        final createdAt =
+            m['created_at']?.toString() ?? DateTime.now().toUtc().toIso8601String();
+        final attachmentUrl = m['attachment_url']?.toString();
+        final deletedAt = m['deleted_at']?.toString();
+        if (id.isNotEmpty &&
+            (text.isNotEmpty ||
+                (attachmentUrl != null && attachmentUrl.isNotEmpty) ||
+                deletedAt != null)) {
           await db.saveMessage({
             'id': id,
             'conversation_id': conversationId,
             'sender_id': senderId,
+            'sender_name': m['sender_name']?.toString(),
+            'sender_role': m['sender_role']?.toString(),
             'text': text,
+            'message_type': m['message_type']?.toString() ?? 'text',
+            'attachment_url': attachmentUrl,
+            'attachment_name': m['attachment_name']?.toString(),
+            'attachment_size': m['attachment_size'],
+            'reply_to_id': m['reply_to_id']?.toString(),
+            'reply_preview_text': m['reply_preview_text']?.toString(),
+            'reply_sender_name': m['reply_sender_name']?.toString(),
+            'edited_at': m['edited_at']?.toString(),
+            'deleted_at': deletedAt,
             'created_at': createdAt,
-            'is_read': 0,
           });
         }
       }
@@ -285,7 +390,8 @@ class SupabaseService {
     required String content,
     String? attachmentUrl,
   }) async {
-    final msgId = 'msg_${DateTime.now().millisecondsSinceEpoch}';
+    final nowUtc = DateTime.now().toUtc();
+    final msgId = 'msg_${nowUtc.millisecondsSinceEpoch}';
     await saveChatMessage(
       conversationId: conversationId,
       messageId: msgId,
@@ -295,7 +401,7 @@ class SupabaseService {
         'text': content,
         'content': content,
         'attachment_url': attachmentUrl,
-        'created_at': DateTime.now().toIso8601String(),
+        'created_at': nowUtc.toIso8601String(),
       },
     );
   }

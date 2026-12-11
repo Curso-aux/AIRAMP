@@ -68,8 +68,10 @@ class NotificationNotifier extends Notifier<NotificationState> {
   }
 
   Future<void> loadNotifications() async {
+    if (!ref.mounted) return;
     final user = ref.read(authProvider);
     if (user == null) {
+      if (!ref.mounted) return;
       state = const NotificationState();
       return;
     }
@@ -77,7 +79,9 @@ class NotificationNotifier extends Notifier<NotificationState> {
     try {
       // Sync latest cloud events from Supabase first
       await NotificationSyncService().syncFromSupabaseNow(userId: user.id);
+      if (!ref.mounted) return;
       final rawList = await _db.getNotificationsForUser(user.id);
+      if (!ref.mounted) return;
       final list = rawList.map((m) => AppNotification.fromMap(m)).toList();
       final unread = list.where((n) => !n.isRead && n.type != 'chat' && n.type != 'group_chat').length;
 
@@ -87,6 +91,7 @@ class NotificationNotifier extends Notifier<NotificationState> {
         isLoading: false,
       );
     } catch (_) {
+      if (!ref.mounted) return;
       state = state.copyWith(isLoading: false);
     }
   }
@@ -137,6 +142,7 @@ class NotificationNotifier extends Notifier<NotificationState> {
       );
 
       // Only add to in-memory state if this notification belongs to currently logged-in user
+      if (!ref.mounted) return notif;
       final currentUser = ref.read(authProvider);
       if (currentUser != null && currentUser.id == targetUserId) {
         final isChatNoise = notif.type == 'chat' || notif.type == 'group_chat';
