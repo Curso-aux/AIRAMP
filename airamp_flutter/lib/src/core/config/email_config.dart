@@ -32,7 +32,7 @@ class EmailConfig {
   static const String emulatorBridgeUrl = 'http://10.0.2.2:8088/send-email';
   static const String cloudBridgeUrl = String.fromEnvironment(
     'SMTP_BRIDGE_URL',
-    defaultValue: 'https://aira-smtp-bridge.onrender.com/send-email',
+    defaultValue: 'https://aira-smtp-bridge-client.onrender.com/send-email',
   );
 }
 

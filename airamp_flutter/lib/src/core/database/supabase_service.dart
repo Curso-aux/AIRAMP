@@ -13,8 +13,8 @@ class SupabaseService {
   static SupabaseService get instance => _instance;
   SupabaseService._internal();
 
-  static const String supabaseUrl = 'https://rwwbqcadfsevazgquier.supabase.co';
-  static const String supabasePublishableKey = 'sb_publishable_YdkBZMTJZPEsB6rJM3bpQg_-rJf4zMw';
+  static const String supabaseUrl = 'https://fgxmlymdrmyygaxnmdjn.supabase.co';
+  static const String supabasePublishableKey = 'sb_publishable_hfIQefCIiXMPVhtnVlwV6w__3XnBv6I';
 
   /// Whether Supabase has been initialized in this application lifecycle
   bool get isInitialized {

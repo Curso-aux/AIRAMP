@@ -11,11 +11,11 @@ class CloudflareR2Service {
   static CloudflareR2Service get instance => _instance;
   CloudflareR2Service._internal();
 
-  static const String accountId = '04f40ee82af58f1db27171ca2c8cd61e';
+  static const String accountId = 'feabb30d0c186b5fb50f35b02999e536';
   static const String bucketName = 'aira-storage';
-  static const String accessKeyId = '8ea943afd7c3f6ff3c6dde7ff99e8555';
-  static const String secretAccessKey = '2e2f32b961564b47ddca2d6cfdacef87a690b6cb3d16b72d72a70334f4c31fed';
-  static const String publicDevUrl = 'https://pub-4e41421375a34cc8b467d100681fa8e0.r2.dev';
+  static const String accessKeyId = '54a577da387542ac74fc0da0ccf29140';
+  static const String secretAccessKey = '1c09539ab4f5efee8628a878d9e8018cae0102feac1d2040f5160565902c62e9';
+  static const String publicDevUrl = 'https://pub-9ae6b7cfe82042999b5c0f74365fa69b.r2.dev';
 
   final Dio _dio = Dio(
     BaseOptions(
