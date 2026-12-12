@@ -26,12 +26,13 @@ final studentCoursesProvider =
 class StudentCoursesNotifier extends Notifier<List<Map<String, dynamic>>> {
   @override
   List<Map<String, dynamic>> build() {
+    ref.watch(authProvider);
     _loadCourses();
     return [];
   }
 
   String? _getStudentId() {
-    final user = ref.watch(authProvider);
+    final user = ref.read(authProvider);
     return user?.id;
   }
 
@@ -158,12 +159,13 @@ final availableCoursesProvider =
 class AvailableCoursesNotifier extends Notifier<List<Map<String, dynamic>>> {
   @override
   List<Map<String, dynamic>> build() {
+    ref.watch(authProvider);
     _loadAvailable();
     return [];
   }
 
   String? _getStudentId() {
-    final user = ref.watch(authProvider);
+    final user = ref.read(authProvider);
     return user?.id;
   }
 
@@ -192,6 +194,7 @@ final studentProgressProvider =
 class StudentProgressNotifier extends Notifier<Map<String, dynamic>> {
   @override
   Map<String, dynamic> build() {
+    ref.watch(authProvider);
     loadProgress();
     return {
       'activeCourses': 0,
@@ -206,7 +209,7 @@ class StudentProgressNotifier extends Notifier<Map<String, dynamic>> {
   }
 
   String? _getStudentId() {
-    final user = ref.watch(authProvider);
+    final user = ref.read(authProvider);
     return user?.id;
   }
 
@@ -316,6 +319,7 @@ class StudentQuizAssignmentsNotifier
 
   @override
   List<Map<String, dynamic>> build() {
+    ref.watch(authProvider);
     loadAssignedQuizzes();
     return [];
   }
@@ -357,6 +361,7 @@ class StudentQuizAttemptsNotifier extends Notifier<List<Map<String, dynamic>>> {
 
   @override
   List<Map<String, dynamic>> build() {
+    ref.watch(authProvider);
     loadAttempts();
     return [];
   }
@@ -383,18 +388,29 @@ class StudentQuizAttemptsNotifier extends Notifier<List<Map<String, dynamic>>> {
 
   Future<void> resetQuizAttempt({
     required int quizId,
+    String? targetStudentId,
     int? loId,
     int? subjectId,
   }) async {
     final user = ref.read(authProvider);
-    if (user == null || (user.role != 'teacher' && user.role != 'admin')) {
+    if (user == null ||
+        (user.role != 'teacher' &&
+            user.role != 'admin' &&
+            user.role != 'super_admin')) {
       throw Exception(
         'Only instructors or administrators are permitted to reset quiz attempts.',
       );
     }
 
-    final studentId = _getStudentId();
-    if (studentId == null) return;
+    final studentId =
+        (targetStudentId != null && targetStudentId.trim().isNotEmpty)
+            ? targetStudentId.trim()
+            : _getStudentId();
+    if (studentId == null || studentId == user.id) {
+      throw ArgumentError(
+        'targetStudentId is required when resetting a student quiz attempt.',
+      );
+    }
 
     if (quizId > 0) {
       await DatabaseHelper().resetStudentQuizAttempt(
@@ -408,10 +424,13 @@ class StudentQuizAttemptsNotifier extends Notifier<List<Map<String, dynamic>>> {
       );
     }
 
+    if (!ref.mounted) return;
     await loadAttempts(subjectId: _activeSubjectFilter);
+    if (!ref.mounted) return;
     ref.invalidate(studentQuizAssignmentsProvider);
     ref.invalidate(studentCoursesProvider);
     ref.invalidate(studentProgressProvider);
+    ref.invalidate(studentFourTierAnalyticsProvider);
     ref.invalidate(teacherScoresProvider);
     ref.invalidate(teacherDashboardProvider);
     ref.invalidate(adminAnalyticsProvider);
@@ -488,9 +507,11 @@ class StudentQuizAttemptsNotifier extends Notifier<List<Map<String, dynamic>>> {
         );
 
     await loadAttempts(subjectId: _activeSubjectFilter);
+    if (!ref.mounted) return;
     ref.invalidate(studentQuizAssignmentsProvider);
     ref.invalidate(studentCoursesProvider);
     ref.invalidate(studentProgressProvider);
+    ref.invalidate(studentFourTierAnalyticsProvider);
     ref.invalidate(teacherScoresProvider);
     ref.invalidate(teacherDashboardProvider);
     ref.invalidate(adminAnalyticsProvider);
@@ -547,9 +568,11 @@ class StudentQuizAttemptsNotifier extends Notifier<List<Map<String, dynamic>>> {
         );
 
     await loadAttempts(subjectId: _activeSubjectFilter);
+    if (!ref.mounted) return;
     ref.invalidate(studentQuizAssignmentsProvider);
     ref.invalidate(studentCoursesProvider);
     ref.invalidate(studentProgressProvider);
+    ref.invalidate(studentFourTierAnalyticsProvider);
     ref.invalidate(teacherScoresProvider);
     ref.invalidate(teacherDashboardProvider);
     ref.invalidate(adminAnalyticsProvider);

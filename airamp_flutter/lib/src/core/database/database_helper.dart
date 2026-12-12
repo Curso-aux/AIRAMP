@@ -23,6 +23,7 @@ import '../../features/notifications/application/device_notification_service.dar
 class DatabaseHelper {
   static final DatabaseHelper _instance = DatabaseHelper._internal();
   static Database? _database;
+  static Future<Database>? _dbInitFuture;
   static bool _isSyncingCurriculum = false;
   static int _notifSeq = 0;
 
@@ -41,6 +42,7 @@ class DatabaseHelper {
   @visibleForTesting
   static void resetForTesting() {
     _database = null;
+    _dbInitFuture = null;
   }
 
   factory DatabaseHelper() => _instance;
@@ -70,8 +72,16 @@ class DatabaseHelper {
 
   Future<Database> get database async {
     if (_database != null) return _database!;
-    _database = await _initDatabase();
-    return _database!;
+    if (_dbInitFuture != null) return await _dbInitFuture!;
+    final future = _initDatabase();
+    _dbInitFuture = future;
+    try {
+      _database = await future;
+      return _database!;
+    } catch (e) {
+      _dbInitFuture = null;
+      rethrow;
+    }
   }
 
   Future<void> _onDatabaseOpen(Database db) async {
@@ -369,22 +379,6 @@ class DatabaseHelper {
           created_at TEXT NOT NULL
         )
       ''');
-      final existingMain = await db.query(
-        'schools',
-        where: 'id = ?',
-        whereArgs: ['sch_main'],
-      );
-      if (existingMain.isEmpty) {
-        await db.insert('schools', {
-          'id': 'sch_main',
-          'name': 'AIRAMP Demonstration High School',
-          'code': 'ADM-01',
-          'address': 'DepEd Campus, Manila, Philippines',
-          'admin_id': null,
-          'status': 'active',
-          'created_at': DateTime.now().toIso8601String(),
-        });
-      }
       try {
         await db.execute(
           "ALTER TABLE schools ADD COLUMN academic_year TEXT DEFAULT 'AY 2025-2026'",
@@ -445,23 +439,6 @@ class DatabaseHelper {
       }
     } catch (_) {}
     try {
-      final existingSchool = await db.query(
-        'schools',
-        where: 'id = ?',
-        whereArgs: ['sch_main'],
-      );
-      if (existingSchool.isEmpty) {
-        await db.insert('schools', {
-          'id': 'sch_main',
-          'name': 'AIRAMP Demonstration High School',
-          'code': 'ADM-01',
-          'address': 'DepEd Campus, Manila, Philippines',
-          'status': 'active',
-          'created_at': DateTime.now().toIso8601String(),
-        });
-      }
-    } catch (_) {}
-    try {
       await db.execute('''
         CREATE TABLE IF NOT EXISTS class_schedules (
           id TEXT PRIMARY KEY,
@@ -516,44 +493,6 @@ class DatabaseHelper {
           created_at TEXT NOT NULL
         )
       ''');
-    } catch (_) {}
-    try {
-      final existingHubs =
-          Sqflite.firstIntValue(
-            await db.rawQuery('SELECT COUNT(*) FROM offline_hubs'),
-          ) ??
-          0;
-      if (existingHubs == 0) {
-        final now = DateTime.now().toIso8601String();
-        await db.insert('offline_hubs', {
-          'id': 'hub_seed_1',
-          'hub_id': 'AIRAMP-HUB-01',
-          'hub_name': 'Main Science Lab Station',
-          'school_id': 'sch_main',
-          'ip_address': '192.168.4.1',
-          'mac_address': 'E8:6B:EA:D4:5A:01',
-          'firmware_version': 'v2.4.1-GZIP',
-          'status': 'online',
-          'section_name': 'Grade 10 - Emerald',
-          'last_ping_at': now,
-          'last_sync_at': now,
-          'created_at': now,
-        });
-        await db.insert('offline_hubs', {
-          'id': 'hub_seed_2',
-          'hub_id': 'AIRAMP-HUB-02',
-          'hub_name': 'Senior High Building Hub',
-          'school_id': 'sch_main',
-          'ip_address': '192.168.4.2',
-          'mac_address': 'E8:6B:EA:D4:5A:02',
-          'firmware_version': 'v2.4.1-GZIP',
-          'status': 'online',
-          'section_name': 'STEM 12-A',
-          'last_ping_at': now,
-          'last_sync_at': now,
-          'created_at': now,
-        });
-      }
     } catch (_) {}
     try {
       await db.execute('''
@@ -733,7 +672,7 @@ class DatabaseHelper {
 
     // Seed default authentic root super administrator with salted hash
     await db.insert('users', {
-      'id': 'super_admin_christian',
+      'id': 'SA-000-0001',
       'email': 'evangelistachristian88@gmail.com',
       'username': 'Christian Evangelista',
       'password': hashPassword('Admin@123', saltChristian),
@@ -3355,7 +3294,7 @@ class DatabaseHelper {
     final subs = await db.rawQuery(
       '''
       SELECT s.*,
-             COALESCE(s.score, s.grade, 0) as score,
+             COALESCE(s.score, s.grade) as score,
              COALESCE(s.is_late, 0) as is_late,
              a.title as assignment_title,
              a.due_date,
@@ -3410,7 +3349,7 @@ class DatabaseHelper {
       final sAvg = sAttempts.isNotEmpty
           ? (sSum / sAttempts.length).round()
           : 0;
-      final totalL = (s['total_los'] as int?) ?? 4;
+      final totalL = (s['total_los'] as int?) ?? 0;
       final compL = (s['completed_los'] as int?) ?? 0;
       subjectAttainments.add({
         'id': sId,
@@ -3418,7 +3357,7 @@ class DatabaseHelper {
         'code': sCode.isNotEmpty ? sCode : sName,
         'avgScore': sAvg,
         'attemptsCount': sAttempts.length,
-        'totalLos': totalL > 0 ? totalL : 4,
+        'totalLos': totalL,
         'completedLos': compL,
       });
     }
@@ -4262,8 +4201,11 @@ class DatabaseHelper {
 
     final allUsers = await db.query('users');
 
-    // 1. Filter Users by role, section, and student category
+    // 1. Filter Users by active status, school, role, section, and student category
     final users = allUsers.where((u) {
+      if (u['is_archived'] == 1 || u['is_archived'] == true) {
+        return false;
+      }
       if (schoolId != null && schoolId.isNotEmpty) {
         final uSchool = (u['school_id'] as String? ?? '').trim();
         if (schoolId == 'sch_main') {
@@ -4450,17 +4392,42 @@ class DatabaseHelper {
       startDate = DateTime(now.year, now.month, 1);
     }
 
-    // 5. Filter Quiz Attempts (AND logic: matching students, subject, and timeframe)
+    // Optional academic year date window (e.g., "SY 2025-2026" -> Jun 1, 2025 .. May 31, 2026)
+    DateTime? ayStart;
+    DateTime? ayEnd;
+    if (academicYear != null &&
+        academicYear.isNotEmpty &&
+        academicYear != 'All Years' &&
+        academicYear != 'All Academic Years') {
+      final match = RegExp(r'(\d{4})\s*[-–]\s*(\d{4})').firstMatch(academicYear);
+      if (match != null) {
+        final y1 = int.tryParse(match.group(1)!);
+        final y2 = int.tryParse(match.group(2)!);
+        if (y1 != null && y2 != null) {
+          ayStart = DateTime(y1, 6, 1);
+          ayEnd = DateTime(y2, 5, 31, 23, 59, 59);
+        }
+      }
+    }
+
+    // 5. Filter Quiz Attempts (AND logic: matching students, subject, academic year, and timeframe)
     final allAttempts = await db.query('quiz_attempts');
     final attempts = allAttempts.where((a) {
       if (!matchingStudentIds.contains(a['student_id'])) return false;
       if (!schoolSubjectIds.contains(a['subject_id'])) return false;
       if (subjectId != null && a['subject_id'] != subjectId) return false;
+      final dateStr =
+          (a['attempted_at'] ?? a['completed_at'])?.toString().trim();
+      final parsedDate =
+          (dateStr != null && dateStr.isNotEmpty) ? DateTime.tryParse(dateStr) : null;
       if (startDate != null) {
-        final dateStr = a['attempted_at']?.toString();
-        if (dateStr != null) {
-          final d = DateTime.tryParse(dateStr);
-          if (d == null || d.isBefore(startDate)) return false;
+        if (parsedDate == null || parsedDate.isBefore(startDate)) return false;
+      }
+      if (ayStart != null && ayEnd != null) {
+        if (parsedDate == null ||
+            parsedDate.isBefore(ayStart) ||
+            parsedDate.isAfter(ayEnd)) {
+          return false;
         }
       }
       return true;
@@ -4903,13 +4870,26 @@ class DatabaseHelper {
   /// Retrieves all archived (soft-deleted) students with enrollment and progress stats.
   Future<List<Map<String, dynamic>>> getArchivedStudentsList({
     String? query,
+    String? schoolId,
   }) async {
     final db = await database;
 
+    String whereClause =
+        "role = 'student' AND is_archived = 1 AND id NOT LIKE 'T-%' AND id NOT LIKE '002-%' AND id NOT LIKE 'TCH_%' AND id NOT LIKE 'A-%' AND id NOT LIKE 'ADM-%' AND id NOT LIKE 'ADMIN_%' AND id NOT LIKE 'SA-%' AND id NOT LIKE 'SA_%'";
+    final List<Object?> whereArgs = [];
+    if (schoolId != null && schoolId.isNotEmpty) {
+      if (schoolId == 'sch_main') {
+        whereClause += " AND (school_id = ? OR school_id IS NULL OR school_id = '')";
+      } else {
+        whereClause += ' AND school_id = ?';
+      }
+      whereArgs.add(schoolId);
+    }
+
     final users = await db.query(
       'users',
-      where:
-          "role = 'student' AND is_archived = 1 AND id NOT LIKE 'T-%' AND id NOT LIKE '002-%' AND id NOT LIKE 'TCH_%' AND id NOT LIKE 'A-%' AND id NOT LIKE 'ADM-%' AND id NOT LIKE 'ADMIN_%' AND id NOT LIKE 'SA-%' AND id NOT LIKE 'SA_%'",
+      where: whereClause,
+      whereArgs: whereArgs.isNotEmpty ? whereArgs : null,
       orderBy: 'archived_at DESC, full_name ASC',
     );
     final enrollments = await db.query('enrollments');
@@ -5360,8 +5340,11 @@ class DatabaseHelper {
   /// Bulk import students and faculty members with atomic validation,
   /// password salting, section mapping, and automated course enrollment.
   Future<Map<String, dynamic>> bulkImportUsers(
-    List<Map<String, dynamic>> usersToImport,
-  ) async {
+    List<Map<String, dynamic>> usersToImport, {
+    String? schoolId,
+  }) async {
+    final targetSchool =
+        (schoolId != null && schoolId.trim().isNotEmpty) ? schoolId.trim() : 'sch_main';
     final db = await database;
     int successCount = 0;
     final List<Map<String, dynamic>> errors = [];
@@ -5481,7 +5464,9 @@ class DatabaseHelper {
         'grade': resolvedGrade.isNotEmpty ? resolvedGrade : null,
         'student_type': studentType.isNotEmpty ? studentType : 'regular',
         'special_notes': specialNotes.isNotEmpty ? specialNotes : null,
-        'school_id': 'sch_main',
+        'school_id': (row['school_id']?.toString().trim().isNotEmpty == true)
+            ? row['school_id'].toString().trim()
+            : targetSchool,
         'must_change_password': 1,
         'created_at': now.toIso8601String(),
       };
@@ -5540,7 +5525,10 @@ class DatabaseHelper {
   Future<Map<String, dynamic>> bulkImportTeachers(
     List<Map<String, dynamic>> teachersToImport, {
     String? defaultPassword,
+    String? schoolId,
   }) async {
+    final targetSchool =
+        (schoolId != null && schoolId.trim().isNotEmpty) ? schoolId.trim() : 'sch_main';
     final db = await database;
     int successCount = 0;
     final List<Map<String, dynamic>> errors = [];
@@ -5620,7 +5608,9 @@ class DatabaseHelper {
         ].join(' | '),
         'must_change_password': 1,
         'created_at': now.toIso8601String(),
-        'school_id': 'sch_main',
+        'school_id': (row['school_id']?.toString().trim().isNotEmpty == true)
+            ? row['school_id'].toString().trim()
+            : targetSchool,
       };
 
       try {
@@ -5719,14 +5709,35 @@ class DatabaseHelper {
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
-  Future<List<Map<String, dynamic>>> getEnrollmentKeysList() async {
+  Future<List<Map<String, dynamic>>> getEnrollmentKeysList({
+    String? schoolId,
+  }) async {
     final db = await database;
     try {
       final rowsRaw = await db.query('reg_links', orderBy: 'created_at DESC');
-      final List<Map<String, dynamic>> rows = rowsRaw
+      final List<Map<String, dynamic>> allRows = rowsRaw
           .map((r) => Map<String, dynamic>.from(r))
           .toList();
-      final sections = await db.query('sections');
+      final sections = schoolId != null && schoolId.isNotEmpty
+          ? await db.query(
+              'sections',
+              where: schoolId == 'sch_main'
+                  ? "(school_id = ? OR school_id IS NULL OR school_id = '')"
+                  : 'school_id = ?',
+              whereArgs: [schoolId],
+            )
+          : await db.query('sections');
+      final allowedSecNames = sections
+          .map((s) => (s['name'] as String?)?.trim().toLowerCase() ?? '')
+          .where((n) => n.isNotEmpty)
+          .toSet();
+      final List<Map<String, dynamic>> rows =
+          (schoolId != null && schoolId.isNotEmpty)
+              ? allRows.where((r) {
+                  final sec = (r['section'] as String?)?.trim().toLowerCase() ?? '';
+                  return allowedSecNames.contains(sec);
+                }).toList()
+              : allRows;
       final students = await db.query(
         'users',
         columns: ['id', 'section', 'grade'],
@@ -6019,29 +6030,6 @@ class DatabaseHelper {
             "id IN ('teacher_1', 'teacher_test_1', 'student_1', 'student_2', 'student_3', 'student_4') OR email IN ('john.reyes@deped.gov.ph', 'teacher1@aira.edu', 'maria@test.com')",
       );
     } catch (_) {}
-
-    // Seed Announcements if empty
-    final existingAnnouncements = await db.query('announcements');
-    if (existingAnnouncements.isEmpty) {
-      await db.insert('announcements', {
-        'title': 'Welcome to 1st Semester A.Y. 2026-2027!',
-        'message':
-            'All course learning outcomes, reading contents, and quizzes have been updated. Make sure to review your enrolled subjects and prepare for upcoming quizzes.',
-        'priority': 'high',
-        'target_audience': 'all',
-        'created_at': DateTime.now().toIso8601String(),
-      });
-      await db.insert('announcements', {
-        'title': 'Flutter & Dart Assessment Scheduled',
-        'message':
-            'Topic assessments are now active. Students must achieve at least 70% passing score to complete each Learning Outcome.',
-        'priority': 'medium',
-        'target_audience': 'students',
-        'created_at': DateTime.now()
-            .subtract(const Duration(hours: 3))
-            .toIso8601String(),
-      });
-    }
 
     // Deduplicate subjects table and prune orphan enrollments
     await deduplicateSubjects(dbInstance: db);
@@ -6351,12 +6339,25 @@ class DatabaseHelper {
   }
 
   /// Retrieves all soft-deleted archived teachers.
-  Future<List<Map<String, dynamic>>> getArchivedTeachersList() async {
+  Future<List<Map<String, dynamic>>> getArchivedTeachersList({
+    String? schoolId,
+  }) async {
     final db = await database;
+    String whereClause =
+        "(role = 'teacher' OR id LIKE 'T-%' OR id LIKE '002-%' OR id LIKE 'TCH_%') AND is_archived = 1";
+    final List<Object?> whereArgs = [];
+    if (schoolId != null && schoolId.isNotEmpty) {
+      if (schoolId == 'sch_main') {
+        whereClause += " AND (school_id = ? OR school_id IS NULL OR school_id = '')";
+      } else {
+        whereClause += ' AND school_id = ?';
+      }
+      whereArgs.add(schoolId);
+    }
     final teachers = await db.query(
       'users',
-      where:
-          "(role = 'teacher' OR id LIKE 'T-%' OR id LIKE '002-%' OR id LIKE 'TCH_%') AND is_archived = 1",
+      where: whereClause,
+      whereArgs: whereArgs.isNotEmpty ? whereArgs : null,
       orderBy: 'archived_at DESC, full_name ASC',
     );
 
@@ -7605,7 +7606,8 @@ class DatabaseHelper {
       allowedStudentIds = {studentId};
     } else if (hasSectionFilter) {
       final secLower = section.toLowerCase().trim();
-      String secWhere = "LOWER(role) = 'student'";
+      String secWhere =
+          "LOWER(role) = 'student' AND (is_archived IS NULL OR is_archived = 0)";
       List<dynamic> secArgs = [];
       if (teacherSchoolId != null && teacherSchoolId.isNotEmpty) {
         secWhere += ' AND school_id = ?';
@@ -7664,16 +7666,19 @@ class DatabaseHelper {
     if (subjectIds.isNotEmpty) {
       final placeholders = subjectIds.map((_) => '?').join(',');
 
-      // 1. Efficient enrollment query (count unique enrolled students)
+      // 1. Efficient enrollment query (count unique active enrolled students)
       String enrollQuery =
-          'SELECT DISTINCT student_id FROM enrollments WHERE subject_id IN ($placeholders)';
+          'SELECT DISTINCT e.student_id FROM enrollments e '
+          'JOIN users u ON u.id = e.student_id '
+          'WHERE e.subject_id IN ($placeholders) '
+          'AND (u.is_archived IS NULL OR u.is_archived = 0)';
       final enrollArgs = List<dynamic>.from(subjectIds);
       if (allowedStudentIds != null) {
         if (allowedStudentIds.isEmpty) {
-          enrollQuery += " AND student_id IN ('__NO_STUDENTS__')";
+          enrollQuery += " AND e.student_id IN ('__NO_STUDENTS__')";
         } else {
           final sPlaceholders = allowedStudentIds.map((_) => '?').join(',');
-          enrollQuery += ' AND student_id IN ($sPlaceholders)';
+          enrollQuery += ' AND e.student_id IN ($sPlaceholders)';
           enrollArgs.addAll(allowedStudentIds);
         }
       }
@@ -7730,7 +7735,8 @@ class DatabaseHelper {
           final handledLower = targetSections
               .map((s) => s.toLowerCase().trim())
               .toSet();
-          String studentWhere = "LOWER(role) = 'student'";
+          String studentWhere =
+              "LOWER(role) = 'student' AND (is_archived IS NULL OR is_archived = 0)";
           List<dynamic> studentArgs = [];
           if (teacherSchoolId != null && teacherSchoolId.isNotEmpty) {
             studentWhere += ' AND school_id = ?';
@@ -7743,11 +7749,7 @@ class DatabaseHelper {
           );
           final matched = allStudents.where((s) {
             final sec = (s['section'] as String?)?.toLowerCase().trim() ?? '';
-            return sec.isNotEmpty &&
-                (handledLower.contains(sec) ||
-                    handledLower.any(
-                      (h) => h.contains(sec) || sec.contains(h),
-                    ));
+            return sec.isNotEmpty && handledLower.contains(sec);
           }).length;
           if (matched > 0) {
             totalStudents = matched;
@@ -7774,6 +7776,7 @@ class DatabaseHelper {
         FROM users u
         JOIN quiz_attempts qa ON u.id = qa.student_id
         WHERE qa.subject_id IN ($placeholders)
+          AND (u.is_archived IS NULL OR u.is_archived = 0)
       ''';
       final atRiskArgs = List<dynamic>.from(subjectIds);
       if (allowedStudentIds != null) {
@@ -7787,7 +7790,7 @@ class DatabaseHelper {
       }
       atRiskQuery += '''
         GROUP BY u.id
-        HAVING avg_score < 75 OR min_passed = 0
+        HAVING avg_score < 75 OR (attempts_count = 1 AND min_passed = 0)
         ORDER BY avg_score ASC
         LIMIT 4
       ''';
@@ -16758,7 +16761,7 @@ class DatabaseHelper {
         Sqflite.firstIntValue(
           await db.rawQuery('SELECT COUNT(*) FROM schools'),
         ) ??
-        1;
+        0;
     final totalAdmins =
         Sqflite.firstIntValue(
           await db.rawQuery(
@@ -16818,7 +16821,7 @@ class DatabaseHelper {
     final allAttempts = await db.query('quiz_attempts');
     final totalAttempts = allAttempts.length;
     final passedAttempts = allAttempts
-        .where((a) => (a['is_passed'] as int? ?? 0) == 1)
+        .where((a) => a['is_passed'] == 1 || a['is_passed'] == true)
         .length;
     final divisionPassRate = totalAttempts > 0
         ? ((passedAttempts / totalAttempts) * 100).round()

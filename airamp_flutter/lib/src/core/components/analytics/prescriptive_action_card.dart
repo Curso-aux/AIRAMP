@@ -78,98 +78,188 @@ class _PrescriptiveActionCardState extends State<PrescriptiveActionCard> {
             ),
           ],
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Top Row: Badge + Priority Pill
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
-                    decoration: BoxDecoration(
-                      color: priorityColor.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(6),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isVeryNarrow = constraints.maxWidth < 250;
+            final iconBadge = Container(
+              width: isVeryNarrow ? 30 : 38,
+              height: isVeryNarrow ? 30 : 38,
+              decoration: BoxDecoration(
+                color: priorityColor.withValues(
+                  alpha: widget.isDark ? 0.18 : 0.12,
+                ),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: priorityColor.withValues(alpha: 0.28),
+                ),
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                widget.icon,
+                size: isVeryNarrow ? 16 : 19,
+                color: priorityColor,
+              ),
+            );
+
+            final badgeChip = Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+              decoration: BoxDecoration(
+                color: priorityColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(5),
+              ),
+              child: Text(
+                widget.badgeText.toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.w700,
+                  color: priorityColor,
+                  letterSpacing: 0.3,
+                ),
+              ),
+            );
+
+            final actionButton = Align(
+              alignment: Alignment.centerLeft,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: ElevatedButton.icon(
+                  onPressed: widget.onAction,
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 12),
+                  label: Text(
+                    widget.actionLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(widget.icon, size: 12, color: priorityColor),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            widget.badgeText.toUpperCase(),
-                            maxLines: 1,
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: priorityColor,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    minimumSize: const Size(0, 32),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                ),
+              ),
+            );
+
+            if (isVeryNarrow) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      iconBadge,
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: badgeChip,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    widget.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: widget.isDark
+                          ? AppTheme.darkTextBright
+                          : AppTheme.lightTextBright,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                  if (widget.description.trim().isNotEmpty) ...[
+                    const SizedBox(height: 2.5),
+                    Text(
+                      widget.description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 1.25,
+                        color: widget.isDark
+                            ? AppTheme.darkTextSecondary
+                            : AppTheme.lightTextSecondary,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 6),
+                  actionButton,
+                ],
+              );
+            }
+
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                iconBadge,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            widget.title,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 9.5,
+                              fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: priorityColor,
-                              letterSpacing: 0.4,
+                              color: widget.isDark
+                                  ? AppTheme.darkTextBright
+                                  : AppTheme.lightTextBright,
+                              letterSpacing: -0.2,
                             ),
+                          ),
+                          badgeChip,
+                        ],
+                      ),
+                      if (widget.description.trim().isNotEmpty) ...[
+                        const SizedBox(height: 2.5),
+                        Text(
+                          widget.description,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            height: 1.25,
+                            color: widget.isDark
+                                ? AppTheme.darkTextSecondary
+                                : AppTheme.lightTextSecondary,
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: priorityColor,
+                      const SizedBox(height: 6),
+                      actionButton,
+                    ],
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 8),
-            // Title
-            Text(
-              widget.title,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: widget.isDark ? AppTheme.darkTextBright : AppTheme.lightTextBright,
-                letterSpacing: -0.2,
-              ),
-            ),
-            const SizedBox(height: 3),
-            // Description
-            Text(
-              widget.description,
-              style: TextStyle(
-                fontSize: 11,
-                height: 1.3,
-                color: widget.isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
-              ),
-            ),
-            const SizedBox(height: 8),
-            // Action Button
-            Align(
-              alignment: Alignment.centerRight,
-              child: ElevatedButton.icon(
-                onPressed: widget.onAction,
-                icon: const Icon(Icons.arrow_forward_rounded, size: 12),
-                label: Text(
-                  widget.actionLabel,
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: priorityColor,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  minimumSize: const Size(0, 32),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-              ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );

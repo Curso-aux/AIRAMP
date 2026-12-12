@@ -50,6 +50,15 @@ class AiraDocumentViewerDialog extends StatefulWidget {
     required String filePath,
     String mimeType = 'application/pdf',
   }) async {
+    if (kIsWeb) {
+      try {
+        final uri = Uri.tryParse(filePath);
+        if (uri != null && await canLaunchUrl(uri)) {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+        }
+      } catch (_) {}
+      return;
+    }
     if (Platform.isAndroid) {
       try {
         const channel = MethodChannel('com.aral.airamp/file_manager');

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/theme_provider.dart';
 import '../../../admin/data/admin_repository.dart';
 import '../../../auth/application/auth_provider.dart';
@@ -400,7 +401,7 @@ class SuperAdminOverviewTab extends ConsumerWidget {
         tag: 'Active Campuses',
         color: gTheme.primary,
         sparkline: null,
-        progress: totalSchools > 0 ? (totalSchools / 4.0).clamp(0.05, 1.0) : 0.0,
+        progress: null,
       ),
       _MetricTileData(
         label: 'Administrator Accounts',
@@ -409,16 +410,16 @@ class SuperAdminOverviewTab extends ConsumerWidget {
         tag: '$schoolAdmins School • $superAdmins Super',
         color: const Color(0xFF4F46E5),
         sparkline: null,
-        progress: totalAdmins > 0 ? (totalAdmins / 20.0).clamp(0.05, 1.0) : 0.0,
+        progress: null,
       ),
       _MetricTileData(
         label: 'Active Faculty Teachers',
         value: '$totalTeachers',
         icon: Icons.badge_outlined,
         tag: 'Across All Campuses',
-        color: const Color(0xFF0284C7),
+        color: AppChartPalette.series2(gTheme.isDark),
         sparkline: null,
-        progress: totalTeachers > 0 ? (totalTeachers / 80.0).clamp(0.05, 1.0) : 0.0,
+        progress: null,
       ),
       _MetricTileData(
         label: 'Enrolled Students',
@@ -427,7 +428,7 @@ class SuperAdminOverviewTab extends ConsumerWidget {
         tag: '$totalSections Class Sections',
         color: gTheme.successText,
         sparkline: studentSparkline,
-        progress: totalStudents > 0 ? (totalStudents / 2000.0).clamp(0.05, 1.0) : 0.0,
+        progress: null,
       ),
     ];
 
@@ -947,7 +948,11 @@ class SuperAdminOverviewTab extends ConsumerWidget {
     final superAdmins = admins
         .where((a) => a['role'] == 'super_admin')
         .toList();
-    final assignedSchoolIds = schoolAdmins.map((a) => a['school_id']).toSet();
+    final validSchoolIds = schools.map((s) => s['id']).toSet();
+    final assignedSchoolIds = schoolAdmins
+        .map((a) => a['school_id'])
+        .where(validSchoolIds.contains)
+        .toSet();
     final unassignedSchools = schools
         .where((s) => !assignedSchoolIds.contains(s['id']))
         .toList();
@@ -1112,9 +1117,6 @@ class SuperAdminOverviewTab extends ConsumerWidget {
     final totalAttempts = (stats['total_attempts'] as num?)?.toInt() ?? (stats['totalAttempts'] as num?)?.toInt() ?? 0;
     final overallPassRate = (stats['overall_pass_rate'] as num?)?.toInt() ?? (stats['overallPassRate'] as num?)?.toInt() ?? 0;
     final averageScore = (stats['average_score'] as num?)?.toInt() ?? (stats['averageScore'] as num?)?.toInt() ?? 0;
-    final studentTeacherRatio = (stats['student_teacher_ratio'] as String?) ??
-        (stats['studentTeacherRatio'] as String?) ??
-        (totalTeachers > 0 ? (totalStudents / totalTeachers).toStringAsFixed(1) : '$totalStudents:0');
 
     Map<String, dynamic>? topCampus;
     if (campusComparison.isNotEmpty) {
@@ -1128,12 +1130,18 @@ class SuperAdminOverviewTab extends ConsumerWidget {
         ? '${topCampus['name']} (${topCampus['passRate']}% Passing Average)'
         : (overallPassRate > 0 ? 'Division Average ($overallPassRate% Passing)' : 'No Assessment Data Recorded Yet');
 
-    final avgStudentsPerTeacher = double.tryParse(studentTeacherRatio.split(':').first)?.round() ?? 0;
-    final complianceText = avgStudentsPerTeacher <= 25 && avgStudentsPerTeacher > 0
-        ? 'All campuses compliant with DepEd standards (Avg: $avgStudentsPerTeacher students per teacher)'
-        : (avgStudentsPerTeacher > 25
-            ? 'Division average: $avgStudentsPerTeacher students per teacher (DepEd ceiling: 25)'
-            : 'No student-faculty ratio recorded yet');
+    final avgStudentsPerTeacher = totalTeachers > 0
+        ? (totalStudents / totalTeachers).round()
+        : 0;
+    final complianceText = totalTeachers == 0
+        ? (totalStudents > 0
+            ? 'No faculty assigned yet ($totalStudents enrolled students)'
+            : 'No student-faculty ratio recorded yet')
+        : (avgStudentsPerTeacher <= 25 && avgStudentsPerTeacher > 0
+            ? 'Compliant with DepEd standard ($avgStudentsPerTeacher students / teacher)'
+            : (avgStudentsPerTeacher > 25
+                ? 'Above DepEd ceiling: $avgStudentsPerTeacher students / teacher (max 25)'
+                : 'No student-faculty ratio recorded yet'));
 
     return Container(
       width: double.infinity,
@@ -1427,31 +1435,9 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                             ],
                           ),
                           const SizedBox(height: 12),
-                          AnalyticsMultiLineChart(
-                            series: [
-                              LineSeries(
-                                name: 'Enrolled Students',
-                                color: gTheme.primary,
-                                points: trajectory.isNotEmpty
-                                    ? trajectory.map((t) => TrendPoint(
-                                        label: t['label'] as String? ?? '',
-                                        value: (t['cumulativeStudents'] as num?)?.toDouble() ?? 0.0,
-                                      )).toList()
-                                    : const [],
-                              ),
-                              LineSeries(
-                                name: 'Quizzes Taken',
-                                color: const Color(0xFF0284C7),
-                                points: trajectory.isNotEmpty
-                                    ? trajectory.map((t) => TrendPoint(
-                                        label: t['label'] as String? ?? '',
-                                        value: (t['attempts'] as num?)?.toDouble() ?? 0.0,
-                                      )).toList()
-                                    : const [],
-                              ),
-                            ],
-                            height: 175,
-                            isDark: gTheme.isDark,
+                          _DivisionGrowthChartWidget(
+                            gTheme: gTheme,
+                            trajectory: trajectory,
                           ),
                         ],
                       ),
@@ -1463,7 +1449,7 @@ class SuperAdminOverviewTab extends ConsumerWidget {
               final tier2 = _buildSuperTierTile(
                 gTheme: gTheme,
                 tierBadge: 'Faculty & Workload',
-                tierColor: const Color(0xFF0284C7),
+                tierColor: AppChartPalette.series2(gTheme.isDark),
                 friendlyTitle: 'Classroom Sizes & Faculty Capacity',
                 icon: Icons.groups_rounded,
                 content: Column(
@@ -1473,12 +1459,18 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                       spacing: 8,
                       runSpacing: 6,
                       children: [
-                        _buildSuperMetricChip(gTheme, 'Average Class Size', '$avgStudentsPerTeacher Students / Teacher'),
+                        _buildSuperMetricChip(
+                          gTheme,
+                          'Average Class Size',
+                          totalTeachers == 0
+                              ? (totalStudents > 0 ? 'No Faculty' : 'No Data')
+                              : '$avgStudentsPerTeacher / Teacher',
+                        ),
                         _buildSuperMetricChip(gTheme, 'DepEd Ceiling', 'Max 25 / Teacher'),
                         _buildSuperMetricChip(
                           gTheme,
                           'Classroom Health',
-                          avgStudentsPerTeacher == 0
+                          totalTeachers == 0 || avgStudentsPerTeacher == 0
                               ? 'No Data'
                               : (avgStudentsPerTeacher <= 25 ? 'Optimal Capacity' : 'Overburdened'),
                         ),
@@ -1494,12 +1486,17 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                                   final name = (c['code'] as String? ?? c['name'] as String? ?? 'Campus').trim();
                                   final sCount = (c['students'] as num?)?.toDouble() ?? 0.0;
                                   final tCount = (c['teachers'] as num?)?.toDouble() ?? 0.0;
-                                  final val = tCount > 0 ? (sCount / tCount) : sCount;
+                                  final hasFaculty = tCount > 0;
+                                  final val = hasFaculty ? (sCount / tCount) : 0.0;
                                   return BarChartItem(
                                     label: name.length > 9 ? name.substring(0, 9) : name,
                                     value: val,
-                                    color: val <= 25.0 ? gTheme.primary : gTheme.dangerText,
-                                    tooltip: '${c['name']}: ${val.toStringAsFixed(1)} students per teacher (DepEd Standard: 25)',
+                                    color: !hasFaculty
+                                        ? gTheme.warningText
+                                        : (val <= 25.0 ? gTheme.primary : gTheme.dangerText),
+                                    tooltip: hasFaculty
+                                        ? '${c['name']}: ${val.toStringAsFixed(1)} students / teacher (Max 25)'
+                                        : '${c['name']}: ${sCount.round()} students, 0 faculty assigned',
                                   );
                                 }).toList()
                               : <BarChartItem>[],
@@ -1716,9 +1713,9 @@ class SuperAdminOverviewTab extends ConsumerWidget {
                       ),
                     const SizedBox(height: 10),
                     PrescriptiveActionCard(
-                      title: 'Finalize Classroom Section Schedules for 2nd Quarter',
-                      description: 'Confirm teacher advisory assignments and section room allocations across all campuses before the new term begins to maintain balanced classroom sizes.',
-                      badgeText: 'School Operations',
+                      title: 'Review Campus Section Schedules & Room Balance',
+                      description: 'Confirm teacher advisory assignments and section room allocations across active campuses.',
+                      badgeText: 'Operations',
                       actionLabel: 'Manage Campuses',
                       priority: PrescriptionPriority.routine,
                       isDark: gTheme.isDark,
@@ -2012,5 +2009,136 @@ class _MiniSparklinePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _MiniSparklinePainter oldDelegate) => true;
+  bool shouldRepaint(covariant _MiniSparklinePainter oldDelegate) =>
+      oldDelegate.values != values ||
+      oldDelegate.color != color ||
+      oldDelegate.isDark != isDark;
+}
+
+/// Interactive division growth chart with Students / Quizzes metric switcher
+/// so high student totals never flatten smaller quiz counts onto the zero line.
+class _DivisionGrowthChartWidget extends StatefulWidget {
+  final GovernanceTheme gTheme;
+  final List<Map<String, dynamic>> trajectory;
+
+  const _DivisionGrowthChartWidget({
+    required this.gTheme,
+    required this.trajectory,
+  });
+
+  @override
+  State<_DivisionGrowthChartWidget> createState() =>
+      _DivisionGrowthChartWidgetState();
+}
+
+class _DivisionGrowthChartWidgetState
+    extends State<_DivisionGrowthChartWidget> {
+  int _metricIndex = 0; // 0: Students, 1: Quizzes Taken
+
+  @override
+  Widget build(BuildContext context) {
+    final gTheme = widget.gTheme;
+    final quizzesColor = AppChartPalette.series2(gTheme.isDark);
+    final activeSeries = _metricIndex == 0
+        ? LineSeries(
+            name: 'Enrolled Students',
+            color: gTheme.primary,
+            showArea: true,
+            points: widget.trajectory
+                .map(
+                  (t) => TrendPoint(
+                    label: t['label'] as String? ?? '',
+                    value: (t['cumulativeStudents'] as num?)?.toDouble() ?? 0.0,
+                  ),
+                )
+                .toList(),
+          )
+        : LineSeries(
+            name: 'Quizzes Taken',
+            color: quizzesColor,
+            showArea: true,
+            points: widget.trajectory
+                .map(
+                  (t) => TrendPoint(
+                    label: t['label'] as String? ?? '',
+                    value: (t['attempts'] as num?)?.toDouble() ?? 0.0,
+                  ),
+                )
+                .toList(),
+          );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            _buildTogglePill(
+              index: 0,
+              icon: Icons.people_outline_rounded,
+              label: 'Students',
+              color: gTheme.primary,
+            ),
+            _buildTogglePill(
+              index: 1,
+              icon: Icons.quiz_outlined,
+              label: 'Quizzes',
+              color: quizzesColor,
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        AnalyticsMultiLineChart(
+          series: [activeSeries],
+          height: 170,
+          isDark: gTheme.isDark,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTogglePill({
+    required int index,
+    required IconData icon,
+    required String label,
+    required Color color,
+  }) {
+    final isSelected = _metricIndex == index;
+    return InkWell(
+      onTap: () => setState(() => _metricIndex = index),
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? color.withValues(alpha: widget.gTheme.isDark ? 0.22 : 0.12)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: isSelected ? color : widget.gTheme.border,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 13,
+              color: isSelected ? color : widget.gTheme.textMuted,
+            ),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: isSelected ? color : widget.gTheme.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

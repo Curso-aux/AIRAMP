@@ -285,23 +285,38 @@ class _AnalyticsBarChartState extends State<AnalyticsBarChart> {
                         children: List.generate(totalItems, (i) {
                           final item = widget.items[i];
                           final isHovered = _hoveredIndex == i;
-                          final clampedVal = item.value.clamp(0.0, effectiveMax);
-                          final pct = effectiveMax > 0 ? (clampedVal / effectiveMax).clamp(0.02, 1.0) : 0.02;
+                          final safeVal = item.value.isFinite ? item.value : 0.0;
+                          final clampedVal = safeVal.clamp(0.0, effectiveMax);
+                          final pct = (effectiveMax > 0 && clampedVal > 0)
+                              ? (clampedVal / effectiveMax).clamp(0.03, 1.0)
+                              : 0.0;
 
                           final activeColor = item.color ?? defaultPrimary;
                           final hasSecondary = item.secondaryValue != null;
                           final hasTertiary = item.tertiaryValue != null;
-                          final secVal = (item.secondaryValue ?? 0.0).clamp(0.0, effectiveMax);
-                          final secPct = effectiveMax > 0 ? (secVal / effectiveMax).clamp(0.02, 1.0) : 0.02;
+                          final safeSec = (item.secondaryValue != null && item.secondaryValue!.isFinite)
+                              ? item.secondaryValue!
+                              : 0.0;
+                          final secVal = safeSec.clamp(0.0, effectiveMax);
+                          final secPct = (effectiveMax > 0 && secVal > 0)
+                              ? (secVal / effectiveMax).clamp(0.03, 1.0)
+                              : 0.0;
                           final secActiveColor = item.secondaryColor ?? defaultSecondary;
-                          final tertVal = (item.tertiaryValue ?? 0.0).clamp(0.0, effectiveMax);
-                          final tertPct = effectiveMax > 0 ? (tertVal / effectiveMax).clamp(0.02, 1.0) : 0.02;
+                          final safeTert = (item.tertiaryValue != null && item.tertiaryValue!.isFinite)
+                              ? item.tertiaryValue!
+                              : 0.0;
+                          final tertVal = safeTert.clamp(0.0, effectiveMax);
+                          final tertPct = (effectiveMax > 0 && tertVal > 0)
+                              ? (tertVal / effectiveMax).clamp(0.03, 1.0)
+                              : 0.0;
                           final tertActiveColor = item.tertiaryColor ?? defaultTertiary;
 
                           return Expanded(
                             child: Padding(
                               padding: EdgeInsets.symmetric(horizontal: isFewItems ? 8.0 : (hasTertiary ? 2.0 : 3.0)),
-                              child: MouseRegion(
+                              child: GestureDetector(
+                                onTap: () => setState(() => _hoveredIndex = _hoveredIndex == i ? null : i),
+                                child: MouseRegion(
                                 onEnter: (_) => setState(() => _hoveredIndex = i),
                                 onExit: (_) => setState(() => _hoveredIndex = null),
                                 cursor: SystemMouseCursors.click,
@@ -520,7 +535,8 @@ class _AnalyticsBarChartState extends State<AnalyticsBarChart> {
                                 ),
                               ),
                             ),
-                          );
+                          ),
+                        );
                         }),
                       ),
                     ),

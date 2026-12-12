@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/offline_sync_provider.dart';
@@ -238,16 +239,17 @@ class _OfflineSyncStatusPillState extends ConsumerState<OfflineSyncStatusPill>
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () {
-              ref.read(offlineSyncProvider.notifier).setConnectivity(isOnline: !syncState.isOnline);
-              Navigator.pop(ctx);
-            },
-            child: Text(
-              syncState.isOnline ? 'Simulate Offline' : 'Set Online',
-              style: TextStyle(color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary),
+          if (kDebugMode)
+            TextButton(
+              onPressed: () {
+                ref.read(offlineSyncProvider.notifier).setConnectivity(isOnline: !syncState.isOnline);
+                Navigator.pop(ctx);
+              },
+              child: Text(
+                syncState.isOnline ? 'Simulate Offline' : 'Set Online',
+                style: TextStyle(color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary),
+              ),
             ),
-          ),
           ElevatedButton.icon(
             onPressed: () {
               Navigator.pop(ctx);

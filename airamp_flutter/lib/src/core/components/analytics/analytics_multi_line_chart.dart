@@ -218,14 +218,20 @@ class _AnalyticsMultiLineChartState extends State<AnalyticsMultiLineChart> {
                               .join(' • ');
 
                           return Expanded(
-                            child: MouseRegion(
-                              onEnter: (_) => setState(() => _hoveredIndex = i),
-                              onExit: (_) =>
-                                  setState(() => _hoveredIndex = null),
-                              cursor: SystemMouseCursors.click,
-                              child: Tooltip(
-                                message: '$pointLabel: $tooltipItems',
-                                child: Container(color: Colors.transparent),
+                            child: GestureDetector(
+                              onTap: () => setState(() {
+                                _hoveredIndex = _hoveredIndex == i ? null : i;
+                              }),
+                              child: MouseRegion(
+                                onEnter: (_) =>
+                                    setState(() => _hoveredIndex = i),
+                                onExit: (_) =>
+                                    setState(() => _hoveredIndex = null),
+                                cursor: SystemMouseCursors.click,
+                                child: Tooltip(
+                                  message: '$pointLabel: $tooltipItems',
+                                  child: Container(color: Colors.transparent),
+                                ),
                               ),
                             ),
                           );
@@ -310,8 +316,9 @@ class _MultiTrendPainter extends CustomPainter {
 
     for (final s in series) {
       for (final p in s.points) {
-        if (p.value < calculatedMin) calculatedMin = p.value;
-        if (p.value > calculatedMax) calculatedMax = p.value;
+        final v = p.value.isFinite ? p.value : 0.0;
+        if (v < calculatedMin) calculatedMin = v;
+        if (v > calculatedMax) calculatedMax = v;
       }
     }
 
@@ -325,12 +332,19 @@ class _MultiTrendPainter extends CustomPainter {
     final effMin =
         minY ?? (calculatedMin > 0 ? (calculatedMin * 0.90) : calculatedMin);
     final effMax = maxY ?? (calculatedMax * 1.10);
-    final range = (effMax - effMin) == 0 ? 1.0 : (effMax - effMin);
+    final range = (effMax - effMin).abs() < 1e-6 ? 1.0 : (effMax - effMin);
 
     const paddingX = 16.0;
     const paddingY = 16.0;
-    final usableWidth = size.width - (paddingX * 2);
-    final usableHeight = size.height - (paddingY * 2) - 16;
+    final usableWidth = math.max(1.0, size.width - (paddingX * 2));
+    final usableHeight = math.max(1.0, size.height - (paddingY * 2) - 16);
+    final globalMaxLen = series.fold<int>(
+      0,
+      (prev, s) => math.max(prev, s.points.length),
+    );
+    final globalStepX = globalMaxLen > 1
+        ? usableWidth / (globalMaxLen - 1)
+        : 0.0;
 
     // 2. Draw subtle background grid lines
     final gridPaint = Paint()
@@ -349,8 +363,11 @@ class _MultiTrendPainter extends CustomPainter {
 
     // 3. Draw baseline target if provided
     if (baselineY != null) {
-      final normBase = (baselineY! - effMin) / range;
-      final baseY = paddingY + usableHeight - (normBase * usableHeight);
+      final normBase = ((baselineY! - effMin) / range).clamp(0.0, 1.0);
+      final baseY = (paddingY + usableHeight - (normBase * usableHeight)).clamp(
+        paddingY,
+        paddingY + usableHeight,
+      );
       final basePaint = Paint()
         ..color = AppTheme.warning.withValues(alpha: 0.6)
         ..strokeWidth = 1.2
@@ -371,10 +388,8 @@ class _MultiTrendPainter extends CustomPainter {
 
     // 4. Draw vertical highlight bar if hovered
     if (hoveredIndex != null) {
-      final maxLen = series.map((s) => s.points.length).reduce(math.max);
-      if (maxLen > 1 && hoveredIndex! < maxLen) {
-        final stepX = usableWidth / (maxLen - 1);
-        final hoverX = paddingX + (hoveredIndex! * stepX);
+      if (globalMaxLen > 1 && hoveredIndex! < globalMaxLen) {
+        final hoverX = paddingX + (hoveredIndex! * globalStepX);
         final hoverPaint = Paint()
           ..color = (isDark ? Colors.white : Colors.black).withValues(
             alpha: 0.08,
@@ -388,15 +403,15 @@ class _MultiTrendPainter extends CustomPainter {
       }
     }
 
-    // 5. Draw each series
+    // 5. Draw each series aligned to global X-axis slots
     for (final s in series) {
       if (s.points.length < 2) continue;
-      final stepX = usableWidth / (s.points.length - 1);
       final offsets = <Offset>[];
 
       for (int i = 0; i < s.points.length; i++) {
-        final x = paddingX + (i * stepX);
-        final normY = (s.points[i].value - effMin) / range;
+        final safeVal = s.points[i].value.isFinite ? s.points[i].value : 0.0;
+        final x = paddingX + (i * globalStepX);
+        final normY = ((safeVal - effMin) / range).clamp(0.0, 1.0);
         final y = paddingY + usableHeight - (normY * usableHeight);
         offsets.add(Offset(x, y.clamp(paddingY, paddingY + usableHeight)));
       }
@@ -470,5 +485,11 @@ class _MultiTrendPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _MultiTrendPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _MultiTrendPainter oldDelegate) =>
+      oldDelegate.series != series ||
+      oldDelegate.minY != minY ||
+      oldDelegate.maxY != maxY ||
+      oldDelegate.baselineY != baselineY ||
+      oldDelegate.isDark != isDark ||
+      oldDelegate.hoveredIndex != hoveredIndex;
 }

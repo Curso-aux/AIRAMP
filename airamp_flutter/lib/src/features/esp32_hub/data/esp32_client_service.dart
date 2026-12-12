@@ -78,6 +78,12 @@ class Esp32ClientService {
     required HubMaterialItem item,
     void Function(double progress)? onProgress,
   }) async {
+    if (kIsWeb) {
+      return item.copyWith(
+        downloadStatus: HubDownloadStatus.notDownloaded,
+        downloadProgress: 0.0,
+      );
+    }
     final cleanIp = ipAddress.trim().replaceAll(RegExp(r'^https?:\/\/'), '');
     final fileName = item.fileName ??
         (item.fileType == HubFileType.quiz
@@ -182,6 +188,7 @@ class Esp32ClientService {
 
   /// Compresses a file into GZIP format to optimize wireless transfer to ESP32
   Future<File?> compressFileForUpload(File sourceFile) async {
+    if (kIsWeb) return null;
     try {
       final rawBytes = await sourceFile.readAsBytes();
       if (rawBytes.isEmpty) return null;
@@ -249,6 +256,7 @@ class Esp32ClientService {
     required String fileName,
     void Function(double progress)? onProgress,
   }) async {
+    if (kIsWeb) return false;
     final cleanIp = ipAddress.trim().replaceAll(RegExp(r'^https?:\/\/'), '');
     final url = 'http://$cleanIp/upload';
 

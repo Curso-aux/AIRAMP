@@ -263,23 +263,147 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
               const SizedBox(height: 32),
 
               // Subjects Overview Section
-              Text('Subjects Overview', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface)),
-              const SizedBox(height: 16),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 40),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppTheme.border),
-                ),
-                child: Center(
-                  child: Text(
-                    'No subjects available',
-                    style: TextStyle(color: AppTheme.textMuted),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Icon(Icons.menu_book_rounded, color: AppTheme.primary, size: 20),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            'Subjects Overview',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                  if (subjectEnrollments.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '${subjectEnrollments.length} Active',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.primary,
+                        ),
+                      ),
+                    ),
+                ],
               ),
+              const SizedBox(height: 14),
+              if (subjectEnrollments.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 32),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppTheme.border),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.library_books_outlined,
+                        size: 28,
+                        color: AppTheme.textMuted.withValues(alpha: 0.7),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'No subjects available',
+                        style: TextStyle(color: AppTheme.textMuted),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                ...subjectEnrollments.take(6).map((subj) {
+                  final sName = (subj['name'] ?? 'Subject').toString();
+                  final sCode = (subj['code'] ?? subj['subject_code'] ?? '').toString();
+                  final sCount = (subj['student_count'] as num?)?.toInt() ?? 0;
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppTheme.border),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: AppTheme.primary.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Icon(Icons.book_outlined, size: 18, color: AppTheme.primary),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                sName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13.5,
+                                  color: Theme.of(context).colorScheme.onSurface,
+                                ),
+                              ),
+                              if (sCode.isNotEmpty)
+                                Text(
+                                  sCode,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppTheme.textMuted,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: AppTheme.accent.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.people_outline, size: 13, color: AppTheme.accent),
+                              const SizedBox(width: 4),
+                              Text(
+                                '$sCount',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.accent,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
               const SizedBox(height: 100),
             ],
           ),
@@ -1047,8 +1171,8 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
         _buildCampusTierContainer(
           tierBadge: 'Section Breakdown',
           tierColor: AppTheme.accent,
-          title: 'Class Section Quiz Scores',
-          icon: Icons.troubleshoot_rounded,
+          title: 'Students per Class Section',
+          icon: Icons.groups_rounded,
           isDark: isDark,
           content: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1076,7 +1200,12 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                         );
                       }).toList()
                     : <BarChartItem>[],
-                maxValue: 35.0,
+                maxValue: sectionDistribution.isNotEmpty
+                    ? (sectionDistribution
+                            .map((s) => (s['student_count'] as num?)?.toDouble() ?? (s['count'] as num?)?.toDouble() ?? 0.0)
+                            .reduce((a, b) => a > b ? a : b) * 1.2)
+                        .clamp(10.0, 10000.0)
+                    : 35.0,
                 valueSuffix: ' learners',
                 height: 170,
                 isDark: isDark,
@@ -1117,11 +1246,15 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                     isDark: isDark,
                   );
                   final trend = AnalyticsTrendChart(
-                    points: [
-                      TrendPoint(label: 'Prelims', value: totalAttempts > 0 ? (avgScore * 0.9).clamp(0.0, 100.0) : 0.0),
-                      TrendPoint(label: 'Midterms', value: totalAttempts > 0 ? avgScore.toDouble() : 0.0),
-                      TrendPoint(label: 'Projected', value: totalAttempts > 0 ? projectedNatReadiness.toDouble() : 0.0),
-                    ],
+                    points: totalAttempts > 0
+                        ? [
+                            TrendPoint(label: 'Avg Score', value: avgScore.toDouble().clamp(0.0, 100.0)),
+                            TrendPoint(label: 'Pass Rate', value: passRate.toDouble().clamp(0.0, 100.0)),
+                            TrendPoint(label: 'NAT Target', value: projectedNatReadiness.toDouble().clamp(0.0, 100.0)),
+                          ]
+                        : const [],
+                    minY: 0,
+                    maxY: 100,
                     height: 160,
                     baselineY: 75.0,
                     baselineLabel: 'Target 75%',
@@ -1169,19 +1302,10 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                     ? 'Share lesson plans from top-performing sections with all teachers and distribute enrichment worksheets.'
                     : 'Set up extra review sessions for sections scoring below 75% and schedule faculty consultation hours.',
                 badgeText: benchmarkMet ? 'Excellence' : 'Intervention',
-                actionLabel: 'Send to Teachers',
+                actionLabel: 'Post Faculty Notice',
                 priority: benchmarkMet ? PrescriptionPriority.recommended : PrescriptionPriority.warning,
                 isDark: isDark,
-                onAction: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(benchmarkMet
-                          ? 'Enrichment guides distributed to class sections.'
-                          : 'Remedial review worksheets sent to class sections.'),
-                      backgroundColor: benchmarkMet ? AppTheme.success : AppTheme.warning,
-                    ),
-                  );
-                },
+                onAction: () => _showPostAnnouncementSheet(context, ref),
               ),
               const SizedBox(height: 8),
               Text(

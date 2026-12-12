@@ -1509,14 +1509,20 @@ class SubjectDetailNotifier extends Notifier<List<Map<String, dynamic>>> {
       where: 'id = ?',
       whereArgs: [questionId],
     );
-    await loadHierarchy(_subjectId!);
+    await loadHierarchy(_subjectId!, syncCloud: false);
+    unawaited(
+      DatabaseHelper().pushLocalCurriculumToCloud(subjectId: _subjectId),
+    );
   }
 
   Future<void> deleteQuestion(int questionId) async {
     if (_subjectId == null) return;
     final db = await DatabaseHelper().database;
     await db.delete('questions', where: 'id = ?', whereArgs: [questionId]);
-    await loadHierarchy(_subjectId!);
+    await loadHierarchy(_subjectId!, syncCloud: false);
+    unawaited(
+      DatabaseHelper().pushLocalCurriculumToCloud(subjectId: _subjectId),
+    );
   }
 }
 
@@ -1933,8 +1939,15 @@ class AdminStudentsNotifier extends Notifier<List<Map<String, dynamic>>> {
   Future<Map<String, dynamic>> bulkImportUsers(
     List<Map<String, dynamic>> rows,
   ) async {
-    final result = await DatabaseHelper().bulkImportUsers(rows);
+    final targetSchool =
+        _schoolId ?? ref.read(activeAdminCampusProvider) ?? 'sch_main';
+    final result = await DatabaseHelper().bulkImportUsers(
+      rows,
+      schoolId: targetSchool,
+    );
+    if (!ref.mounted) return result;
     await loadStudents();
+    if (!ref.mounted) return result;
     ref.read(adminAnalyticsProvider.notifier).loadAnalytics();
     ref.read(sectionsProvider.notifier).reload();
     return result;
@@ -1981,8 +1994,11 @@ final adminKeysProvider =
     });
 
 class AdminKeysNotifier extends Notifier<List<Map<String, dynamic>>> {
+  String? _schoolId;
+
   @override
   List<Map<String, dynamic>> build() {
+    _schoolId = ref.watch(activeAdminCampusProvider);
     loadKeys();
     return [];
   }
@@ -2040,7 +2056,9 @@ class AdminKeysNotifier extends Notifier<List<Map<String, dynamic>>> {
       }
     }
 
-    final keys = await DatabaseHelper().getEnrollmentKeysList();
+    final keys = await DatabaseHelper().getEnrollmentKeysList(
+      schoolId: _schoolId,
+    );
     if (!ref.mounted) return;
     state = keys;
 
@@ -2134,21 +2152,28 @@ final adminArchivedStudentsProvider =
 
 class AdminArchivedStudentsNotifier
     extends Notifier<List<Map<String, dynamic>>> {
+  String? _schoolId;
+
   @override
   List<Map<String, dynamic>> build() {
+    _schoolId = ref.watch(activeAdminCampusProvider);
     loadArchived();
     return [];
   }
 
   Future<void> loadArchived() async {
-    final results = await DatabaseHelper().getArchivedStudentsList();
+    final results = await DatabaseHelper().getArchivedStudentsList(
+      schoolId: _schoolId,
+    );
     if (!ref.mounted) return;
     state = results;
   }
 
   Future<void> restoreStudent(String studentId) async {
     await DatabaseHelper().restoreStudent(studentId);
+    if (!ref.mounted) return;
     await loadArchived();
+    if (!ref.mounted) return;
     ref.read(adminStudentsProvider.notifier).loadStudents();
     ref.read(adminAnalyticsProvider.notifier).loadAnalytics();
     ref.read(sectionsProvider.notifier).reload();
@@ -2156,7 +2181,9 @@ class AdminArchivedStudentsNotifier
 
   Future<void> bulkRestoreStudents(List<String> studentIds) async {
     await DatabaseHelper().bulkRestoreStudents(studentIds);
+    if (!ref.mounted) return;
     await loadArchived();
+    if (!ref.mounted) return;
     ref.read(adminStudentsProvider.notifier).loadStudents();
     ref.read(adminAnalyticsProvider.notifier).loadAnalytics();
     ref.read(sectionsProvider.notifier).reload();
@@ -2167,7 +2194,9 @@ class AdminArchivedStudentsNotifier
     void Function(double progress, String statusMessage)? onProgress,
   }) async {
     await DatabaseHelper().deleteStudent(studentId, onProgress: onProgress);
+    if (!ref.mounted) return;
     await loadArchived();
+    if (!ref.mounted) return;
     ref.read(adminStudentsProvider.notifier).loadStudents();
     ref.read(adminAnalyticsProvider.notifier).loadAnalytics();
     ref.read(sectionsProvider.notifier).reload();
@@ -2181,7 +2210,9 @@ class AdminArchivedStudentsNotifier
       studentIds,
       onProgress: onProgress,
     );
+    if (!ref.mounted) return;
     await loadArchived();
+    if (!ref.mounted) return;
     ref.read(adminStudentsProvider.notifier).loadStudents();
     ref.read(adminAnalyticsProvider.notifier).loadAnalytics();
     ref.read(sectionsProvider.notifier).reload();
@@ -2312,11 +2343,16 @@ class AdminTeachersNotifier extends Notifier<List<Map<String, dynamic>>> {
     List<Map<String, dynamic>> teachersToImport, {
     String? defaultPassword,
   }) async {
+    final targetSchool =
+        _schoolId ?? ref.read(activeAdminCampusProvider) ?? 'sch_main';
     final result = await DatabaseHelper().bulkImportTeachers(
       teachersToImport,
       defaultPassword: defaultPassword,
+      schoolId: targetSchool,
     );
+    if (!ref.mounted) return result;
     await loadTeachers();
+    if (!ref.mounted) return result;
     ref.read(subjectsProvider.notifier).reload();
     return result;
   }
@@ -2332,28 +2368,37 @@ final adminArchivedTeachersProvider =
 
 class AdminArchivedTeachersNotifier
     extends Notifier<List<Map<String, dynamic>>> {
+  String? _schoolId;
+
   @override
   List<Map<String, dynamic>> build() {
+    _schoolId = ref.watch(activeAdminCampusProvider);
     loadArchivedTeachers();
     return [];
   }
 
   Future<void> loadArchivedTeachers() async {
-    final archived = await DatabaseHelper().getArchivedTeachersList();
+    final archived = await DatabaseHelper().getArchivedTeachersList(
+      schoolId: _schoolId,
+    );
     if (!ref.mounted) return;
     state = archived;
   }
 
   Future<void> restoreTeacher(String teacherId) async {
     await DatabaseHelper().restoreTeacher(teacherId);
+    if (!ref.mounted) return;
     await loadArchivedTeachers();
+    if (!ref.mounted) return;
     ref.read(adminTeachersProvider.notifier).loadTeachers();
     ref.read(subjectsProvider.notifier).reload();
   }
 
   Future<void> bulkRestoreTeachers(List<String> teacherIds) async {
     await DatabaseHelper().bulkRestoreTeachers(teacherIds);
+    if (!ref.mounted) return;
     await loadArchivedTeachers();
+    if (!ref.mounted) return;
     ref.read(adminTeachersProvider.notifier).loadTeachers();
     ref.read(subjectsProvider.notifier).reload();
   }
@@ -2363,7 +2408,9 @@ class AdminArchivedTeachersNotifier
     void Function(double progress, String statusMessage)? onProgress,
   }) async {
     await DatabaseHelper().deleteTeacher(teacherId, onProgress: onProgress);
+    if (!ref.mounted) return;
     await loadArchivedTeachers();
+    if (!ref.mounted) return;
     ref.read(adminTeachersProvider.notifier).loadTeachers();
     ref.read(subjectsProvider.notifier).reload();
   }
@@ -2376,7 +2423,9 @@ class AdminArchivedTeachersNotifier
       teacherIds,
       onProgress: onProgress,
     );
+    if (!ref.mounted) return;
     await loadArchivedTeachers();
+    if (!ref.mounted) return;
     ref.read(adminTeachersProvider.notifier).loadTeachers();
     ref.read(subjectsProvider.notifier).reload();
   }

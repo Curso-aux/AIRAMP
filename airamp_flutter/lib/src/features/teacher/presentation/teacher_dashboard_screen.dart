@@ -1709,6 +1709,7 @@ class _TeacherDashboardScreenState
       forecastPassRate: forecastPassRate,
       atRiskStudents: atRiskStudents,
       totalAttempts: totalAttempts,
+      classAssessmentTrajectory: classAssessmentTrajectory,
       isDark: isDark,
       onSelectStudent: (studentId) {
         setState(() => _analyticsStudentFilter = studentId);
@@ -2185,6 +2186,7 @@ class _TeacherDashboardScreenState
             isDesktop: isDesktop,
             totalAttempts: totalAttempts,
             isDark: isDark,
+            isModal: true,
             classAssessmentTrajectory: classAssessmentTrajectory,
             topicMastery: topicMastery,
             turnInRate: turnInRate,
@@ -2500,9 +2502,7 @@ class _TeacherDashboardScreenState
               icon: Icons.menu_book_outlined,
               color: AppTheme.primary,
               trendText: null,
-              progress: totalSubjects > 0
-                  ? (totalSubjects / 8).clamp(0.0, 1.0)
-                  : 0.0,
+              progress: null,
               badgeText: 'Active Curriculum',
             ),
           ),
@@ -2523,9 +2523,7 @@ class _TeacherDashboardScreenState
               icon: Icons.people_alt_outlined,
               color: AppTheme.info,
               trendText: null,
-              progress: totalStudents > 0
-                  ? (totalStudents / 45.0).clamp(0.0, 1.0)
-                  : 0.0,
+              progress: null,
               badgeText: effectiveSection != 'All Handled Sections'
                   ? effectiveSection
                   : 'All Sections',
@@ -2593,9 +2591,7 @@ class _TeacherDashboardScreenState
                 icon: Icons.menu_book_outlined,
                 color: AppTheme.primary,
                 trendText: null,
-                progress: totalSubjects > 0
-                    ? (totalSubjects / 8).clamp(0.0, 1.0)
-                    : 0.0,
+                progress: null,
               ),
             ),
             const SizedBox(width: 12),
@@ -2615,9 +2611,7 @@ class _TeacherDashboardScreenState
                 icon: Icons.people_alt_outlined,
                 color: AppTheme.info,
                 trendText: null,
-                progress: totalStudents > 0
-                    ? (totalStudents / 45.0).clamp(0.0, 1.0)
-                    : 0.0,
+                progress: null,
               ),
             ),
           ],
@@ -3932,6 +3926,7 @@ class _TeacherDashboardScreenState
     required bool isDesktop,
     required int totalAttempts,
     required bool isDark,
+    bool isModal = false,
     List<Map<String, dynamic>> classAssessmentTrajectory = const [],
     List<Map<String, dynamic>> topicMastery = const [],
     int turnInRate = 0,
@@ -4151,7 +4146,9 @@ class _TeacherDashboardScreenState
                   ),
                 ),
                 onPressed: () {
-                  Navigator.of(context).pop();
+                  if (isModal && Navigator.of(context).canPop()) {
+                    Navigator.of(context).pop();
+                  }
                   Future.microtask(() {
                     if (context.mounted) {
                       QuizItemAnalysisDialog.show(context);
@@ -5709,37 +5706,44 @@ class _MasteryGrowthGraphWidgetState extends State<_MasteryGrowthGraphWidget> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: AppTheme.primary,
-                          shape: BoxShape.circle,
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: AppTheme.primary,
+                            shape: BoxShape.circle,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 7),
-                      Text(
-                        selected.label,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: widget.isDark
-                              ? AppTheme.darkText
-                              : const Color(0xFF0F172A),
+                        const SizedBox(width: 7),
+                        Flexible(
+                          child: Text(
+                            selected.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: widget.isDark
+                                  ? AppTheme.darkText
+                                  : const Color(0xFF0F172A),
+                            ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        '(${selected.date})',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          color: AppTheme.textMuted,
+                        const SizedBox(width: 5),
+                        Text(
+                          '(${selected.date})',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            color: AppTheme.textMuted,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   Row(
                     children: [
                       Text(

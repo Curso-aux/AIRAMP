@@ -50,7 +50,7 @@ Future<bool> sendNativeSmtp({
       port: EmailConfig.smtpPort,
       username: EmailConfig.senderEmail,
       password: cleanPassword,
-      allowInsecure: true,
+      allowInsecure: false,
       ssl: false,
     );
 

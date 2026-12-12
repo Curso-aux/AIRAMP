@@ -119,12 +119,14 @@ class _AirampAppState extends ConsumerState<AirampApp> {
       FirestoreService().probeConnectivity();
     } catch (_) {}
 
-    // Non-blocking update check against Firebase Hosting
+    // Non-blocking update check against Firebase Hosting (using rootNavigatorKey
+    // so showDialog always has a Navigator ancestor!)
     Future.delayed(const Duration(seconds: 4), () {
       if (mounted) {
         AppUpdateService().checkForUpdate().then((info) {
-          if (info.hasUpdate && mounted) {
-            AppUpdateService().showUpdateDialog(context, info);
+          final navCtx = rootNavigatorKey.currentContext;
+          if (info.hasUpdate && navCtx != null && navCtx.mounted) {
+            AppUpdateService().showUpdateDialog(navCtx, info);
           }
         });
       }

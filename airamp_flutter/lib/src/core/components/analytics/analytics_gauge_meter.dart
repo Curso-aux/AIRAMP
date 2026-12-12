@@ -39,10 +39,24 @@ class AnalyticsGaugeMeter extends StatelessWidget {
     }
   }
 
+  IconData _resolveStatusIcon(double pct) {
+    if (isReversedRisk) {
+      if (pct > 0.5) return Icons.warning_amber_rounded;
+      if (pct > 0.25) return Icons.info_outline_rounded;
+      return Icons.check_circle_rounded;
+    } else {
+      if (pct >= 0.75) return Icons.check_circle_rounded;
+      if (pct >= 0.50) return Icons.info_outline_rounded;
+      return Icons.warning_amber_rounded;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final clamped = value.clamp(0.0, maxValue);
-    final pct = maxValue > 0 ? (clamped / maxValue) : 0.0;
+    final safeMax = (maxValue.isFinite && maxValue > 0) ? maxValue : 100.0;
+    final safeVal = value.isFinite ? value : 0.0;
+    final clamped = safeVal.clamp(0.0, safeMax);
+    final pct = (clamped / safeMax).clamp(0.0, 1.0);
     final activeColor = _resolveColor(pct);
 
     final trackColor = isDark
@@ -66,56 +80,67 @@ class AnalyticsGaugeMeter extends StatelessWidget {
           ),
           Positioned(
             bottom: 4,
+            left: size * 0.14,
+            right: size * 0.14,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  '${value.toStringAsFixed(0)}$valueSuffix',
-                  style: TextStyle(
-                    fontSize: size * 0.18,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? AppTheme.darkTextBright : AppTheme.lightTextBright,
-                    letterSpacing: -0.5,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '${safeVal.toStringAsFixed(0)}$valueSuffix',
+                    style: TextStyle(
+                      fontSize: size * 0.18,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? AppTheme.darkTextBright : AppTheme.lightTextBright,
+                      letterSpacing: -0.5,
+                    ),
                   ),
                 ),
                 if (statusText != null) ...[
                   const SizedBox(height: 1),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                    decoration: BoxDecoration(
-                      color: activeColor.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          pct >= 0.75
-                              ? Icons.check_circle_rounded
-                              : (pct >= 0.5 ? Icons.info_outline_rounded : Icons.warning_amber_rounded),
-                          size: size * 0.08,
-                          color: activeColor,
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          statusText!.replaceAll(RegExp(r'[^\x00-\x7F]+'), '').trim(),
-                          style: TextStyle(
-                            fontSize: size * 0.075,
-                            fontWeight: FontWeight.w700,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                      decoration: BoxDecoration(
+                        color: activeColor.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _resolveStatusIcon(pct),
+                            size: size * 0.08,
                             color: activeColor,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 3),
+                          Text(
+                            statusText!.replaceAll(RegExp(r'[^\x00-\x7F]+'), '').trim(),
+                            style: TextStyle(
+                              fontSize: size * 0.075,
+                              fontWeight: FontWeight.w700,
+                              color: activeColor,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
                 const SizedBox(height: 2),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: size * 0.072,
-                    fontWeight: FontWeight.w500,
-                    color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: size * 0.072,
+                      fontWeight: FontWeight.w500,
+                      color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                    ),
                   ),
                 ),
               ],

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'app_theme.dart';
 import '../database/database_helper.dart';
 
@@ -36,22 +37,28 @@ class ThemeNotifier extends Notifier<ThemeState> {
     return const ThemeState(preference: AppThemeMode.light, isDark: false);
   }
 
-  /// Load persisted theme preference from SQLite database.
+  /// Load persisted theme preference from SharedPreferences (Web-persistent)
+  /// with SQLite fallback.
   Future<void> loadSavedTheme() async {
     try {
-      final saved = await DatabaseHelper().getSetting(_settingKey);
+      String? saved;
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        saved = prefs.getString(_settingKey);
+      } catch (_) {}
+      saved ??= await DatabaseHelper().getSetting(_settingKey);
+      if (!ref.mounted) return;
       if (saved != null) {
         final mode = saved == 'dark' ? AppThemeMode.dark : AppThemeMode.light;
         final isDark = mode == AppThemeMode.dark;
         AppTheme.setDark(isDark);
         state = ThemeState(preference: mode, isDark: isDark);
       } else {
-        // First install: default to white/light mode
         AppTheme.setDark(false);
         state = const ThemeState(preference: AppThemeMode.light, isDark: false);
       }
     } catch (_) {
-      // Fallback silently if DB is not yet available
+      // Fallback silently if storage is not yet available
     }
   }
 
@@ -61,7 +68,10 @@ class ThemeNotifier extends Notifier<ThemeState> {
     AppTheme.setDark(isDark);
     state = state.copyWith(preference: mode, isDark: isDark);
 
-    // Persist in background
+    // Persist to both SharedPreferences (survives Web refresh) and SQLite
+    SharedPreferences.getInstance()
+        .then((prefs) => prefs.setString(_settingKey, mode.name))
+        .catchError((_) => false);
     DatabaseHelper().setSetting(_settingKey, mode.name).catchError((_) {});
   }
 

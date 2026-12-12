@@ -1607,6 +1607,10 @@ Portal Login: https://aira-app-database.web.app/#/login?role=admin
   }
 
   Widget _buildActiveTabContent(GovernanceTheme gTheme) {
+    // Enforce mandatory first-login password change even on internal tab switches
+    if (ref.watch(authProvider)?.mustChangePassword == true) {
+      return const SuperAdminProfileTab();
+    }
     switch (_activeTabIndex) {
       case 0:
         return SuperAdminOverviewTab(

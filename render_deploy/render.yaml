@@ -10,12 +10,18 @@ services:
     startCommand: "python smtp_bridge.py"
     healthCheckPath: /
     envVars:
+      - key: BREVO_API_KEY
+        sync: false  # Set your Brevo API key in the Render dashboard
+      - key: BREVO_SENDER_EMAIL
+        value: evangelistachristian88@gmail.com
       - key: SMTP_SENDER_EMAIL
         sync: false  # You must set this manually in the dashboard
       - key: SMTP_APP_PASSWORD
         sync: false  # You must set this manually in the dashboard
+      - key: BRIDGE_API_SECRET
+        sync: false  # Optional shared secret matching --dart-define=SMTP_BRIDGE_SECRET
       - key: FIREBASE_PROJECT_ID
-        value: aira-app-database
+        value: aira-demo-live
       - key: POLL_INTERVAL
         value: "5"
 

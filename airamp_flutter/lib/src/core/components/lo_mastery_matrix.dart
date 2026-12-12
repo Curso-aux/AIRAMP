@@ -1447,7 +1447,10 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
                             radius: 14,
                             backgroundColor: AppTheme.primary.withValues(alpha: 0.15),
                             child: Text(
-                              (att['student_name'] as String? ?? 'S').substring(0, 1).toUpperCase(),
+                              () {
+                                final n = (att['student_name'] as String? ?? '').trim();
+                                return n.isNotEmpty ? n[0].toUpperCase() : 'S';
+                              }(),
                               style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.primary),
                             ),
                           ),
@@ -1457,7 +1460,9 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  att['student_name'] as String? ?? 'Student',
+                                  (att['student_name'] as String?)?.trim().isNotEmpty == true
+                                      ? att['student_name'].toString()
+                                      : 'Student',
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
@@ -1471,25 +1476,30 @@ class _LoMasteryMatrixState extends ConsumerState<LoMasteryMatrix> {
                               ],
                             ),
                           ),
-                          Flexible(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: (att['is_passed'] == 1 ? AppTheme.success : AppTheme.error)
-                                    .withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                '${att['percentage']}% • ${att['is_passed'] == 1 ? 'Passed' : 'Needs Review'}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: att['is_passed'] == 1 ? AppTheme.success : AppTheme.error,
+                          Builder(
+                            builder: (_) {
+                              final passed = att['is_passed'] == 1 || att['is_passed'] == true;
+                              return Flexible(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: (passed ? AppTheme.success : AppTheme.error)
+                                        .withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    '${att['percentage']}% • ${passed ? 'Passed' : 'Needs Review'}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: passed ? AppTheme.success : AppTheme.error,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ),
+                              );
+                            },
                           ),
                         ],
                       ),

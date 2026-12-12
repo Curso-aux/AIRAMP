@@ -347,30 +347,32 @@ class OtpService {
     final normEmail = cleanEmail.toLowerCase();
     final rateKey = userId != null ? userId.toLowerCase().trim() : normEmail;
 
-    // Demonstration / non-FQDN admin account bypass (e.g. aira@admin, @admin)
-    final isDemoAdmin = normEmail == 'aira@admin' ||
-        normEmail.endsWith('@admin') ||
-        (cleanEmail.contains('@') && !cleanEmail.split('@')[1].contains('.'));
-
-    if (isDemoAdmin) {
-      final bypassCode = '123456';
-      final now = DateTime.now();
-      final expiresAt = now.add(const Duration(minutes: 10));
-      final record = _OtpRecord(
-        code: bypassCode,
-        email: normEmail,
-        identifier: rateKey,
-        expiresAt: expiresAt,
-      );
-      _activeOtps[rateKey] = record;
-      _activeOtps[normEmail] = record;
+    // Only allow local debug demo bypass for explicit aira@admin account in debug builds;
+    // never allow arbitrary non-FQDN emails to bypass OTP in production!
+    final domainPart = cleanEmail.contains('@') ? cleanEmail.split('@').last : '';
+    if (!domainPart.contains('.')) {
+      if (kDebugMode && normEmail == 'aira@admin') {
+        final now = DateTime.now();
+        final record = _OtpRecord(
+          code: '123456',
+          email: normEmail,
+          identifier: rateKey,
+          expiresAt: now.add(const Duration(minutes: 10)),
+        );
+        _activeOtps[rateKey] = record;
+        _activeOtps[normEmail] = record;
+        return OtpResult(
+          success: true,
+          message: 'A 6-digit verification code was simulated for ${maskEmail(cleanEmail)}.',
+          email: cleanEmail,
+          userId: userId ?? rateKey,
+          fullName: fullName,
+          role: role,
+        );
+      }
       return OtpResult(
-        success: true,
-        message: 'A 6-digit verification code was simulated for ${maskEmail(cleanEmail)}.',
-        email: cleanEmail,
-        userId: userId ?? rateKey,
-        fullName: fullName,
-        role: role,
+        success: false,
+        message: 'A valid email domain is required for OTP verification.',
       );
     }
 

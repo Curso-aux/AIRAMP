@@ -106,6 +106,11 @@ class _AdminWebScaffoldState extends ConsumerState<AdminWebScaffold> {
   ];
 
   void _onSelectTab(int index) {
+    // Enforce first-login mandatory password change lock on Campus Admin sidebar/palette
+    if (ref.read(authProvider)?.mustChangePassword == true && index != 9) {
+      widget.navigationShell.goBranch(9, initialLocation: false);
+      return;
+    }
     widget.navigationShell.goBranch(
       index,
       initialLocation: index == widget.navigationShell.currentIndex,

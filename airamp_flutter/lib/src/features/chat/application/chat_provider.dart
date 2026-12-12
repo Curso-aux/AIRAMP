@@ -4,16 +4,11 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide User;
-import '../data/chat_repository.dart';
 import '../data/chat_service.dart';
 import '../domain/chat_models.dart';
 import '../../auth/application/auth_provider.dart';
 import '../../../core/database/database_helper.dart';
 import '../../notifications/application/notification_provider.dart';
-
-final chatRepositoryProvider = Provider<ChatRepository>((ref) {
-  return ChatRepository();
-});
 
 final chatServiceProvider = Provider<ChatService>((ref) {
   return ChatService.instance;

@@ -337,9 +337,13 @@ class _MyProgressScreenState extends ConsumerState<MyProgressScreen> {
 
             String? scoreText;
             if (isCompleted) {
-              scoreText = score != null
-                  ? 'Score: $score / ${questions.length} (Passed)'
-                  : 'Completed (Passed)';
+              if (score != null) {
+                scoreText = questions.isNotEmpty
+                    ? 'Score: $score / ${questions.length} (Passed)'
+                    : 'Score: $score% (Passed)';
+              } else {
+                scoreText = 'Completed (Passed)';
+              }
             } else {
               scoreText = questions.isNotEmpty
                   ? 'Assessment: ${questions.length} questions'
@@ -405,7 +409,7 @@ class _MyProgressScreenState extends ConsumerState<MyProgressScreen> {
           ),
           const SizedBox(height: 20),
           LinearProgressIndicator(
-            value: progress / 100,
+            value: (progress / 100).clamp(0.0, 1.0),
             backgroundColor: AppTheme.border,
             color: AppTheme.primary,
             minHeight: 10,

@@ -844,15 +844,22 @@ Evangelista Christian School & Institutional Assessment Platform
       for (final endpoint in bridgeCandidates) {
         try {
           debugPrint('[EmailService] Attempting delivery ($mailType) via SMTP bridge: $endpoint');
+          final headers = <String, dynamic>{};
+          if (EmailConfig.bridgeSecret.isNotEmpty) {
+            headers['X-Bridge-Secret'] = EmailConfig.bridgeSecret;
+          }
           final response = await dio.post(
             endpoint,
+            options: headers.isNotEmpty ? Options(headers: headers) : null,
             data: {
               'to': toEmail,
               'subject': subject,
               'text': textContent,
               'html': htmlContent,
-              'sender': EmailConfig.senderEmail,
-              'password': EmailConfig.smtpAppPassword,
+              if (!endpoint.startsWith('https://')) ...{
+                'sender': EmailConfig.senderEmail,
+                'password': EmailConfig.smtpAppPassword,
+              },
             },
           );
 
@@ -926,10 +933,10 @@ Evangelista Christian School & Institutional Assessment Platform
           }
 
           if (!pickedUp) {
-            // Still in queue - daemon will deliver it as soon as ready!
-            sent = true;
+            // Do not falsely claim confirmed delivery if no bridge daemon picked up the queue item
+            sent = false;
             channel = 'cloud_queue_pending';
-            debugPrint('[EmailService] Email safely enqueued in Cloud Firestore (awaiting daemon sync)');
+            debugPrint('[EmailService] Email enqueued in Cloud Firestore ($docId) but unconfirmed after 6s');
           }
         }
       } catch (queueErr) {
@@ -958,13 +965,11 @@ Evangelista Christian School & Institutional Assessment Platform
 
     final String finalMessage;
     if (sent) {
-      if (channel == 'cloud_queue_pending') {
-        finalMessage = 'Credentials email enqueued for delivery to $toEmail. It will be dispatched automatically via Gmail SMTP.';
-      } else {
-        finalMessage = successMessage;
-      }
+      finalMessage = successMessage;
+    } else if (channel == 'cloud_queue_pending') {
+      finalMessage = 'Email to $toEmail was queued but delivery is not yet confirmed. Please verify the cloud email bridge is online and synced to ${FirestoreService.projectId}.';
     } else {
-      finalMessage = 'Could not deliver email to $toEmail. Please ensure the SMTP bridge daemon (start_smtp_bridge.bat) is running or internet connectivity is active.';
+      finalMessage = 'Could not deliver email to $toEmail. Please check internet connectivity or the email bridge service.';
     }
 
     final result = EmailResult(

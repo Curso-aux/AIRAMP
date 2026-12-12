@@ -34,5 +34,12 @@ class EmailConfig {
     'SMTP_BRIDGE_URL',
     defaultValue: 'https://aira-smtp-bridge-client.onrender.com/send-email',
   );
+
+  /// Optional shared secret passed via `X-Bridge-Secret` when configured
+  /// (`--dart-define=SMTP_BRIDGE_SECRET=...`) to prevent open-relay abuse.
+  static const String bridgeSecret = String.fromEnvironment(
+    'SMTP_BRIDGE_SECRET',
+    defaultValue: '',
+  );
 }
 

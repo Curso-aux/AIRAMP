@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 import '../../../core/database/database_helper.dart';
 import '../../../core/database/firestore_service.dart';
+import '../../../core/database/supabase_service.dart';
 import '../domain/semester_archive_models.dart';
 
 abstract class ISemesterSelectivePurgeService {
@@ -143,15 +144,29 @@ class SemesterSelectivePurgeService implements ISemesterSelectivePurgeService {
     int resetStudentEnrollmentsCount = 0;
     int preservedUsersCount = 0;
 
+    final targetSchool = schoolId.trim().isEmpty ? 'sch_main' : schoolId.trim();
+    bool matchesCampus(Map<String, dynamic> data) {
+      final raw = data['school_id']?.toString().trim() ?? '';
+      if (raw.isEmpty) return targetSchool == 'sch_main';
+      return raw == targetSchool;
+    }
+
     final fs = _firestore;
+    final Set<String> purgedSubjectIds = {};
 
     if (fs != null) {
       final queue = ChunkedBatchQueue(fs, maxOpsPerBatch: 400);
 
-      // 1. Recursive Subcollection Deletion: /subjects/{subjectId}/modules/{moduleId}
+      // 1. Campus-scoped Recursive Subcollection Deletion: /subjects/{subjectId}/modules/{moduleId}
       final subjectsSnap = await fs.collection('subjects').get();
-      deletedSubjectsCount = subjectsSnap.docs.length;
       for (final subjectDoc in subjectsSnap.docs) {
+        final sData = subjectDoc.data();
+        if (!matchesCampus(sData)) continue;
+        purgedSubjectIds.add(subjectDoc.id);
+        final rawLocalId = sData['id']?.toString();
+        if (rawLocalId != null && rawLocalId.isNotEmpty) {
+          purgedSubjectIds.add(rawLocalId);
+        }
         final modulesSnap = await subjectDoc.reference
             .collection('modules')
             .get();
@@ -160,15 +175,56 @@ class SemesterSelectivePurgeService implements ISemesterSelectivePurgeService {
           await queue.delete(moduleDoc.reference);
         }
         await queue.delete(subjectDoc.reference);
+        deletedSubjectsCount++;
       }
 
-      // 2. Flat Transient Collections Deletion
+      // 2. Strict User Preservation & Campus-Scoped Student Enrollment Reset
+      final usersSnap = await fs.collection('users').get();
+      final Set<String> campusStudentIds = {};
+      for (final userDoc in usersSnap.docs) {
+        final data = userDoc.data();
+        if (!matchesCampus(data)) continue;
+        preservedUsersCount++;
+        final role = data['role']?.toString().toLowerCase();
+        if (role == 'student') {
+          campusStudentIds.add(userDoc.id);
+          final uidField = data['id']?.toString();
+          if (uidField != null && uidField.isNotEmpty) {
+            campusStudentIds.add(uidField);
+          }
+          await queue.update(userDoc.reference, {
+            'enrolled_courses': 0,
+            'enrolled_subjects': <String>[],
+            'updated_at': executedAt.toIso8601String(),
+          });
+          resetStudentEnrollmentsCount++;
+        }
+      }
+
+      bool docBelongsToCampus(Map<String, dynamic> data) {
+        final rawSchool = data['school_id']?.toString().trim() ?? '';
+        if (rawSchool.isNotEmpty) return rawSchool == targetSchool;
+        final subId = data['subject_id']?.toString().trim() ?? '';
+        if (subId.isNotEmpty && purgedSubjectIds.isNotEmpty) {
+          return purgedSubjectIds.contains(subId);
+        }
+        final stuId = data['student_id']?.toString().trim() ?? '';
+        if (stuId.isNotEmpty && campusStudentIds.isNotEmpty) {
+          return campusStudentIds.contains(stuId);
+        }
+        return targetSchool == 'sch_main';
+      }
+
+      // 3. Campus-scoped Flat Transient Collections Deletion
       Future<int> purgeCollection(String collectionName) async {
         final snap = await fs.collection(collectionName).get();
+        int count = 0;
         for (final doc in snap.docs) {
+          if (!docBelongsToCampus(doc.data())) continue;
           await queue.delete(doc.reference);
+          count++;
         }
-        return snap.docs.length;
+        return count;
       }
 
       deletedAssignmentsCount = await purgeCollection('assignments');
@@ -182,68 +238,178 @@ class SemesterSelectivePurgeService implements ISemesterSelectivePurgeService {
       await purgeCollection('reg_links');
       await purgeCollection('student_progress');
 
-      // 3. Strict User Preservation & Student Enrollment Reset
-      final usersSnap = await fs.collection('users').get();
-      preservedUsersCount = usersSnap.docs.length;
-
-      for (final userDoc in usersSnap.docs) {
-        final data = userDoc.data();
-        final role = data['role']?.toString().toLowerCase();
-        if (role == 'student') {
-          await queue.update(userDoc.reference, {
-            'enrolled_courses': 0,
-            'enrolled_subjects': <String>[],
-            'updated_at': executedAt.toIso8601String(),
-          });
-          resetStudentEnrollmentsCount++;
-        }
-        // Admin and teacher documents are preserved unmodified
-      }
-
       // 4. Commit all pending Firestore operations
       await queue.commit();
     }
 
-    // 5. Purge Local SQLite Academic Data in leaf-first order
+    // 4b. Also purge matching campus academic records in Supabase so background
+    //     sync never resurrects deleted quizzes/assignments.
+    try {
+      final supa = SupabaseService.instance;
+      if (supa.isInitialized && supa.client != null) {
+        final client = supa.client!;
+        for (final tbl in ['submissions', 'quiz_attempts', 'assignments', 'quizzes']) {
+          try {
+            await client.from(tbl).delete().eq('school_id', targetSchool);
+          } catch (_) {}
+        }
+      }
+    } catch (e) {
+      debugPrint('[SemesterSelectivePurge] Supabase purge note: $e');
+    }
+
+    // 5. Purge Local SQLite Academic Data strictly scoped to targetSchool
     try {
       final db = await _getDatabase();
       await db.transaction((txn) async {
-        final tables = [
-          'submissions',
-          'quiz_attempts',
-          'quiz_assignments',
-          'assignments',
-          'quizzes',
-          'questions',
-          'contents',
-          'learning_outcomes',
-          'topics',
-          'module_flashcards',
-          'class_schedules',
-          'student_progress',
-          'enrollments',
-          'reg_links',
+        final schoolClause = targetSchool == 'sch_main'
+            ? "(school_id = ? OR school_id IS NULL OR school_id = '')"
+            : 'school_id = ?';
+
+        final campusSubjectRows = await txn.query(
           'subjects',
-        ];
-        for (final table in tables) {
+          columns: ['id'],
+          where: schoolClause,
+          whereArgs: [targetSchool],
+        );
+        final subIds = campusSubjectRows
+            .map((r) => r['id'])
+            .whereType<int>()
+            .toList();
+
+        final campusUserRows = await txn.query(
+          'users',
+          columns: ['id'],
+          where: schoolClause,
+          whereArgs: [targetSchool],
+        );
+        final userIds = campusUserRows
+            .map((r) => r['id']?.toString() ?? '')
+            .where((id) => id.isNotEmpty)
+            .toList();
+
+        final campusSecRows = await txn.query(
+          'sections',
+          columns: ['name', 'enrollment_key'],
+          where: schoolClause,
+          whereArgs: [targetSchool],
+        );
+        final secNames = campusSecRows
+            .map((r) => (r['name']?.toString() ?? '').trim())
+            .where((n) => n.isNotEmpty)
+            .toList();
+
+        Future<void> safeDelete(
+          String table, {
+          String? where,
+          List<Object?>? whereArgs,
+        }) async {
           try {
-            await txn.delete(table);
+            await txn.delete(table, where: where, whereArgs: whereArgs);
           } catch (e) {
             debugPrint(
               '[SemesterSelectivePurge] Note deleting table $table: $e',
             );
           }
         }
+
+        if (subIds.isNotEmpty) {
+          final subPh = List.filled(subIds.length, '?').join(',');
+          final quizRows = await txn.query(
+            'quizzes',
+            columns: ['id'],
+            where: 'subject_id IN ($subPh)',
+            whereArgs: subIds,
+          );
+          final quizIds = quizRows.map((r) => r['id']).whereType<int>().toList();
+
+          final assignRows = await txn.query(
+            'assignments',
+            columns: ['id'],
+            where: 'subject_id IN ($subPh)',
+            whereArgs: subIds,
+          );
+          final assignIds = assignRows.map((r) => r['id']).whereType<int>().toList();
+
+          final topicRows = await txn.query(
+            'topics',
+            columns: ['id'],
+            where: 'subject_id IN ($subPh)',
+            whereArgs: subIds,
+          );
+          final topicIds = topicRows.map((r) => r['id']).whereType<int>().toList();
+
+          List<int> loIds = [];
+          if (topicIds.isNotEmpty) {
+            final tPh = List.filled(topicIds.length, '?').join(',');
+            final loRows = await txn.query(
+              'learning_outcomes',
+              columns: ['id'],
+              where: 'topic_id IN ($tPh)',
+              whereArgs: topicIds,
+            );
+            loIds = loRows.map((r) => r['id']).whereType<int>().toList();
+          }
+
+          if (assignIds.isNotEmpty) {
+            final aPh = List.filled(assignIds.length, '?').join(',');
+            await safeDelete('submissions', where: 'assignment_id IN ($aPh)', whereArgs: assignIds);
+          }
+          if (quizIds.isNotEmpty) {
+            final qPh = List.filled(quizIds.length, '?').join(',');
+            await safeDelete('quiz_attempts', where: 'quiz_id IN ($qPh)', whereArgs: quizIds);
+            await safeDelete('quiz_assignments', where: 'quiz_id IN ($qPh)', whereArgs: quizIds);
+            await safeDelete('questions', where: 'quiz_id IN ($qPh)', whereArgs: quizIds);
+          }
+          if (loIds.isNotEmpty) {
+            final lPh = List.filled(loIds.length, '?').join(',');
+            await safeDelete('questions', where: 'lo_id IN ($lPh)', whereArgs: loIds);
+            await safeDelete('contents', where: 'lo_id IN ($lPh)', whereArgs: loIds);
+            await safeDelete('module_flashcards', where: 'lo_id IN ($lPh)', whereArgs: loIds);
+            await safeDelete('student_progress', where: 'lo_id IN ($lPh)', whereArgs: loIds);
+          }
+          await safeDelete('assignments', where: 'subject_id IN ($subPh)', whereArgs: subIds);
+          await safeDelete('quizzes', where: 'subject_id IN ($subPh)', whereArgs: subIds);
+          await safeDelete('student_progress', where: 'subject_id IN ($subPh)', whereArgs: subIds);
+          await safeDelete('enrollments', where: 'subject_id IN ($subPh)', whereArgs: subIds);
+          await safeDelete('class_schedules', where: 'subject_id IN ($subPh)', whereArgs: subIds);
+          if (topicIds.isNotEmpty) {
+            final tPh = List.filled(topicIds.length, '?').join(',');
+            await safeDelete('learning_outcomes', where: 'topic_id IN ($tPh)', whereArgs: topicIds);
+          }
+          await safeDelete('topics', where: 'subject_id IN ($subPh)', whereArgs: subIds);
+          await safeDelete('subjects', where: 'id IN ($subPh)', whereArgs: subIds);
+        }
+
+        if (userIds.isNotEmpty) {
+          final uPh = List.filled(userIds.length, '?').join(',');
+          await safeDelete('submissions', where: 'student_id IN ($uPh)', whereArgs: userIds);
+          await safeDelete('quiz_attempts', where: 'student_id IN ($uPh)', whereArgs: userIds);
+          await safeDelete('student_progress', where: 'student_id IN ($uPh)', whereArgs: userIds);
+          await safeDelete('enrollments', where: 'student_id IN ($uPh)', whereArgs: userIds);
+          await safeDelete('class_schedules', where: 'teacher_id IN ($uPh)', whereArgs: userIds);
+        }
+
+        if (secNames.isNotEmpty) {
+          final sPh = List.filled(secNames.length, '?').join(',');
+          await safeDelete('reg_links', where: 'section IN ($sPh)', whereArgs: secNames);
+        }
       });
     } catch (e) {
       debugPrint('[SemesterSelectivePurge] SQLite transaction note: $e');
     }
 
-    // Fallback: If running without Firestore, count preserved users from SQLite
+    // Fallback: If running without Firestore, count preserved users from SQLite (campus-scoped)
     if (preservedUsersCount == 0) {
       try {
         final db = await _getDatabase();
-        final usersList = await db.query('users');
+        final usersList = await db.query(
+          'users',
+          where: targetSchool == 'sch_main'
+              ? "(school_id = ? OR school_id IS NULL OR school_id = '')"
+              : 'school_id = ?',
+          whereArgs: [targetSchool],
+        );
         preservedUsersCount = usersList.length;
       } catch (_) {}
     }

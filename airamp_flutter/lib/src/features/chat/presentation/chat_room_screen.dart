@@ -38,13 +38,13 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
   final TextEditingController _controller = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _composerFocusNode = FocusNode();
-  late final ChatNotifier _chatNotifier;
 
   ChatMessage? _replyingTo;
   bool _isSearching = false;
   String _searchQuery = '';
   bool _hasText = false;
   Timer? _typingIdleTimer;
+  ChatNotifier? _chatNotifier;
 
   @override
   void initState() {
@@ -53,8 +53,12 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
     _controller.addListener(_onTextChanged);
     Future.microtask(() async {
       if (!mounted) return;
-      _chatNotifier.subscribeToConversation(widget.conversationId);
-      await _chatNotifier.markConversationAsRead(widget.conversationId);
+      ref
+          .read(chatProvider.notifier)
+          .subscribeToConversation(widget.conversationId);
+      await ref
+          .read(chatProvider.notifier)
+          .markConversationAsRead(widget.conversationId);
     });
   }
 
@@ -85,17 +89,12 @@ class _ChatRoomScreenState extends ConsumerState<ChatRoomScreen> {
 
   @override
   void dispose() {
-    final convId = widget.conversationId;
     _typingIdleTimer?.cancel();
     _controller.removeListener(_onTextChanged);
     _controller.dispose();
     _searchController.dispose();
     _composerFocusNode.dispose();
-    Future.microtask(() {
-      try {
-        _chatNotifier.unsubscribeFromConversation(convId);
-      } catch (_) {}
-    });
+    _chatNotifier?.unsubscribeFromConversation(widget.conversationId);
     super.dispose();
   }
 

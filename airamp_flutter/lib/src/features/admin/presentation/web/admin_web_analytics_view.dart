@@ -35,22 +35,31 @@ class AdminWebAnalyticsView extends ConsumerWidget {
     final passRate = analytics['passRate'] as int? ?? 0;
     final avgScore = analytics['avgScore'] as int? ?? 0;
     final unassignedStudents = analytics['unassignedStudents'] as int? ?? 0;
-    final demographics = (analytics['demographics'] as Map<dynamic, dynamic>?)?.cast<String, dynamic>() ?? {};
-    final bool hasData = analytics['hasData'] as bool? ?? (totalUsers > 0 || totalAttempts > 0);
+    final demographics =
+        (analytics['demographics'] as Map<dynamic, dynamic>?)
+            ?.cast<String, dynamic>() ??
+        {};
+    final bool hasData =
+        analytics['hasData'] as bool? ?? (totalUsers > 0 || totalAttempts > 0);
 
-    final subjectEnrollments = (analytics['subjectEnrollments'] as List<dynamic>?)
+    final subjectEnrollments =
+        (analytics['subjectEnrollments'] as List<dynamic>?)
             ?.cast<Map<String, dynamic>>() ??
         [];
-    final sectionDistribution = (analytics['sectionDistribution'] as List<dynamic>?)
+    final sectionDistribution =
+        (analytics['sectionDistribution'] as List<dynamic>?)
             ?.cast<Map<String, dynamic>>() ??
         [];
-    final monthlyAttempts = (analytics['monthlyAttempts'] as List<dynamic>?)
+    final monthlyAttempts =
+        (analytics['monthlyAttempts'] as List<dynamic>?)
             ?.cast<Map<String, dynamic>>() ??
         [];
-    final gradeDistribution = (analytics['gradeDistribution'] as List<dynamic>?)
+    final gradeDistribution =
+        (analytics['gradeDistribution'] as List<dynamic>?)
             ?.cast<Map<String, dynamic>>() ??
         [];
-    final recentAttempts = (analytics['recentAttempts'] as List<dynamic>?)
+    final recentAttempts =
+        (analytics['recentAttempts'] as List<dynamic>?)
             ?.cast<Map<String, dynamic>>() ??
         [];
 
@@ -58,10 +67,14 @@ class AdminWebAnalyticsView extends ConsumerWidget {
     final isMobile = screenWidth < 720;
 
     return Scaffold(
-      backgroundColor: isDark ? AppTheme.darkBackground : const Color(0xFFF8FAFC),
+      backgroundColor: isDark
+          ? AppTheme.darkBackground
+          : const Color(0xFFF8FAFC),
       body: RefreshIndicator(
         onRefresh: () async {
-          await ref.read(adminAnalyticsProvider.notifier).loadAnalytics(syncCloud: true);
+          await ref
+              .read(adminAnalyticsProvider.notifier)
+              .loadAnalytics(syncCloud: true);
         },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -82,7 +95,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: isNarrow ? 20 : 24,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                          color: isDark
+                              ? AppTheme.darkText
+                              : AppTheme.lightText,
                           letterSpacing: -0.3,
                         ),
                       ),
@@ -91,7 +106,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                         'Live institutional metrics, student enrollments, and academic performance',
                         style: TextStyle(
                           fontSize: isNarrow ? 12.5 : 14,
-                          color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                          color: isDark
+                              ? AppTheme.darkTextSecondary
+                              : AppTheme.lightTextSecondary,
                         ),
                       ),
                     ],
@@ -99,9 +116,17 @@ class AdminWebAnalyticsView extends ConsumerWidget {
 
                   final refreshBtn = OutlinedButton.icon(
                     onPressed: () async {
-                      await ref.read(adminAnalyticsProvider.notifier).loadAnalytics(syncCloud: true);
+                      await ref
+                          .read(adminAnalyticsProvider.notifier)
+                          .loadAnalytics(syncCloud: true);
                     },
-                    icon: Icon(Icons.refresh, size: 16, color: isDark ? AppTheme.darkPrimary : AppTheme.lightPrimary),
+                    icon: Icon(
+                      Icons.refresh,
+                      size: 16,
+                      color: isDark
+                          ? AppTheme.darkPrimary
+                          : AppTheme.lightPrimary,
+                    ),
                     label: Text(
                       'Refresh Data',
                       style: TextStyle(
@@ -111,10 +136,21 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      backgroundColor: isDark ? AppTheme.darkSurface : Colors.white,
-                      side: BorderSide(color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder),
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      backgroundColor: isDark
+                          ? AppTheme.darkSurface
+                          : Colors.white,
+                      side: BorderSide(
+                        color: isDark
+                            ? AppTheme.darkBorder
+                            : AppTheme.lightBorder,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                       minimumSize: const Size(0, 40),
                     ),
                   );
@@ -163,7 +199,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
 
                     final displayStudents = totalStudents;
                     final displayTeachers = totalTeachers;
-                    final displayUsers = totalUsers > 0 ? totalUsers : (displayStudents + displayTeachers);
+                    final displayUsers = totalUsers > 0
+                        ? totalUsers
+                        : (displayStudents + displayTeachers);
                     final displayEnrollments = totalEnrollments;
                     final displayAvgScore = avgScore;
                     final displayPassRate = passRate;
@@ -176,9 +214,10 @@ class AdminWebAnalyticsView extends ConsumerWidget {
 
                     final card2Subtitle = filter.subjectName != null
                         ? 'Enrolled in ${filter.subjectName}'
-                        : (filter.section != null && filter.section != 'All Sections')
-                            ? 'Enrollments in ${filter.section}'
-                            : 'Across $totalSubjects active courses';
+                        : (filter.section != null &&
+                              filter.section != 'All Sections')
+                        ? 'Enrollments in ${filter.section}'
+                        : 'Across $totalSubjects active courses';
 
                     final card3Subtitle = filter.subjectName != null
                         ? '$totalLos competency units'
@@ -187,21 +226,26 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                     final tfLabel = filter.timeframe == 'today'
                         ? 'Today'
                         : filter.timeframe == '7days'
-                            ? 'Past 7d'
-                            : filter.timeframe == '30days'
-                                ? 'Past 30d'
-                                : filter.timeframe == 'this_month'
-                                    ? 'This Month'
-                                    : 'All Time';
+                        ? 'Past 7d'
+                        : filter.timeframe == '30days'
+                        ? 'Past 30d'
+                        : filter.timeframe == 'this_month'
+                        ? 'This Month'
+                        : 'All Time';
 
                     final card4Subtitle = displayAttempts > 0
                         ? '$displayPassedAttempts of $displayAttempts passed ($displayAvgScore% avg)'
                         : '0 exams recorded ($tfLabel)';
 
-                    final totalSectionsCount = (analytics['totalSections'] as int?) ?? sectionDistribution.length;
-                    final sectionBadge = '$totalSectionsCount ${totalSectionsCount == 1 ? 'Section' : 'Sections'}';
-                    final courseBadge = '$totalSubjects ${totalSubjects == 1 ? 'Course' : 'Courses'}';
-                    final unitBadge = '$totalLos ${totalLos == 1 ? 'Unit' : 'Units'}';
+                    final totalSectionsCount =
+                        (analytics['totalSections'] as int?) ??
+                        sectionDistribution.length;
+                    final sectionBadge =
+                        '$totalSectionsCount ${totalSectionsCount == 1 ? 'Section' : 'Sections'}';
+                    final courseBadge =
+                        '$totalSubjects ${totalSubjects == 1 ? 'Course' : 'Courses'}';
+                    final unitBadge =
+                        '$totalLos ${totalLos == 1 ? 'Unit' : 'Units'}';
 
                     final card1 = KpiSummaryCard(
                       title: 'Total Users Registered',
@@ -212,7 +256,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                       trendText: '$displayStudents active',
                       isPositiveTrend: true,
                       badgeText: sectionBadge,
-                      progress: displayUsers > 0 ? (displayStudents / displayUsers).clamp(0.0, 1.0) : 0.0,
+                      progress: displayUsers > 0
+                          ? (displayStudents / displayUsers).clamp(0.0, 1.0)
+                          : 0.0,
                       isDark: isDark,
                       compact: isMobile,
                     );
@@ -226,7 +272,10 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                       isPositiveTrend: true,
                       badgeText: courseBadge,
                       progress: displayEnrollments > 0
-                          ? (totalSubjects > 0 ? (displayEnrollments / (totalSubjects * 30.0)).clamp(0.05, 1.0) : 1.0)
+                          ? (totalSubjects > 0
+                                ? (displayEnrollments / (totalSubjects * 30.0))
+                                      .clamp(0.05, 1.0)
+                                : 1.0)
                           : 0.0,
                       isDark: isDark,
                       compact: isMobile,
@@ -237,7 +286,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                       subtitle: card3Subtitle,
                       icon: Icons.fact_check_outlined,
                       color: AppTheme.warning,
-                      trendText: displayAvgScore >= 75 ? 'On Track' : 'Needs Review',
+                      trendText: displayAvgScore >= 75
+                          ? 'On Track'
+                          : 'Needs Review',
                       isPositiveTrend: displayAvgScore >= 75,
                       badgeText: unitBadge,
                       progress: (displayAvgScore / 100.0).clamp(0.0, 1.0),
@@ -250,7 +301,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                       subtitle: card4Subtitle,
                       icon: Icons.verified_outlined,
                       color: AppTheme.success,
-                      trendText: displayPassRate >= 75 ? 'Target Met' : 'Below Target',
+                      trendText: displayPassRate >= 75
+                          ? 'Target Met'
+                          : 'Below Target',
                       isPositiveTrend: displayPassRate >= 75,
                       badgeText: 'Target: 75%',
                       progress: (displayPassRate / 100.0).clamp(0.0, 1.0),
@@ -360,7 +413,10 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                 const SizedBox(height: 24),
 
                 // Interactive Learning Outcome (LO) Mastery Heatmap Matrix
-                const LoMasteryMatrix(),
+                LoMasteryMatrix(
+                  initialSection: filter.section,
+                  initialSubjectId: filter.subjectId,
+                ),
                 const SizedBox(height: 24),
 
                 // Course Academic Performance & Section Breakdown
@@ -374,12 +430,21 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                         children: [
                           Expanded(
                             flex: 6,
-                            child: _buildSubjectEnrollmentsCard(subjectEnrollments, totalEnrollments, context, isDark),
+                            child: _buildSubjectEnrollmentsCard(
+                              subjectEnrollments,
+                              totalEnrollments,
+                              context,
+                              isDark,
+                            ),
                           ),
                           const SizedBox(width: 20),
                           Expanded(
                             flex: 5,
-                            child: _buildSectionDistributionCard(sectionDistribution, context, isDark),
+                            child: _buildSectionDistributionCard(
+                              sectionDistribution,
+                              context,
+                              isDark,
+                            ),
                           ),
                         ],
                       );
@@ -387,9 +452,18 @@ class AdminWebAnalyticsView extends ConsumerWidget {
 
                     return Column(
                       children: [
-                        _buildSubjectEnrollmentsCard(subjectEnrollments, totalEnrollments, context, isDark),
+                        _buildSubjectEnrollmentsCard(
+                          subjectEnrollments,
+                          totalEnrollments,
+                          context,
+                          isDark,
+                        ),
                         const SizedBox(height: 20),
-                        _buildSectionDistributionCard(sectionDistribution, context, isDark),
+                        _buildSectionDistributionCard(
+                          sectionDistribution,
+                          context,
+                          isDark,
+                        ),
                       ],
                     );
                   },
@@ -451,7 +525,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
       decoration: BoxDecoration(
         color: isDark ? AppTheme.darkSurface : Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder),
+        border: Border.all(
+          color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder,
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
@@ -472,7 +548,11 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                   color: AppTheme.primary.withValues(alpha: isDark ? 0.2 : 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Icon(Icons.auto_graph_rounded, color: AppTheme.primary, size: 20),
+                child: Icon(
+                  Icons.auto_graph_rounded,
+                  color: AppTheme.primary,
+                  size: 20,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -491,7 +571,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                       'Attendance, quiz scores, future estimates, and helpful next steps for your school.',
                       style: TextStyle(
                         fontSize: 12,
-                        color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                        color: isDark
+                            ? AppTheme.darkTextSecondary
+                            : AppTheme.lightTextSecondary,
                       ),
                     ),
                   ],
@@ -519,27 +601,56 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                       spacing: 12,
                       runSpacing: 8,
                       children: [
-                        _buildTierMetricChip('Enrolled Students', '$totalStudents', isDark),
-                        _buildTierMetricChip('Active Faculty', '$totalTeachers', isDark),
-                        _buildTierMetricChip('Courses', '$totalSubjects', isDark),
-                        _buildTierMetricChip('Exams Taken', '$totalAttempts', isDark),
+                        _buildTierMetricChip(
+                          'Enrolled Students',
+                          '$totalStudents',
+                          isDark,
+                        ),
+                        _buildTierMetricChip(
+                          'Active Faculty',
+                          '$totalTeachers',
+                          isDark,
+                        ),
+                        _buildTierMetricChip(
+                          'Courses',
+                          '$totalSubjects',
+                          isDark,
+                        ),
+                        _buildTierMetricChip(
+                          'Exams Taken',
+                          '$totalAttempts',
+                          isDark,
+                        ),
                       ],
                     ),
                     const SizedBox(height: 12),
                     AnalyticsBarChart(
                       items: subjectEnrollments.isNotEmpty
                           ? subjectEnrollments.take(5).map((s) {
-                              final name = (s['code'] as String? ?? s['name'] as String? ?? 'Course').trim();
-                              final count = (s['enrolled_count'] as num? ?? s['enrollments'] as num?)?.toDouble() ?? 0.0;
+                              final name =
+                                  (s['code'] as String? ??
+                                          s['name'] as String? ??
+                                          'Course')
+                                      .trim();
+                              final count =
+                                  (s['enrolled_count'] as num? ??
+                                          s['enrollments'] as num?)
+                                      ?.toDouble() ??
+                                  0.0;
                               return BarChartItem(
-                                label: name.length > 8 ? name.substring(0, 8) : name,
+                                label: name.length > 8
+                                    ? name.substring(0, 8)
+                                    : name,
                                 value: count,
                                 color: AppTheme.primary,
-                                tooltip: '${s['name']}: ${count.round()} students enrolled',
+                                tooltip:
+                                    '${s['name']}: ${count.round()} students enrolled',
                               );
                             }).toList()
                           : <BarChartItem>[],
-                      maxValue: totalStudents.toDouble() > 0 ? totalStudents.toDouble() : 30.0,
+                      maxValue: totalStudents.toDouble() > 0
+                          ? totalStudents.toDouble()
+                          : 30.0,
                       valueSuffix: ' students',
                       height: 190,
                       isDark: isDark,
@@ -563,10 +674,13 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                               ? monthlyAttempts.map((m) {
                                   final mStr = m['month'] as String? ?? '';
                                   final parts = mStr.split('-');
-                                  final label = parts.length > 1 ? parts[1] : mStr;
+                                  final label = parts.length > 1
+                                      ? parts[1]
+                                      : mStr;
                                   return TrendPoint(
                                     label: label,
-                                    value: (m['count'] as num?)?.toDouble() ?? 0.0,
+                                    value:
+                                        (m['count'] as num?)?.toDouble() ?? 0.0,
                                   );
                                 }).toList()
                               : [const TrendPoint(label: 'Baseline', value: 0)],
@@ -592,23 +706,42 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                       spacing: 12,
                       runSpacing: 8,
                       children: [
-                        _buildTierMetricChip('Average Class Size', '${studentTeacherRatio.split(':').first.trim()} Students / Teacher', isDark),
-                        _buildTierMetricChip('Sections Tracked', '${sectionDistribution.length}', isDark),
-                        _buildTierMetricChip('Passing Target', '75% Pass', isDark),
+                        _buildTierMetricChip(
+                          'Average Class Size',
+                          '${studentTeacherRatio.split(':').first.trim()} Students / Teacher',
+                          isDark,
+                        ),
+                        _buildTierMetricChip(
+                          'Sections Tracked',
+                          '${sectionDistribution.length}',
+                          isDark,
+                        ),
+                        _buildTierMetricChip(
+                          'Passing Target',
+                          '75% Pass',
+                          isDark,
+                        ),
                       ],
                     ),
                     const SizedBox(height: 12),
                     AnalyticsBarChart(
                       items: sectionDistribution.isNotEmpty
                           ? sectionDistribution.take(6).map((sec) {
-                              final name = (sec['section'] as String? ?? 'Section').trim();
-                              final sAvg = (sec['avgScore'] as num?)?.toDouble() ?? 0.0;
-                              final sPass = (sec['passRate'] as num?)?.toDouble() ?? 0.0;
+                              final name =
+                                  (sec['section'] as String? ?? 'Section')
+                                      .trim();
+                              final sAvg =
+                                  (sec['avgScore'] as num?)?.toDouble() ?? 0.0;
+                              final sPass =
+                                  (sec['passRate'] as num?)?.toDouble() ?? 0.0;
                               return BarChartItem(
-                                label: name.length > 8 ? name.substring(0, 8) : name,
+                                label: name.length > 8
+                                    ? name.substring(0, 8)
+                                    : name,
                                 value: sAvg,
                                 secondaryValue: sPass,
-                                tooltip: '$name: Avg Score ${sAvg.round()}%, Pass Rate ${sPass.round()}%',
+                                tooltip:
+                                    '$name: Avg Score ${sAvg.round()}%, Pass Rate ${sPass.round()}%',
                               );
                             }).toList()
                           : <BarChartItem>[],
@@ -620,21 +753,34 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                     ),
                     const SizedBox(height: 10),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         color: AppTheme.accent.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.check_circle_outline_rounded, size: 14, color: AppTheme.accent),
+                          Icon(
+                            Icons.check_circle_outline_rounded,
+                            size: 14,
+                            color: AppTheme.accent,
+                          ),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
                               sectionDistribution.isNotEmpty
                                   ? '${sectionDistribution.length} sections actively tracked in this school.'
                                   : 'No section quiz attempts recorded yet.',
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: isDark ? AppTheme.darkText : AppTheme.lightText),
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: isDark
+                                    ? AppTheme.darkText
+                                    : AppTheme.lightText,
+                              ),
                             ),
                           ),
                         ],
@@ -657,9 +803,25 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                       spacing: 12,
                       runSpacing: 8,
                       children: [
-                        _buildTierMetricChip('Estimated Exam Readiness', '$projectedNatReadiness%', isDark),
-                        _buildTierMetricChip('Student Risk Level', totalAttempts == 0 ? 'No Data' : (benchmarkMet ? 'Low' : 'Needs Review'), isDark),
-                        _buildTierMetricChip('Learning Speed', totalAttempts == 0 ? 'No Data' : (avgScore >= 80 ? 'Fast' : 'Steady'), isDark),
+                        _buildTierMetricChip(
+                          'Estimated Exam Readiness',
+                          '$projectedNatReadiness%',
+                          isDark,
+                        ),
+                        _buildTierMetricChip(
+                          'Student Risk Level',
+                          totalAttempts == 0
+                              ? 'No Data'
+                              : (benchmarkMet ? 'Low' : 'Needs Review'),
+                          isDark,
+                        ),
+                        _buildTierMetricChip(
+                          'Learning Speed',
+                          totalAttempts == 0
+                              ? 'No Data'
+                              : (avgScore >= 80 ? 'Fast' : 'Steady'),
+                          isDark,
+                        ),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -669,21 +831,63 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                         final gauge = AnalyticsGaugeMeter(
                           value: projectedNatReadiness.toDouble(),
                           label: 'Exam Ready',
-                          statusText: totalAttempts == 0 ? 'No Data' : (benchmarkMet ? 'Target Met' : 'Needs Help'),
+                          statusText: totalAttempts == 0
+                              ? 'No Data'
+                              : (benchmarkMet ? 'Target Met' : 'Needs Help'),
                           size: isNarrow ? 130 : 155,
                           isDark: isDark,
                         );
                         final trend = AnalyticsTrendChart(
-                          points: [
-                            TrendPoint(label: 'Prelims', value: totalAttempts > 0 ? (avgScore * 0.9).clamp(0.0, 100.0) : 0.0),
-                            TrendPoint(label: 'Midterms', value: totalAttempts > 0 ? avgScore.toDouble() : 0.0),
-                            TrendPoint(label: 'Projected', value: totalAttempts > 0 ? projectedNatReadiness.toDouble() : 0.0),
-                          ],
+                          points: totalAttempts == 0
+                              ? const []
+                              : (monthlyAttempts.length >= 2
+                                    ? monthlyAttempts.map((m) {
+                                        final mStr =
+                                            m['month'] as String? ?? '';
+                                        final parts = mStr.split('-');
+                                        final label = parts.length > 1
+                                            ? parts[1]
+                                            : mStr;
+                                        final scoreVal =
+                                            (m['avg_score'] as num?)
+                                                ?.toDouble() ??
+                                            avgScore.toDouble();
+                                        return TrendPoint(
+                                          label: label,
+                                          value: scoreVal.clamp(0.0, 100.0),
+                                        );
+                                      }).toList()
+                                    : [
+                                        TrendPoint(
+                                          label: 'Avg Score',
+                                          value: avgScore.toDouble().clamp(
+                                            0.0,
+                                            100.0,
+                                          ),
+                                        ),
+                                        TrendPoint(
+                                          label: 'Pass Rate',
+                                          value: passRate.toDouble().clamp(
+                                            0.0,
+                                            100.0,
+                                          ),
+                                        ),
+                                        TrendPoint(
+                                          label: 'Projected',
+                                          value: projectedNatReadiness
+                                              .toDouble()
+                                              .clamp(0.0, 100.0),
+                                        ),
+                                      ]),
+                          minY: 0,
+                          maxY: 100,
                           height: isNarrow ? 165 : 190,
                           baselineY: 75.0,
                           baselineLabel: 'Target 75%',
                           isDark: isDark,
-                          lineColor: benchmarkMet ? AppTheme.success : AppTheme.warning,
+                          lineColor: benchmarkMet
+                              ? AppTheme.success
+                              : AppTheme.warning,
                         );
                         if (isNarrow) {
                           return Column(
@@ -720,26 +924,36 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                       'Helpful next actions based on your school\'s quiz results:',
                       style: TextStyle(
                         fontSize: 12,
-                        color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                        color: isDark
+                            ? AppTheme.darkTextSecondary
+                            : AppTheme.lightTextSecondary,
                       ),
                     ),
                     const SizedBox(height: 10),
                     PrescriptiveActionCard(
-                      title: benchmarkMet ? 'Share Top-Performing Study Guides' : 'Help Sections Needing Extra Practice',
+                      title: benchmarkMet
+                          ? 'Share Top-Performing Study Guides'
+                          : 'Help Sections Needing Extra Practice',
                       description: benchmarkMet
                           ? 'Send enrichment worksheets and review guides to class sections.'
                           : 'Schedule remedial review for sections below 75% pass mark and give teachers extra consultation time.',
                       badgeText: benchmarkMet ? 'Excellence' : 'Intervention',
                       actionLabel: 'Send Action to Teachers',
-                      priority: benchmarkMet ? PrescriptionPriority.recommended : PrescriptionPriority.warning,
+                      priority: benchmarkMet
+                          ? PrescriptionPriority.recommended
+                          : PrescriptionPriority.warning,
                       isDark: isDark,
                       onAction: () {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(benchmarkMet
-                                ? 'Enrichment guides sent to class sections.'
-                                : 'Review worksheets sent to class sections.'),
-                            backgroundColor: benchmarkMet ? AppTheme.success : AppTheme.warning,
+                            content: Text(
+                              benchmarkMet
+                                  ? 'Enrichment guides sent to class sections.'
+                                  : 'Review worksheets sent to class sections.',
+                            ),
+                            backgroundColor: benchmarkMet
+                                ? AppTheme.success
+                                : AppTheme.warning,
                           ),
                         );
                       },
@@ -757,7 +971,11 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    _buildInstitutionalGradeBreakdown(gradeDistribution, totalStudents, isDark),
+                    _buildInstitutionalGradeBreakdown(
+                      gradeDistribution,
+                      totalStudents,
+                      isDark,
+                    ),
                   ],
                 ),
               );
@@ -817,7 +1035,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
       decoration: BoxDecoration(
         color: isDark ? AppTheme.darkSurfaceLight : const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder),
+        border: Border.all(
+          color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -865,7 +1085,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
       decoration: BoxDecoration(
         color: isDark ? AppTheme.darkSurfaceElevated : Colors.white,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: isDark ? AppTheme.darkBorderLight : AppTheme.lightBorder),
+        border: Border.all(
+          color: isDark ? AppTheme.darkBorderLight : AppTheme.lightBorder,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -874,7 +1096,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
             label,
             style: TextStyle(
               fontSize: 10,
-              color: isDark ? AppTheme.darkTextMuted : AppTheme.lightTextSecondary,
+              color: isDark
+                  ? AppTheme.darkTextMuted
+                  : AppTheme.lightTextSecondary,
             ),
           ),
           const SizedBox(height: 2),
@@ -939,11 +1163,7 @@ class AdminWebAnalyticsView extends ConsumerWidget {
       );
       final count = (match['count'] as num?)?.toInt() ?? 0;
       final pct = (match['percentage'] as num?)?.toInt() ?? 0;
-      return {
-        ...b,
-        'count': count,
-        'pct': pct,
-      };
+      return {...b, 'count': count, 'pct': pct};
     }).toList();
 
     return Container(
@@ -951,7 +1171,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
       decoration: BoxDecoration(
         color: isDark ? AppTheme.darkSurfaceLight : const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+        border: Border.all(
+          color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -961,7 +1183,7 @@ class AdminWebAnalyticsView extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Student Grade Distribution & Action Plan Alignment',
+                  'Quiz Attempt Grade Distribution & Action Alignment',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -980,7 +1202,11 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                 ),
                 child: Text(
                   'DepEd Order No. 8',
-                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppTheme.primary),
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.primary,
+                  ),
                 ),
               ),
             ],
@@ -1006,7 +1232,10 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                             Container(
                               width: 8,
                               height: 8,
-                              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                              decoration: BoxDecoration(
+                                color: color,
+                                shape: BoxShape.circle,
+                              ),
                             ),
                             const SizedBox(width: 6),
                             Expanded(
@@ -1018,14 +1247,18 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                                       style: TextStyle(
                                         fontSize: 11.5,
                                         fontWeight: FontWeight.w600,
-                                        color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                                        color: isDark
+                                            ? AppTheme.darkText
+                                            : AppTheme.lightText,
                                       ),
                                     ),
                                     TextSpan(
                                       text: '(${t['range']})',
                                       style: TextStyle(
                                         fontSize: 11,
-                                        color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                                        color: isDark
+                                            ? AppTheme.darkTextSecondary
+                                            : AppTheme.lightTextSecondary,
                                       ),
                                     ),
                                   ],
@@ -1053,7 +1286,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(3),
                     child: Container(
                       height: 6,
-                      color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                      color: isDark
+                          ? const Color(0xFF1E293B)
+                          : const Color(0xFFE2E8F0),
                       alignment: Alignment.centerLeft,
                       child: FractionallySizedBox(
                         widthFactor: (pct / 100).clamp(0.02, 1.0),
@@ -1072,7 +1307,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 10,
-                            color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                            color: isDark
+                                ? AppTheme.darkTextSecondary
+                                : AppTheme.lightTextSecondary,
                           ),
                         ),
                       ),
@@ -1084,7 +1321,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 10,
                             fontStyle: FontStyle.italic,
-                            color: isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted,
+                            color: isDark
+                                ? AppTheme.darkTextMuted
+                                : AppTheme.lightTextMuted,
                           ),
                           textAlign: TextAlign.end,
                           overflow: TextOverflow.ellipsis,
@@ -1101,7 +1340,6 @@ class AdminWebAnalyticsView extends ConsumerWidget {
     );
   }
 
-
   // ── Institutional Assessment Mastery Donut Card ───────────────────
   Widget _buildMasteryDonutCard({
     required int totalAttempts,
@@ -1110,15 +1348,26 @@ class AdminWebAnalyticsView extends ConsumerWidget {
     required int avgScore,
     required bool isDark,
   }) {
-    final needsReview = totalAttempts - passedAttempts;
-    final benchmarkPassed = passRate >= 75;
+    final needsReview = (totalAttempts - passedAttempts).clamp(
+      0,
+      totalAttempts,
+    );
+    final benchmarkPassed = totalAttempts > 0 && passRate >= 75;
+    final badgeColor = totalAttempts == 0
+        ? (isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted)
+        : (benchmarkPassed ? AppTheme.success : AppTheme.warning);
+    final badgeLabel = totalAttempts == 0
+        ? 'No Data'
+        : (benchmarkPassed ? 'Standard Met (75%+)' : 'Needs Review');
 
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: isDark ? AppTheme.darkSurface : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder),
+        border: Border.all(
+          color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder,
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
@@ -1136,15 +1385,15 @@ class AdminWebAnalyticsView extends ConsumerWidget {
               final badgeWidget = Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: (benchmarkPassed ? AppTheme.success : AppTheme.warning).withValues(alpha: isDark ? 0.18 : 0.1),
+                  color: badgeColor.withValues(alpha: isDark ? 0.18 : 0.1),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  benchmarkPassed ? 'Standard Met (75%+)' : 'Needs Review',
+                  badgeLabel,
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: benchmarkPassed ? AppTheme.success : AppTheme.warning,
+                    color: badgeColor,
                   ),
                 ),
               );
@@ -1156,7 +1405,11 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.pie_chart_outline_rounded, color: AppTheme.primary, size: 20),
+                        Icon(
+                          Icons.pie_chart_outline_rounded,
+                          color: AppTheme.primary,
+                          size: 20,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -1164,7 +1417,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 14.5,
                               fontWeight: FontWeight.bold,
-                              color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                              color: isDark
+                                  ? AppTheme.darkText
+                                  : AppTheme.lightText,
                             ),
                             maxLines: 2,
                           ),
@@ -1182,7 +1437,11 @@ class AdminWebAnalyticsView extends ConsumerWidget {
 
               return Row(
                 children: [
-                  Icon(Icons.pie_chart_outline_rounded, color: AppTheme.primary, size: 20),
+                  Icon(
+                    Icons.pie_chart_outline_rounded,
+                    color: AppTheme.primary,
+                    size: 20,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -1222,7 +1481,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                         valueB: needsReview.toDouble(),
                         colorA: AppTheme.success,
                         colorB: AppTheme.warning,
-                        trackColor: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0),
+                        trackColor: isDark
+                            ? AppTheme.darkBorder
+                            : const Color(0xFFE2E8F0),
                         strokeWidth: 20.0,
                       ),
                     ),
@@ -1234,7 +1495,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 28,
                             fontWeight: FontWeight.bold,
-                            color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                            color: isDark
+                                ? AppTheme.darkText
+                                : AppTheme.lightText,
                           ),
                         ),
                         Text(
@@ -1242,7 +1505,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                            color: isDark
+                                ? AppTheme.darkTextSecondary
+                                : AppTheme.lightTextSecondary,
                           ),
                         ),
                       ],
@@ -1263,7 +1528,8 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                   const SizedBox(height: 8),
                   _buildMasteryMetricRow(
                     label: 'Needs Additional Review',
-                    value: '$needsReview (${totalAttempts > 0 ? (100 - passRate) : 0}%)',
+                    value:
+                        '$needsReview (${totalAttempts > 0 ? (100 - passRate) : 0}%)',
                     color: AppTheme.warning,
                     isDark: isDark,
                   ),
@@ -1277,8 +1543,11 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                   const SizedBox(height: 8),
                   _buildMasteryMetricRow(
                     label: 'Total Assessments Completed',
-                    value: '$totalAttempts ${totalAttempts == 1 ? 'Exam' : 'Exams'}',
-                    color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                    value:
+                        '$totalAttempts ${totalAttempts == 1 ? 'Exam' : 'Exams'}',
+                    color: isDark
+                        ? AppTheme.darkTextSecondary
+                        : AppTheme.lightTextSecondary,
                     isDark: isDark,
                   ),
                 ],
@@ -1309,14 +1578,20 @@ class AdminWebAnalyticsView extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: isDark ? AppTheme.darkSurfaceLight : const Color(0xFFF1F5F9),
+              color: isDark
+                  ? AppTheme.darkSurfaceLight
+                  : const Color(0xFFF1F5F9),
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder),
+              border: Border.all(
+                color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder,
+              ),
             ),
             child: Row(
               children: [
                 Icon(
-                  benchmarkPassed ? Icons.check_circle_outline : Icons.info_outline,
+                  benchmarkPassed
+                      ? Icons.check_circle_outline
+                      : Icons.info_outline,
                   size: 16,
                   color: benchmarkPassed ? AppTheme.success : AppTheme.warning,
                 ),
@@ -1328,7 +1603,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                         : 'Students need additional support to meet the academic accreditation standard of 75%.',
                     style: TextStyle(
                       fontSize: 11.5,
-                      color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                      color: isDark
+                          ? AppTheme.darkTextSecondary
+                          : AppTheme.lightTextSecondary,
                     ),
                   ),
                 ),
@@ -1348,14 +1625,20 @@ class AdminWebAnalyticsView extends ConsumerWidget {
   }) {
     return Row(
       children: [
-        Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             label,
             style: TextStyle(
               fontSize: 12,
-              color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+              color: isDark
+                  ? AppTheme.darkTextSecondary
+                  : AppTheme.lightTextSecondary,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -1382,10 +1665,16 @@ class AdminWebAnalyticsView extends ConsumerWidget {
     required BuildContext context,
     required bool isDark,
   }) {
-    final assignedStudents = (totalStudents - unassignedStudents).clamp(0, totalStudents);
-    final placementRate = totalStudents > 0 ? ((assignedStudents / totalStudents) * 100).round() : 0;
+    final assignedStudents = (totalStudents - unassignedStudents).clamp(
+      0,
+      totalStudents,
+    );
+    final placementRate = totalStudents > 0
+        ? ((assignedStudents / totalStudents) * 100).round()
+        : 0;
 
-    final regular = demographics['regular'] as int? ?? (totalStudents - unassignedStudents);
+    final regular =
+        demographics['regular'] as int? ?? (totalStudents - unassignedStudents);
     final irregular = demographics['irregular'] as int? ?? 0;
     final transferee = demographics['transferee'] as int? ?? 0;
     final sped = demographics['sped'] as int? ?? 0;
@@ -1395,7 +1684,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
       decoration: BoxDecoration(
         color: isDark ? AppTheme.darkSurface : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder),
+        border: Border.all(
+          color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder,
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
@@ -1412,13 +1703,24 @@ class AdminWebAnalyticsView extends ConsumerWidget {
               final isNarrow = headerConstraints.maxWidth < 460;
               final dirBtn = TextButton.icon(
                 onPressed: () => context.go('/admin/students'),
-                icon: Icon(Icons.arrow_forward, size: 13, color: AppTheme.primary),
+                icon: Icon(
+                  Icons.arrow_forward,
+                  size: 13,
+                  color: AppTheme.primary,
+                ),
                 label: Text(
                   'Student Directory',
-                  style: TextStyle(fontSize: 12, color: AppTheme.primary, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppTheme.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   visualDensity: VisualDensity.compact,
                 ),
               );
@@ -1430,7 +1732,11 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.assignment_ind_outlined, color: AppTheme.accent, size: 20),
+                        Icon(
+                          Icons.assignment_ind_outlined,
+                          color: AppTheme.accent,
+                          size: 20,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -1438,7 +1744,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 14.5,
                               fontWeight: FontWeight.bold,
-                              color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                              color: isDark
+                                  ? AppTheme.darkText
+                                  : AppTheme.lightText,
                             ),
                             maxLines: 2,
                           ),
@@ -1446,10 +1754,7 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: dirBtn,
-                    ),
+                    Align(alignment: Alignment.centerRight, child: dirBtn),
                   ],
                 );
               }
@@ -1460,7 +1765,11 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                   Expanded(
                     child: Row(
                       children: [
-                        Icon(Icons.assignment_ind_outlined, color: AppTheme.accent, size: 20),
+                        Icon(
+                          Icons.assignment_ind_outlined,
+                          color: AppTheme.accent,
+                          size: 20,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -1468,7 +1777,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
-                              color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                              color: isDark
+                                  ? AppTheme.darkText
+                                  : AppTheme.lightText,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -1491,7 +1802,12 @@ class AdminWebAnalyticsView extends ConsumerWidget {
               Expanded(
                 child: Text(
                   'Section Assignment Status',
-                  style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isDark
+                        ? AppTheme.darkTextSecondary
+                        : AppTheme.lightTextSecondary,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -1502,7 +1818,11 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.end,
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: isDark ? AppTheme.darkText : AppTheme.lightText),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                  ),
                 ),
               ),
             ],
@@ -1512,8 +1832,12 @@ class AdminWebAnalyticsView extends ConsumerWidget {
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: (placementRate / 100).clamp(0.0, 1.0),
-              backgroundColor: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0),
-              valueColor: AlwaysStoppedAnimation<Color>(placementRate >= 90 ? AppTheme.success : AppTheme.warning),
+              backgroundColor: isDark
+                  ? AppTheme.darkBorder
+                  : const Color(0xFFE2E8F0),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                placementRate >= 90 ? AppTheme.success : AppTheme.warning,
+              ),
               minHeight: 6,
             ),
           ),
@@ -1526,23 +1850,39 @@ class AdminWebAnalyticsView extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: AppTheme.warning.withValues(alpha: isDark ? 0.15 : 0.08),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppTheme.warning.withValues(alpha: 0.3)),
+                border: Border.all(
+                  color: AppTheme.warning.withValues(alpha: 0.3),
+                ),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.warning_amber_rounded, size: 16, color: AppTheme.warning),
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    size: 16,
+                    color: AppTheme.warning,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       '$unassignedStudents students need section assignment',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.warning),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.warning,
+                      ),
                     ),
                   ),
                   InkWell(
-                    onTap: () => context.go('/admin/students?filter=unassigned'),
+                    onTap: () =>
+                        context.go('/admin/students?filter=unassigned'),
                     child: Text(
                       'Assign Section',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.warning, decoration: TextDecoration.underline),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.warning,
+                        decoration: TextDecoration.underline,
+                      ),
                     ),
                   ),
                 ],
@@ -1557,21 +1897,32 @@ class AdminWebAnalyticsView extends ConsumerWidget {
               LollipopItem(
                 label: 'Standard Curriculum Students',
                 subtitle: 'Students taking standard full-load curriculum',
-                value: (totalStudents > 0 ? (regular / totalStudents * 100) : 0).toDouble().clamp(0, 100),
+                value: (totalStudents > 0 ? (regular / totalStudents * 100) : 0)
+                    .toDouble()
+                    .clamp(0, 100),
                 color: AppTheme.primary,
                 badgeText: '$regular Students',
               ),
               LollipopItem(
                 label: 'Classroom Section Placement',
-                subtitle: '$assignedStudents of $totalStudents enrolled in active class sections',
+                subtitle:
+                    '$assignedStudents of $totalStudents enrolled in active class sections',
                 value: placementRate.toDouble().clamp(0, 100),
                 color: AppTheme.accent,
                 badgeText: '$assignedStudents / $totalStudents Assigned',
               ),
               LollipopItem(
                 label: 'Transferees & Irregular Students',
-                subtitle: 'Learners requiring custom scheduling or accommodations',
-                value: (totalStudents > 0 ? ((irregular + transferee + sped) / totalStudents * 100) : 0).toDouble().clamp(0, 100),
+                subtitle:
+                    'Learners requiring custom scheduling or accommodations',
+                value:
+                    (totalStudents > 0
+                            ? ((irregular + transferee + sped) /
+                                  totalStudents *
+                                  100)
+                            : 0)
+                        .toDouble()
+                        .clamp(0, 100),
                 color: AppChartPalette.needsReview(isDark),
                 badgeText: '${irregular + transferee + sped} Students',
               ),
@@ -1587,13 +1938,20 @@ class AdminWebAnalyticsView extends ConsumerWidget {
   }
 
   // ── Course Academic & Enrollment Registry ───────────────────────────
-  Widget _buildSubjectEnrollmentsCard(List<Map<String, dynamic>> list, int totalEnrollments, BuildContext context, bool isDark) {
+  Widget _buildSubjectEnrollmentsCard(
+    List<Map<String, dynamic>> list,
+    int totalEnrollments,
+    BuildContext context,
+    bool isDark,
+  ) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: isDark ? AppTheme.darkSurface : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder),
+        border: Border.all(
+          color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder,
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
@@ -1613,8 +1971,19 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('Manage', style: TextStyle(fontSize: 12, color: AppTheme.primary, fontWeight: FontWeight.w600)),
-                    Icon(Icons.chevron_right, size: 16, color: AppTheme.primary),
+                    Text(
+                      'Manage',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right,
+                      size: 16,
+                      color: AppTheme.primary,
+                    ),
                   ],
                 ),
               );
@@ -1625,7 +1994,11 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                   Expanded(
                     child: Row(
                       children: [
-                        Icon(Icons.bar_chart_rounded, color: AppTheme.primary, size: 20),
+                        Icon(
+                          Icons.bar_chart_rounded,
+                          color: AppTheme.primary,
+                          size: 20,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -1633,7 +2006,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
-                              color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                              color: isDark
+                                  ? AppTheme.darkText
+                                  : AppTheme.lightText,
                             ),
                             maxLines: isNarrow ? 2 : 1,
                             overflow: TextOverflow.ellipsis,
@@ -1653,7 +2028,14 @@ class AdminWebAnalyticsView extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 24),
               child: Center(
-                child: Text('No courses added yet.', style: TextStyle(color: isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted)),
+                child: Text(
+                  'No courses added yet.',
+                  style: TextStyle(
+                    color: isDark
+                        ? AppTheme.darkTextMuted
+                        : AppTheme.lightTextMuted,
+                  ),
+                ),
               ),
             )
           else
@@ -1667,14 +2049,16 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                 final count = sub['enrollments'] as int? ?? 0;
                 final subPassRate = sub['passRate'] as int? ?? 0;
                 final subAttempts = sub['attempts'] as int? ?? 0;
-                final double percent = totalEnrollments > 0 ? (count / totalEnrollments) : 0.0;
+                final double percent = totalEnrollments > 0
+                    ? (count / totalEnrollments)
+                    : 0.0;
 
                 // Enterprise progress color: Emerald for ≥75%, Amber for 50-74%, Coral for <50%
                 final Color progressColor = subAttempts == 0
                     ? AppTheme.primary
                     : subPassRate >= 75
-                        ? AppTheme.success
-                        : (subPassRate >= 50 ? AppTheme.warning : AppTheme.error);
+                    ? AppTheme.success
+                    : (subPassRate >= 50 ? AppTheme.warning : AppTheme.error);
 
                 return InkWell(
                   onTap: () {
@@ -1687,23 +2071,37 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                   },
                   borderRadius: BorderRadius.circular(8),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 4,
+                      horizontal: 2,
+                    ),
                     child: LayoutBuilder(
                       builder: (context, rowConstraints) {
                         final isNarrow = rowConstraints.maxWidth < 420;
                         final codeBadge = Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
-                            color: isDark ? AppTheme.darkSurfaceLight : const Color(0xFFF1F5F9),
+                            color: isDark
+                                ? AppTheme.darkSurfaceLight
+                                : const Color(0xFFF1F5F9),
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder),
+                            border: Border.all(
+                              color: isDark
+                                  ? AppTheme.darkBorder
+                                  : AppTheme.lightBorder,
+                            ),
                           ),
                           child: Text(
                             sub['code'] as String? ?? 'CRS',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
-                              color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                              color: isDark
+                                  ? AppTheme.darkText
+                                  : AppTheme.lightText,
                             ),
                           ),
                         );
@@ -1713,7 +2111,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                            color: isDark
+                                ? AppTheme.darkText
+                                : AppTheme.lightText,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -1725,7 +2125,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                            color: isDark
+                                ? AppTheme.darkTextSecondary
+                                : AppTheme.lightTextSecondary,
                           ),
                         );
 
@@ -1733,8 +2135,12 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(4),
                           child: LinearProgressIndicator(
                             value: percent.clamp(0.04, 1.0),
-                            backgroundColor: isDark ? AppTheme.darkSurfaceLight : const Color(0xFFF1F5F9),
-                            valueColor: AlwaysStoppedAnimation<Color>(progressColor),
+                            backgroundColor: isDark
+                                ? AppTheme.darkSurfaceLight
+                                : const Color(0xFFF1F5F9),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              progressColor,
+                            ),
                             minHeight: 6,
                           ),
                         );
@@ -1749,7 +2155,13 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                                   const SizedBox(width: 8),
                                   Expanded(child: nameText),
                                   const SizedBox(width: 4),
-                                  Icon(Icons.chevron_right, size: 14, color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary),
+                                  Icon(
+                                    Icons.chevron_right,
+                                    size: 14,
+                                    color: isDark
+                                        ? AppTheme.darkTextSecondary
+                                        : AppTheme.lightTextSecondary,
+                                  ),
                                 ],
                               ),
                               const SizedBox(height: 4),
@@ -1778,7 +2190,13 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                                 const SizedBox(width: 8),
                                 statsText,
                                 const SizedBox(width: 4),
-                                Icon(Icons.chevron_right, size: 14, color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary),
+                                Icon(
+                                  Icons.chevron_right,
+                                  size: 14,
+                                  color: isDark
+                                      ? AppTheme.darkTextSecondary
+                                      : AppTheme.lightTextSecondary,
+                                ),
                               ],
                             ),
                             const SizedBox(height: 6),
@@ -1797,13 +2215,19 @@ class AdminWebAnalyticsView extends ConsumerWidget {
   }
 
   // ── Class Sections & Distribution ──────────────────────────────────
-  Widget _buildSectionDistributionCard(List<Map<String, dynamic>> list, BuildContext context, bool isDark) {
+  Widget _buildSectionDistributionCard(
+    List<Map<String, dynamic>> list,
+    BuildContext context,
+    bool isDark,
+  ) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: isDark ? AppTheme.darkSurface : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder),
+        border: Border.all(
+          color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder,
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
@@ -1823,8 +2247,19 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('Manage Sections', style: TextStyle(fontSize: 12, color: AppTheme.primary, fontWeight: FontWeight.w600)),
-                    Icon(Icons.chevron_right, size: 16, color: AppTheme.primary),
+                    Text(
+                      'Manage Sections',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right,
+                      size: 16,
+                      color: AppTheme.primary,
+                    ),
                   ],
                 ),
               );
@@ -1835,7 +2270,11 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                   Expanded(
                     child: Row(
                       children: [
-                        Icon(Icons.groups_outlined, color: AppTheme.accent, size: 20),
+                        Icon(
+                          Icons.groups_outlined,
+                          color: AppTheme.accent,
+                          size: 20,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -1843,7 +2282,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
-                              color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                              color: isDark
+                                  ? AppTheme.darkText
+                                  : AppTheme.lightText,
                             ),
                             maxLines: isNarrow ? 2 : 1,
                             overflow: TextOverflow.ellipsis,
@@ -1863,28 +2304,41 @@ class AdminWebAnalyticsView extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 24),
               child: Center(
-                child: Text('No students registered yet.', style: TextStyle(color: isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted)),
+                child: Text(
+                  'No students registered yet.',
+                  style: TextStyle(
+                    color: isDark
+                        ? AppTheme.darkTextMuted
+                        : AppTheme.lightTextMuted,
+                  ),
+                ),
               ),
             )
           else
             LayoutBuilder(
               builder: (context, constraints) {
                 final isNarrow = constraints.maxWidth < 420;
-                final itemWidth = isNarrow ? (constraints.maxWidth - 10) / 2 : 140.0;
+                final itemWidth = isNarrow
+                    ? (constraints.maxWidth - 10) / 2
+                    : 140.0;
                 return Wrap(
                   spacing: 10,
                   runSpacing: 10,
                   children: list.map((sec) {
-                    final sectionName = sec['section'] as String? ?? 'Unassigned';
+                    final sectionName =
+                        sec['section'] as String? ?? 'Unassigned';
                     final count = sec['count'] as int? ?? 0;
-                    final isUnassigned = sectionName.toLowerCase() == 'unassigned';
+                    final isUnassigned =
+                        sectionName.toLowerCase() == 'unassigned';
 
                     return InkWell(
                       onTap: () {
                         if (isUnassigned) {
                           context.go('/admin/students?filter=unassigned');
                         } else {
-                          context.go('/admin/students?section=${Uri.encodeComponent(sectionName)}');
+                          context.go(
+                            '/admin/students?section=${Uri.encodeComponent(sectionName)}',
+                          );
                         }
                       },
                       borderRadius: BorderRadius.circular(8),
@@ -1892,12 +2346,16 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                         width: itemWidth,
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: isDark ? AppTheme.darkSurfaceLight : const Color(0xFFF8FAFC),
+                          color: isDark
+                              ? AppTheme.darkSurfaceLight
+                              : const Color(0xFFF8FAFC),
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
                             color: isUnassigned && count > 0
                                 ? AppTheme.warning.withValues(alpha: 0.5)
-                                : (isDark ? AppTheme.darkBorder : AppTheme.lightBorder),
+                                : (isDark
+                                      ? AppTheme.darkBorder
+                                      : AppTheme.lightBorder),
                           ),
                         ),
                         child: Column(
@@ -1908,7 +2366,11 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                               style: TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.bold,
-                                color: isUnassigned && count > 0 ? AppTheme.warning : (isDark ? AppTheme.darkText : AppTheme.lightText),
+                                color: isUnassigned && count > 0
+                                    ? AppTheme.warning
+                                    : (isDark
+                                          ? AppTheme.darkText
+                                          : AppTheme.lightText),
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -1922,13 +2384,21 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                                     '$count Students',
                                     style: TextStyle(
                                       fontSize: 12,
-                                      color: isUnassigned && count > 0 ? AppTheme.warning : AppTheme.primary,
+                                      color: isUnassigned && count > 0
+                                          ? AppTheme.warning
+                                          : AppTheme.primary,
                                       fontWeight: FontWeight.w600,
                                     ),
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
-                                Icon(Icons.chevron_right, size: 13, color: isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted),
+                                Icon(
+                                  Icons.chevron_right,
+                                  size: 13,
+                                  color: isDark
+                                      ? AppTheme.darkTextMuted
+                                      : AppTheme.lightTextMuted,
+                                ),
                               ],
                             ),
                           ],
@@ -1945,13 +2415,19 @@ class AdminWebAnalyticsView extends ConsumerWidget {
   }
 
   // ── Recent Student Examination Activity Ledger ─────────────────────
-  Widget _buildRecentActivitySection(List<Map<String, dynamic>> attempts, BuildContext context, bool isDark) {
+  Widget _buildRecentActivitySection(
+    List<Map<String, dynamic>> attempts,
+    BuildContext context,
+    bool isDark,
+  ) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: isDark ? AppTheme.darkSurface : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder),
+        border: Border.all(
+          color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder,
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
@@ -1971,8 +2447,19 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('View All Scores', style: TextStyle(fontSize: 12, color: AppTheme.primary, fontWeight: FontWeight.w600)),
-                    Icon(Icons.arrow_forward, size: 14, color: AppTheme.primary),
+                    Text(
+                      'View All Scores',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward,
+                      size: 14,
+                      color: AppTheme.primary,
+                    ),
                   ],
                 ),
               );
@@ -1983,7 +2470,11 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                   Expanded(
                     child: Row(
                       children: [
-                        Icon(Icons.history_edu_outlined, color: AppTheme.warning, size: 20),
+                        Icon(
+                          Icons.history_edu_outlined,
+                          color: AppTheme.warning,
+                          size: 20,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -1991,7 +2482,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
-                              color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                              color: isDark
+                                  ? AppTheme.darkText
+                                  : AppTheme.lightText,
                             ),
                             maxLines: isNarrow ? 2 : 1,
                             overflow: TextOverflow.ellipsis,
@@ -2011,7 +2504,14 @@ class AdminWebAnalyticsView extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 24),
               child: Center(
-                child: Text('No quiz submissions recorded yet.', style: TextStyle(color: isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted)),
+                child: Text(
+                  'No quiz submissions recorded yet.',
+                  style: TextStyle(
+                    color: isDark
+                        ? AppTheme.darkTextMuted
+                        : AppTheme.lightTextMuted,
+                  ),
+                ),
               ),
             )
           else
@@ -2019,7 +2519,10 @@ class AdminWebAnalyticsView extends ConsumerWidget {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: attempts.length,
-              separatorBuilder: (_, _) => Divider(height: 16, color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder),
+              separatorBuilder: (_, _) => Divider(
+                height: 16,
+                color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder,
+              ),
               itemBuilder: (context, index) {
                 final a = attempts[index];
                 final isPassed = a['is_passed'] == 1 || a['is_passed'] == true;
@@ -2035,11 +2538,21 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                     Stack(
                       children: [
                         UserAvatarWidget(
-                          imageSource: (a['student_profile_image'] ?? a['profile_image'] ?? a['profileImage']) as String?,
-                          fallbackInitial: student.isNotEmpty ? student[0].toUpperCase() : 'S',
+                          imageSource:
+                              (a['student_profile_image'] ??
+                                      a['profile_image'] ??
+                                      a['profileImage'])
+                                  as String?,
+                          fallbackInitial: student.isNotEmpty
+                              ? student[0].toUpperCase()
+                              : 'S',
                           size: 32,
-                          backgroundColor: (isPassed ? AppTheme.success : AppTheme.error).withValues(alpha: isDark ? 0.18 : 0.12),
-                          textColor: isPassed ? AppTheme.success : AppTheme.error,
+                          backgroundColor:
+                              (isPassed ? AppTheme.success : AppTheme.error)
+                                  .withValues(alpha: isDark ? 0.18 : 0.12),
+                          textColor: isPassed
+                              ? AppTheme.success
+                              : AppTheme.error,
                         ),
                         Positioned(
                           right: 0,
@@ -2047,10 +2560,14 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                           child: Container(
                             padding: const EdgeInsets.all(1.5),
                             decoration: BoxDecoration(
-                              color: isPassed ? AppTheme.success : AppTheme.error,
+                              color: isPassed
+                                  ? AppTheme.success
+                                  : AppTheme.error,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: isDark ? AppTheme.darkSurface : Colors.white,
+                                color: isDark
+                                    ? AppTheme.darkSurface
+                                    : Colors.white,
                                 width: 1.5,
                               ),
                             ),
@@ -2073,14 +2590,18 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
-                              color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                              color: isDark
+                                  ? AppTheme.darkText
+                                  : AppTheme.lightText,
                             ),
                           ),
                           Text(
                             '$subject · $lo',
                             style: TextStyle(
                               fontSize: 11.5,
-                              color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                              color: isDark
+                                  ? AppTheme.darkTextSecondary
+                                  : AppTheme.lightTextSecondary,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -2089,9 +2610,13 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
-                        color: (isPassed ? AppTheme.success : AppTheme.error).withValues(alpha: isDark ? 0.18 : 0.1),
+                        color: (isPassed ? AppTheme.success : AppTheme.error)
+                            .withValues(alpha: isDark ? 0.18 : 0.1),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
@@ -2113,10 +2638,17 @@ class AdminWebAnalyticsView extends ConsumerWidget {
   }
 
   // ── Semester-End Archiving & System Renewal Card (Milestone 2) ────────
-  Widget _buildSemesterRenewalCard(BuildContext context, WidgetRef ref, bool isDark) {
+  Widget _buildSemesterRenewalCard(
+    BuildContext context,
+    WidgetRef ref,
+    bool isDark,
+  ) {
     final renewalState = ref.watch(semesterRenewalControllerProvider);
     final currentUser = ref.watch(authProvider);
-    final activeSchoolId = ref.watch(activeAdminCampusProvider) ?? currentUser?.schoolId ?? 'sch_main';
+    final activeSchoolId =
+        ref.watch(activeAdminCampusProvider) ??
+        currentUser?.schoolId ??
+        'sch_main';
     final schools = ref.watch(schoolsListProvider);
     final currentSchool = schools.firstWhere(
       (s) => s['id'] == activeSchoolId,
@@ -2125,23 +2657,29 @@ class AdminWebAnalyticsView extends ConsumerWidget {
         'code': 'ADM-01',
       },
     );
-    final schoolName = currentSchool['name']?.toString() ?? 'AIRAMP Demonstration High School';
+    final schoolName =
+        currentSchool['name']?.toString() ?? 'AIRAMP Demonstration High School';
     final schoolCode = currentSchool['code']?.toString() ?? 'ADM-01';
 
     final termDataAsync = ref.watch(campusAcademicTermProvider(activeSchoolId));
-    final termData = termDataAsync.value ?? {
-      'academic_year': 'AY 2025-2026',
-      'current_semester': '1st Semester',
-    };
+    final termData =
+        termDataAsync.value ??
+        {'academic_year': 'AY 2025-2026', 'current_semester': '1st Semester'};
     final activeAy = termData['academic_year'] ?? 'AY 2025-2026';
     final activeSem = termData['current_semester'] ?? '1st Semester';
 
     final cardBg = isDark ? AppTheme.darkSurface : Colors.white;
     final borderColor = isDark ? AppTheme.darkBorder : AppTheme.lightBorder;
-    final primaryTextColor = isDark ? AppTheme.darkTextBright : AppTheme.lightText;
-    final secondaryTextColor = isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary;
+    final primaryTextColor = isDark
+        ? AppTheme.darkTextBright
+        : AppTheme.lightText;
+    final secondaryTextColor = isDark
+        ? AppTheme.darkTextSecondary
+        : AppTheme.lightTextSecondary;
 
-    final isVerified = renewalState.isArchiveVerified && (renewalState.verificationResult?.isValid == true);
+    final isVerified =
+        renewalState.isArchiveVerified &&
+        (renewalState.verificationResult?.isValid == true);
 
     return Container(
       key: const Key('semester_renewal_card'),
@@ -2172,16 +2710,27 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
-                      color: isDark ? AppTheme.darkSurfaceElevated : const Color(0xFFF1F5F9),
+                      color: isDark
+                          ? AppTheme.darkSurfaceElevated
+                          : const Color(0xFFF1F5F9),
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(color: borderColor),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.account_balance_outlined, size: 13, color: isDark ? AppTheme.darkPrimary : AppTheme.lightPrimary),
+                        Icon(
+                          Icons.account_balance_outlined,
+                          size: 13,
+                          color: isDark
+                              ? AppTheme.darkPrimary
+                              : AppTheme.lightPrimary,
+                        ),
                         const SizedBox(width: 5),
                         Flexible(
                           child: Text(
@@ -2199,16 +2748,31 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
-                      color: isDark ? AppTheme.darkPrimary.withValues(alpha: 0.15) : const Color(0xFFEFF6FF),
+                      color: isDark
+                          ? AppTheme.darkPrimary.withValues(alpha: 0.15)
+                          : const Color(0xFFEFF6FF),
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: isDark ? AppTheme.darkPrimary : Colors.blue.shade200),
+                      border: Border.all(
+                        color: isDark
+                            ? AppTheme.darkPrimary
+                            : Colors.blue.shade200,
+                      ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.calendar_month_rounded, size: 13, color: isDark ? AppTheme.darkPrimary : Colors.blue.shade700),
+                        Icon(
+                          Icons.calendar_month_rounded,
+                          size: 13,
+                          color: isDark
+                              ? AppTheme.darkPrimary
+                              : Colors.blue.shade700,
+                        ),
                         const SizedBox(width: 5),
                         Flexible(
                           child: Text(
@@ -2218,7 +2782,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.bold,
-                              color: isDark ? AppTheme.darkPrimary : Colors.blue.shade800,
+                              color: isDark
+                                  ? AppTheme.darkPrimary
+                                  : Colors.blue.shade800,
                             ),
                           ),
                         ),
@@ -2236,15 +2802,25 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: isVerified
-                          ? (isDark ? AppTheme.darkSuccess.withValues(alpha: 0.15) : const Color(0xFFDCFCE7))
-                          : (isDark ? AppTheme.darkWarning.withValues(alpha: 0.15) : const Color(0xFFFEF3C7)),
+                          ? (isDark
+                                ? AppTheme.darkSuccess.withValues(alpha: 0.15)
+                                : const Color(0xFFDCFCE7))
+                          : (isDark
+                                ? AppTheme.darkWarning.withValues(alpha: 0.15)
+                                : const Color(0xFFFEF3C7)),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Icon(
-                      isVerified ? Icons.verified_user_rounded : Icons.pending_actions_rounded,
+                      isVerified
+                          ? Icons.verified_user_rounded
+                          : Icons.pending_actions_rounded,
                       color: isVerified
-                          ? (isDark ? AppTheme.darkSuccess : Colors.green.shade700)
-                          : (isDark ? AppTheme.darkWarning : Colors.amber.shade800),
+                          ? (isDark
+                                ? AppTheme.darkSuccess
+                                : Colors.green.shade700)
+                          : (isDark
+                                ? AppTheme.darkWarning
+                                : Colors.amber.shade800),
                       size: 22,
                     ),
                   ),
@@ -2254,18 +2830,20 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Semester-End Record Archiving & System Renewal',
+                          'Semester Archiving & Renewal',
                           style: TextStyle(
-                            fontSize: 16,
+                            fontSize: 15,
                             fontWeight: FontWeight.bold,
                             color: primaryTextColor,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Safely archive institutional student transcripts and purge transient academic data for the new term.',
+                          isVerified
+                              ? 'Archive verified — ready for term rollover.'
+                              : 'Export & verify student ledger to unlock term reset.',
                           style: TextStyle(
-                            fontSize: 12.5,
+                            fontSize: 12,
                             color: secondaryTextColor,
                           ),
                         ),
@@ -2274,63 +2852,49 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-
-              // Prerequisites & Guardrail Checklist Helper
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: borderColor),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.info_outline_rounded, size: 14, color: isDark ? AppTheme.darkPrimary : AppTheme.lightPrimary),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        isVerified
-                            ? '✓ Requirements Met: Academic ledger compiled and cryptographically verified. Ready to execute semester rollover.'
-                            : 'Prerequisites to Unlock: 1. Generate & download permanent student ledger archive (.xlsx / .zip)  ➔  2. Validate SHA-256 integrity.',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w500,
-                          color: isVerified
-                              ? (isDark ? AppTheme.darkSuccess : Colors.green.shade800)
-                              : secondaryTextColor,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
               const SizedBox(height: 10),
 
               // Status Badge
               Container(
                 key: const Key('archive_status_badge'),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: isVerified
-                      ? (isDark ? AppTheme.darkSuccess.withValues(alpha: 0.15) : const Color(0xFFDCFCE7))
-                      : (isDark ? AppTheme.darkWarning.withValues(alpha: 0.15) : const Color(0xFFFEF3C7)),
+                      ? (isDark
+                            ? AppTheme.darkSuccess.withValues(alpha: 0.15)
+                            : const Color(0xFFDCFCE7))
+                      : (isDark
+                            ? AppTheme.darkWarning.withValues(alpha: 0.15)
+                            : const Color(0xFFFEF3C7)),
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(
                     color: isVerified
-                        ? (isDark ? AppTheme.darkSuccess : Colors.green.shade400)
-                        : (isDark ? AppTheme.darkWarning : Colors.amber.shade400),
+                        ? (isDark
+                              ? AppTheme.darkSuccess
+                              : Colors.green.shade400)
+                        : (isDark
+                              ? AppTheme.darkWarning
+                              : Colors.amber.shade400),
                   ),
                 ),
                 child: Row(
                   mainAxisSize: isNarrow ? MainAxisSize.max : MainAxisSize.min,
                   children: [
                     Icon(
-                      isVerified ? Icons.check_circle_rounded : Icons.lock_clock_rounded,
+                      isVerified
+                          ? Icons.check_circle_rounded
+                          : Icons.lock_clock_rounded,
                       size: 14,
                       color: isVerified
-                          ? (isDark ? AppTheme.darkSuccess : Colors.green.shade700)
-                          : (isDark ? AppTheme.darkWarning : Colors.amber.shade800),
+                          ? (isDark
+                                ? AppTheme.darkSuccess
+                                : Colors.green.shade700)
+                          : (isDark
+                                ? AppTheme.darkWarning
+                                : Colors.amber.shade800),
                     ),
                     const SizedBox(width: 6),
                     Flexible(
@@ -2345,8 +2909,12 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: isVerified
-                              ? (isDark ? AppTheme.darkSuccess : Colors.green.shade800)
-                              : (isDark ? AppTheme.darkWarning : Colors.amber.shade900),
+                              ? (isDark
+                                    ? AppTheme.darkSuccess
+                                    : Colors.green.shade800)
+                              : (isDark
+                                    ? AppTheme.darkWarning
+                                    : Colors.amber.shade900),
                         ),
                       ),
                     ),
@@ -2389,7 +2957,8 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  result?.errorMessage ?? 'Failed to generate archive.',
+                                  result?.errorMessage ??
+                                      'Failed to generate archive.',
                                 ),
                                 backgroundColor: AppTheme.danger,
                                 behavior: SnackBarBehavior.floating,
@@ -2402,7 +2971,10 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                     ? const SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
                       )
                     : const Icon(Icons.folder_zip_outlined, size: 16),
                 label: Text(
@@ -2412,10 +2984,17 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: isDark ? AppTheme.darkPrimary : AppTheme.lightPrimary,
+                  backgroundColor: isDark
+                      ? AppTheme.darkPrimary
+                      : AppTheme.lightPrimary,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                   minimumSize: const Size(0, 40),
                 ),
               ),
@@ -2454,10 +3033,19 @@ class AdminWebAnalyticsView extends ConsumerWidget {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.error,
                     foregroundColor: Colors.white,
-                    disabledBackgroundColor: isDark ? AppTheme.darkSurfaceElevated : Colors.grey.shade300,
-                    disabledForegroundColor: isDark ? AppTheme.darkTextMuted : Colors.grey.shade600,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    disabledBackgroundColor: isDark
+                        ? AppTheme.darkSurfaceElevated
+                        : Colors.grey.shade300,
+                    disabledForegroundColor: isDark
+                        ? AppTheme.darkTextMuted
+                        : Colors.grey.shade600,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                     minimumSize: const Size(0, 40),
                   ),
                 ),
@@ -2491,17 +3079,39 @@ class AdminWebAnalyticsView extends ConsumerWidget {
   }
 
   // ── Empty Filter State ──────────────────────────────────────────────
-  Widget _buildEmptyFilterState(BuildContext context, WidgetRef ref, AnalyticsFilter filter, bool isDark) {
+  Widget _buildEmptyFilterState(
+    BuildContext context,
+    WidgetRef ref,
+    AnalyticsFilter filter,
+    bool isDark,
+  ) {
     final List<String> activeBadges = [];
-    if (filter.subjectName != null) activeBadges.add('Subject: ${filter.subjectName}');
-    if (filter.section != null && filter.section != 'All Sections') activeBadges.add('Section: ${filter.section}');
+    if (filter.subjectName != null)
+      activeBadges.add('Subject: ${filter.subjectName}');
+    if (filter.section != null && filter.section != 'All Sections')
+      activeBadges.add('Section: ${filter.section}');
     if (filter.timeframe != 'all') {
-      final tfMap = {'today': 'Today', '7days': 'Past 7 Days', '30days': 'Past 30 Days', 'this_month': 'This Month'};
-      activeBadges.add('Timeframe: ${tfMap[filter.timeframe] ?? filter.timeframe}');
+      final tfMap = {
+        'today': 'Today',
+        '7days': 'Past 7 Days',
+        '30days': 'Past 30 Days',
+        'this_month': 'This Month',
+      };
+      activeBadges.add(
+        'Timeframe: ${tfMap[filter.timeframe] ?? filter.timeframe}',
+      );
     }
     if (filter.category != 'all') {
-      final catMap = {'regular': 'Regular', 'irregular': 'Irregular', 'transferee': 'Transferee', 'sped': 'SPED', 'unassigned': 'Unassigned'};
-      activeBadges.add('Category: ${catMap[filter.category] ?? filter.category}');
+      final catMap = {
+        'regular': 'Regular',
+        'irregular': 'Irregular',
+        'transferee': 'Transferee',
+        'sped': 'SPED',
+        'unassigned': 'Unassigned',
+      };
+      activeBadges.add(
+        'Category: ${catMap[filter.category] ?? filter.category}',
+      );
     }
 
     return Container(
@@ -2510,7 +3120,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
       decoration: BoxDecoration(
         color: isDark ? AppTheme.darkSurface : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder),
+        border: Border.all(
+          color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder,
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -2521,7 +3133,11 @@ class AdminWebAnalyticsView extends ConsumerWidget {
               color: AppTheme.primary.withValues(alpha: isDark ? 0.16 : 0.1),
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.filter_alt_off_rounded, size: 40, color: AppTheme.primary),
+            child: Icon(
+              Icons.filter_alt_off_rounded,
+              size: 40,
+              color: AppTheme.primary,
+            ),
           ),
           const SizedBox(height: 18),
           Text(
@@ -2541,7 +3157,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13.5,
-                color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                color: isDark
+                    ? AppTheme.darkTextSecondary
+                    : AppTheme.lightTextSecondary,
                 height: 1.4,
               ),
             ),
@@ -2553,18 +3171,27 @@ class AdminWebAnalyticsView extends ConsumerWidget {
             alignment: WrapAlignment.center,
             children: activeBadges.map((badge) {
               return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
-                  color: isDark ? AppTheme.darkSurfaceLight : const Color(0xFFF1F5F9),
+                  color: isDark
+                      ? AppTheme.darkSurfaceLight
+                      : const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder),
+                  border: Border.all(
+                    color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder,
+                  ),
                 ),
                 child: Text(
                   badge,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary,
+                    color: isDark
+                        ? AppTheme.darkTextSecondary
+                        : AppTheme.lightTextSecondary,
                   ),
                 ),
               );
@@ -2579,7 +3206,9 @@ class AdminWebAnalyticsView extends ConsumerWidget {
               foregroundColor: AppTheme.primary,
               side: BorderSide(color: AppTheme.primary),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
           ),
         ],

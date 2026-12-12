@@ -193,6 +193,35 @@ class NotificationSyncService implements INotificationSyncService {
   ) async {
     try {
       final db = await _db.database;
+
+      // Only students should receive student quiz-assignment notifications
+      final userRows = await db.query(
+        'users',
+        columns: ['role', 'school_id'],
+        where: 'id = ?',
+        whereArgs: [studentId],
+        limit: 1,
+      );
+      if (userRows.isEmpty) return;
+      final role = (userRows.first['role']?.toString() ?? '').toLowerCase();
+      if (role != 'student') return;
+      final mySchool = (userRows.first['school_id']?.toString().trim().isNotEmpty == true)
+          ? userRows.first['school_id'].toString().trim()
+          : 'sch_main';
+
+      // Restrict to subjects this student is actively enrolled in
+      final enrRows = await db.query(
+        'enrollments',
+        columns: ['subject_id'],
+        where: "student_id = ? AND (status IS NULL OR status = 'active')",
+        whereArgs: [studentId],
+      );
+      final enrolledSubIds = enrRows
+          .map((e) => (e['subject_id'] as num?)?.toInt())
+          .whereType<int>()
+          .toSet();
+      if (enrolledSubIds.isEmpty) return;
+
       for (final q in quizzes) {
         final qIdStr = q['id']?.toString() ?? '';
         final title = (q['title']?.toString() ?? '').trim();
@@ -200,9 +229,13 @@ class NotificationSyncService implements INotificationSyncService {
         final status = q['status']?.toString() ?? 'published';
         if (status == 'draft') continue;
 
+        final qSchool = q['school_id']?.toString().trim() ?? '';
+        if (qSchool.isNotEmpty && qSchool != mySchool) continue;
+
         final subMap = q['subjects'] is Map ? Map<String, dynamic>.from(q['subjects']) : null;
         final subName = subMap?['name']?.toString() ?? 'Course';
         final rawSubId = int.tryParse(q['subject_id']?.toString() ?? '') ?? 0;
+        if (!enrolledSubIds.contains(rawSubId)) continue;
 
         // Ensure quiz exists in local SQLite
         int localQuizId = 0;
@@ -298,14 +331,46 @@ class NotificationSyncService implements INotificationSyncService {
   ) async {
     try {
       final db = await _db.database;
+
+      // Only students should receive student assignment notifications
+      final userRows = await db.query(
+        'users',
+        columns: ['role', 'school_id'],
+        where: 'id = ?',
+        whereArgs: [studentId],
+        limit: 1,
+      );
+      if (userRows.isEmpty) return;
+      final role = (userRows.first['role']?.toString() ?? '').toLowerCase();
+      if (role != 'student') return;
+      final mySchool = (userRows.first['school_id']?.toString().trim().isNotEmpty == true)
+          ? userRows.first['school_id'].toString().trim()
+          : 'sch_main';
+
+      final enrRows = await db.query(
+        'enrollments',
+        columns: ['subject_id'],
+        where: "student_id = ? AND (status IS NULL OR status = 'active')",
+        whereArgs: [studentId],
+      );
+      final enrolledSubIds = enrRows
+          .map((e) => (e['subject_id'] as num?)?.toInt())
+          .whereType<int>()
+          .toSet();
+      if (enrolledSubIds.isEmpty) return;
+
       for (final a in assignments) {
         final aIdStr = a['id']?.toString() ?? '';
         final title = (a['title']?.toString() ?? '').trim();
         if (aIdStr.isEmpty || title.isEmpty) continue;
 
+        final aSchool = a['school_id']?.toString().trim() ?? '';
+        if (aSchool.isNotEmpty && aSchool != mySchool) continue;
+
         final subMap = a['subjects'] is Map ? Map<String, dynamic>.from(a['subjects']) : null;
         final subName = subMap?['name']?.toString() ?? 'Course';
         final rawSubId = int.tryParse(a['subject_id']?.toString() ?? '') ?? 0;
+        if (!enrolledSubIds.contains(rawSubId)) continue;
 
         // Ensure assignment exists in local SQLite
         int localAssignmentId = 0;
@@ -429,19 +494,19 @@ class NotificationSyncService implements INotificationSyncService {
 
       if (existing.isEmpty) {
         await db.insert('notifications', notif.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
-      }
 
-      if (eval.shouldAlert && showBanner) {
-        final context = rootNavigatorKey.currentContext;
-        if (context != null && context.mounted) {
-          InAppNotificationBanner.show(context, notif);
+        if (eval.shouldAlert && showBanner) {
+          final context = rootNavigatorKey.currentContext;
+          if (context != null && context.mounted) {
+            InAppNotificationBanner.show(context, notif);
+          }
+          // Trigger OS-level system notification popup outside the app
+          DeviceNotificationService.instance.showFromAppNotification(notif);
         }
-        // Trigger OS-level system notification popup outside the app
-        DeviceNotificationService.instance.showFromAppNotification(notif);
-      }
 
-      if (!_streamController.isClosed) {
-        _streamController.add([notif]);
+        if (!_streamController.isClosed) {
+          _streamController.add([notif]);
+        }
       }
     }
 

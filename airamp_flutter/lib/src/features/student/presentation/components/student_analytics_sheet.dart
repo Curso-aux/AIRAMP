@@ -246,12 +246,12 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
                         Expanded(
                           child: Text(
                             _viewIndex == 0
-                                ? '📊 My Record: Completed lessons, quiz scores & on-time submissions'
+                                ? 'Lessons, quiz scores & on-time tasks'
                                 : _viewIndex == 1
-                                    ? '🔍 Strengths: Subject grades, thinking skills & topics needing practice'
+                                    ? 'Subject scores & thinking skills'
                                     : _viewIndex == 2
-                                        ? '📈 Grade Forecast: Expected final grade & passing outlook (75%+ target)'
-                                        : '🚀 Next Steps: Recommended study steps, quiz reminders & helpful tips',
+                                        ? 'Expected grade vs 75% passing mark'
+                                        : 'Next priority actions & reminders',
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
@@ -1566,10 +1566,10 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
   Widget _buildPassProbabilityCard(int projectedPassRate, Map<String, dynamic> progress, int completionPct, bool isDark) {
     final totalAttempts = progress['totalAttempts'] as int? ?? 0;
     final hasAttempts = totalAttempts > 0;
-    final isHigh = projectedPassRate >= 80;
+    final isPassing = projectedPassRate >= 75;
     final color = !hasAttempts
         ? (isDark ? AppTheme.darkTextMuted : AppTheme.lightTextMuted)
-        : (isHigh ? AppChartPalette.mastery(isDark) : AppChartPalette.needsReview(isDark));
+        : (isPassing ? AppChartPalette.mastery(isDark) : AppChartPalette.needsReview(isDark));
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -1625,9 +1625,9 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
           Text(
             !hasAttempts
                 ? 'Complete a quiz to calculate your passing outlook.'
-                : (isHigh
-                    ? 'Safe to Pass: Your quiz average and lesson completion are well above the 75% passing mark!'
-                    : 'Action Needed: Complete your waiting lessons and quizzes to ensure you pass.'),
+                : (isPassing
+                    ? 'On Track: Projected above the 75% passing threshold.'
+                    : 'Needs Focus: Review weak topics and pending quizzes to reach 75%+.'),
             style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
           ),
         ],
@@ -2316,16 +2316,17 @@ class _StudentAnalyticsSheetState extends ConsumerState<StudentAnalyticsSheet> {
 
     if (totalAttempts > 0) {
       final weighted = (avgScore * 0.75) + (completionPct * 0.25);
-      return weighted.clamp(40, 98).round();
+      return weighted.clamp(0, 100).round();
     }
     return 0;
   }
 
   String _calculateProjectedCompletionDate(int lessonsDone, int pending) {
+    if (lessonsDone == 0 && pending == 0) return 'No lessons assigned yet';
     if (pending == 0) return 'Curriculum Completed!';
-    if (lessonsDone == 0) return 'Est. 3-4 weeks (Baseline pace establishing)';
+    if (lessonsDone == 0) return 'Baseline pace establishing';
     final days = (pending * 5).clamp(4, 45);
     final projectedDate = DateTime.now().add(Duration(days: days));
-    return '${_formatDate(projectedDate)} (in ~$days days)';
+    return '${_formatDate(projectedDate)} (~$days days)';
   }
 }

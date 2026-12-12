@@ -601,6 +601,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isPublicRoute = matched == '/' ||
           matched == '/login' ||
           matched == '/admin/login' ||
+          matched == '/super-admin/login' ||
           matched == '/teacher/login' ||
           matched == '/student/login' ||
           matched == '/signup' ||
@@ -613,10 +614,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       // On Mobile / Desktop (!kIsWeb): Admin is strictly forbidden. Mobile is ONLY for Students and Teachers!
       if (!kIsWeb) {
         if (isAuth && (authState.role == 'admin' || authState.role == 'super_admin')) {
-          return '/login';
+          return matched == '/login' ? null : '/login';
         }
         if (matched.startsWith('/admin') || matched.startsWith('/super-admin')) {
-          return '/login';
+          return matched == '/login' ? null : '/login';
         }
       }
 
@@ -625,7 +626,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (isAuth && authState.role == 'admin') {
         final sid = authState.schoolId?.trim();
         if (sid == null || sid.isEmpty || sid == 'unassigned') {
-          return '/login?unassigned=1';
+          return matched == '/login' ? null : '/login?unassigned=1';
         }
       }
 

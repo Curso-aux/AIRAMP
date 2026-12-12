@@ -94,7 +94,7 @@ class _SuperAdminProfileTabState extends ConsumerState<SuperAdminProfileTab> {
         actorName: fullName,
         schoolId: user.schoolId,
       );
-      ref.invalidate(superAdminAuditLogsProvider);
+      if (mounted) ref.invalidate(superAdminAuditLogsProvider);
 
       if (mounted) {
         AiraActionToast.showSuccess(
@@ -153,6 +153,35 @@ class _SuperAdminProfileTabState extends ConsumerState<SuperAdminProfileTab> {
 
     setState(() => _isUpdatingPassword = true);
     try {
+      // Verify current password against stored hash before allowing password rotation
+      final db = await DatabaseHelper().database;
+      final userRows = await db.query(
+        'users',
+        columns: ['password', 'password_salt'],
+        where: 'id = ?',
+        whereArgs: [user.id],
+        limit: 1,
+      );
+      if (userRows.isNotEmpty) {
+        final storedHash = userRows.first['password']?.toString() ?? '';
+        final storedSalt = userRows.first['password_salt']?.toString();
+        final validCurrent = DatabaseHelper.verifyPassword(
+          currentPass,
+          storedHash,
+          storedSalt,
+        );
+        if (!validCurrent) {
+          if (mounted) {
+            AiraActionToast.showError(
+              context,
+              title: 'Invalid Current Password',
+              message: 'The current password you entered is incorrect.',
+            );
+          }
+          return;
+        }
+      }
+
       await ref.read(authProvider.notifier).updateProfile(
             password: newPass,
           );
@@ -164,7 +193,7 @@ class _SuperAdminProfileTabState extends ConsumerState<SuperAdminProfileTab> {
         actorName: user.fullName,
         schoolId: user.schoolId,
       );
-      ref.invalidate(superAdminAuditLogsProvider);
+      if (mounted) ref.invalidate(superAdminAuditLogsProvider);
 
       _currentPasswordController.clear();
       _newPasswordController.clear();

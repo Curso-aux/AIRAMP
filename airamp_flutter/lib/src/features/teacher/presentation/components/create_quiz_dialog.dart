@@ -173,7 +173,7 @@ class _CreateQuizDialogState extends ConsumerState<CreateQuizDialog> {
         _titleController.text = quizData['title']?.toString() ?? '';
         _descController.text = quizData['description']?.toString() ?? '';
         _timeLimitMinutes = (quizData['time_limit_minutes'] as int?) ?? 15;
-        _passingScore = 75; // Fixed standard 75%
+        _passingScore = (quizData['passing_score'] as num?)?.toInt() ?? 75;
         _quizStatus = (quizData['status']?.toString() ?? 'published');
         _scheduleStart = quizData['schedule_start'] != null
             ? DateTime.tryParse(quizData['schedule_start'].toString())
@@ -207,29 +207,7 @@ class _CreateQuizDialogState extends ConsumerState<CreateQuizDialog> {
   void _initSampleBulkText() {
     if (_bulkTextController.text.trim().isNotEmpty) {
       _parseBulkQuestions(notify: false);
-      return;
     }
-    _bulkTextController.text = '''1. What is the main entry point of a Flutter application?
-A) runApp()
-B) main()
-C) build()
-D) start()
-Answer: B
-
-2. Which keyword is used to declare a compile-time constant in Dart?
-A) final
-B) var
-C) const
-D) static
-Answer: C
-
-3. What kind of widget should you use when UI elements need to change dynamically?
-A) StatelessWidget
-B) StatefulWidget
-C) InheritedWidget
-D) ViewWidget
-Answer: B''';
-    _parseBulkQuestions(notify: false);
   }
 
   Future<void> _loadStudents() async {

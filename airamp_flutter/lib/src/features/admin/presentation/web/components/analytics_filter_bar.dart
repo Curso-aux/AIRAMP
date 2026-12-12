@@ -580,6 +580,11 @@ class _AnalyticsFilterBarState extends ConsumerState<AnalyticsFilterBar> {
 
   // ── Dimensional Selectors ───────────────────────────────────────
   Widget _buildSubjectSelector(AnalyticsFilter filter, List<Map<String, dynamic>> subjects, bool isDark) {
+    final validSubjectIds = subjects.map((s) => s['id'] as int?).toSet();
+    final safeSubjectId =
+        filter.subjectId != null && validSubjectIds.contains(filter.subjectId)
+            ? filter.subjectId
+            : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -590,12 +595,12 @@ class _AnalyticsFilterBarState extends ConsumerState<AnalyticsFilterBar> {
           decoration: BoxDecoration(
             color: isDark ? AppTheme.darkSurfaceLight : Colors.white,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: filter.subjectId != null ? AppTheme.primary : (isDark ? AppTheme.darkBorder : AppTheme.lightBorder)),
+            border: Border.all(color: safeSubjectId != null ? AppTheme.primary : (isDark ? AppTheme.darkBorder : AppTheme.lightBorder)),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<int?>(
               isExpanded: true,
-              value: filter.subjectId,
+              value: safeSubjectId,
               dropdownColor: isDark ? AppTheme.darkSurfaceLight : Colors.white,
               icon: Icon(Icons.arrow_drop_down, color: isDark ? AppTheme.darkTextSecondary : AppTheme.lightTextSecondary, size: 20),
               style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkText : AppTheme.lightText),
@@ -633,7 +638,14 @@ class _AnalyticsFilterBarState extends ConsumerState<AnalyticsFilterBar> {
   }
 
   Widget _buildSectionSelector(AnalyticsFilter filter, List<Map<String, dynamic>> sections, bool isDark) {
-    final activeSection = filter.section;
+    final validSectionNames = <String?>{
+      null,
+      'Unassigned',
+      ...sections.map((s) => s['name'] as String?),
+    };
+    final activeSection = validSectionNames.contains(filter.section)
+        ? filter.section
+        : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -856,7 +868,14 @@ class _AnalyticsFilterBarState extends ConsumerState<AnalyticsFilterBar> {
               }).toList(),
               onChanged: (val) {
                 if (val != null) {
-                  ref.read(analyticsFilterProvider.notifier).updateDepartmentGradeLevel(val);
+                  final notifier = ref.read(analyticsFilterProvider.notifier);
+                  notifier.updateDepartmentGradeLevel(val);
+                  if (filter.subjectId != null) {
+                    notifier.updateSubject(null, null);
+                  }
+                  if (filter.section != null && filter.section != 'All Sections') {
+                    notifier.updateSection(null);
+                  }
                 }
               },
             ),

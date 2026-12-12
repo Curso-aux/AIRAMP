@@ -28,18 +28,22 @@ class _ClassOverviewWidgetState extends ConsumerState<ClassOverviewWidget> {
     AppTheme.setDark(isDark);
     final handledSectionsAsync = ref.watch(teacherHandledSectionsProvider);
     final sections = handledSectionsAsync.value ?? [];
+    final availableSections = <String>['All Handled Sections', ...sections];
+    final safeActiveSection = availableSections.contains(_activeSection)
+        ? _activeSection
+        : 'All Handled Sections';
     final students = ref.watch(teacherStudentsProvider);
 
     // Filter students by section
     final sectionStudents = students.where((s) {
-      if (_activeSection == 'All Handled Sections' || _activeSection == 'All Sections') {
+      if (safeActiveSection == 'All Handled Sections' || safeActiveSection == 'All Sections') {
         return true;
       }
       final sec = (s['section'] as String?)?.toLowerCase().trim() ?? '';
-      return sec == _activeSection.toLowerCase().trim();
+      return sec == safeActiveSection.toLowerCase().trim();
     }).toList();
 
-    // Categorize activity status
+    // Categorize activity status (pass-aware: failing average always needs help)
     final activeStudents = <Map<String, dynamic>>[];
     final pendingStudents = <Map<String, dynamic>>[];
     final needsHelpStudents = <Map<String, dynamic>>[];
@@ -47,8 +51,11 @@ class _ClassOverviewWidgetState extends ConsumerState<ClassOverviewWidget> {
     for (final s in sectionStudents) {
       final completed = (s['completed_los'] as num?)?.toInt() ?? 0;
       final enrolled = (s['enrolled_subjects'] as num?)?.toInt() ?? 0;
+      final avgScore = (s['avg_score'] as num?)?.toDouble();
 
-      if (completed >= 3 || (enrolled > 0 && completed >= enrolled)) {
+      if (avgScore != null && avgScore > 0 && avgScore < 75.0) {
+        needsHelpStudents.add(s);
+      } else if (completed >= 3 || (enrolled > 0 && completed >= enrolled)) {
         activeStudents.add(s);
       } else if (completed >= 1) {
         pendingStudents.add(s);
@@ -157,13 +164,10 @@ class _ClassOverviewWidgetState extends ConsumerState<ClassOverviewWidget> {
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
                       isExpanded: true,
-                      value: _activeSection,
+                      value: safeActiveSection,
                       dropdownColor: AppTheme.surface,
                       style: TextStyle(color: AppTheme.text, fontSize: 12, fontWeight: FontWeight.w600),
-                      items: [
-                        'All Handled Sections',
-                        ...sections,
-                      ].map((sec) {
+                      items: availableSections.map((sec) {
                         return DropdownMenuItem<String>(
                           value: sec,
                           child: Text(sec, overflow: TextOverflow.ellipsis),
@@ -370,7 +374,13 @@ class _ClassOverviewWidgetState extends ConsumerState<ClassOverviewWidget> {
                     else
                       const SizedBox.shrink(),
                     TextButton.icon(
-                      onPressed: () => context.go('/teacher/students?section=$_activeSection'),
+                      onPressed: () {
+                        final target =
+                            safeActiveSection == 'All Handled Sections'
+                            ? '/teacher/students'
+                            : '/teacher/students?section=${Uri.encodeQueryComponent(safeActiveSection)}';
+                        context.go(target);
+                      },
                       icon: const Icon(Icons.arrow_forward, size: 14),
                       label: Text(
                         'View All (${sectionStudents.length}) in Roster',

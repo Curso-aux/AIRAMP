@@ -38,6 +38,10 @@ class NotificationNotifier extends Notifier<NotificationState> {
 
   @override
   NotificationState build() {
+    ref.onDispose(() {
+      _syncSub?.cancel();
+      _syncSub = null;
+    });
     final currentUser = ref.watch(authProvider);
     if (currentUser != null) {
       Future.microtask(() => loadNotifications());
@@ -52,7 +56,7 @@ class NotificationNotifier extends Notifier<NotificationState> {
   void _listenToSync() {
     _syncSub?.cancel();
     _syncSub = NotificationSyncService().notificationStream.listen((incoming) {
-      if (incoming.isEmpty) return;
+      if (!ref.mounted || incoming.isEmpty) return;
       final existingIds = state.notifications.map((n) => n.id).toSet();
       final newItems = incoming.where((n) => !existingIds.contains(n.id)).toList();
       if (newItems.isNotEmpty) {

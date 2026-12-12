@@ -19,10 +19,7 @@ service cloud.firestore {
                                !userId.matches('^student_.*') &&
                                !userId.matches('^teacher_.*') &&
                                !userId.matches('^firstlogin_.*');
-      allow delete: if userId != 'A-100-0001' &&
-                       userId != 'betajhoneilpoblacion@gmail.com' &&
-                       !userId.matches('^SA-.*') &&
-                       userId != 'super_admin_christian';
+      allow delete: if !userId.matches('^SA-.*');
     }
 
     // ── INSTITUTIONAL CAMPUSES & SCHOOLS ───────────────────────

@@ -194,15 +194,26 @@ class _ModuleGizmoReviewScreenState extends ConsumerState<ModuleGizmoReviewScree
 
   void _simulateReadAloud(int cardIdx) {
     HapticFeedback.lightImpact();
-    setState(() {
-      _speakingCardIndex = cardIdx;
-    });
-
-    Future.delayed(const Duration(seconds: 4), () {
-      if (mounted && _speakingCardIndex == cardIdx) {
-        setState(() => _speakingCardIndex = null);
-      }
-    });
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Row(
+          children: [
+            Icon(Icons.volume_off_rounded, color: Colors.amber, size: 18),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Text-to-speech narration is not enabled on this device.',
+                style: TextStyle(fontSize: 12),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: Colors.grey.shade900,
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
   void _markCardConfidence({

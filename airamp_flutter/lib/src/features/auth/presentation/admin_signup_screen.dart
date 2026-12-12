@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/database/database_helper.dart';
 import '../../../core/theme/app_theme.dart';
 import '../application/auth_provider.dart';
 
@@ -32,18 +33,46 @@ class _AdminSignupScreenState extends ConsumerState<AdminSignupScreen> {
   Future<void> _handleRegister() async {
     setState(() => _error = '');
 
-    if (_fullNameController.text.trim().isEmpty ||
-        _emailController.text.trim().isEmpty ||
-        _passwordController.text.isEmpty) {
-      setState(() => _error = 'Please fill in all required fields.');
+    final fullName = _fullNameController.text.trim();
+    final email = _emailController.text.trim().toLowerCase();
+    final password = _passwordController.text;
+    final inviteCode = _codeController.text.trim().toUpperCase();
+
+    if (fullName.isEmpty || email.isEmpty || password.isEmpty || inviteCode.isEmpty) {
+      setState(() => _error = 'Please fill in all required fields including your invitation code.');
+      return;
+    }
+
+    if (!email.endsWith('@deped.gov.ph')) {
+      setState(() => _error = 'Teacher registration requires an official @deped.gov.ph email address.');
+      return;
+    }
+
+    if (password.length < 8) {
+      setState(() => _error = 'Password must be at least 8 characters long.');
+      return;
+    }
+
+    // Validate invitation code against active registration links in DB
+    final db = await DatabaseHelper().database;
+    final linkRows = await db.query(
+      'reg_links',
+      where: 'UPPER(code) = ?',
+      whereArgs: [inviteCode],
+      limit: 1,
+    );
+    if (linkRows.isEmpty) {
+      if (mounted) {
+        setState(() => _error = 'Invalid or expired teacher invitation code. Please request one from your Campus Admin.');
+      }
       return;
     }
 
     try {
       await ref.read(authProvider.notifier).register(
-            fullName: _fullNameController.text.trim(),
-            email: _emailController.text.trim(),
-            password: _passwordController.text,
+            fullName: fullName,
+            email: email,
+            password: password,
             role: 'teacher',
             username: _usernameController.text.trim().isNotEmpty
                 ? _usernameController.text.trim()
@@ -126,7 +155,7 @@ class _AdminSignupScreenState extends ConsumerState<AdminSignupScreen> {
               const SizedBox(height: 14),
               _buildTextField('Password', Icons.lock_outline, isPassword: true, controller: _passwordController),
               const SizedBox(height: 14),
-              _buildTextField('Invitation Code (Optional)', Icons.key, controller: _codeController),
+              _buildTextField('Invitation Code (Required)', Icons.key, controller: _codeController),
 
               const SizedBox(height: 32),
               ElevatedButton(

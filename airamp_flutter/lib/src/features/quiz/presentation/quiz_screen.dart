@@ -123,7 +123,11 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
           quizId: parsedId,
         );
         if (!canAttempt && mounted) {
+          final qList = (quizData['questions'] as List?)?.cast<Map<String, dynamic>>() ?? [];
           setState(() {
+            _quizData = quizData;
+            _quizTitle = quizData['title']?.toString() ?? 'Assessment';
+            _questions = qList;
             _loading = false;
             _hasAlreadyTaken = true;
           });
@@ -326,8 +330,15 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
   }
 
   void _startTimer() {
-    if (_timeLimitMinutes <= 0) return;
-    _remainingSeconds = _timeLimitMinutes * 60;
+    if (_timeLimitMinutes <= 0 && _scheduleEndDate == null) return;
+    _remainingSeconds = _timeLimitMinutes > 0 ? _timeLimitMinutes * 60 : 0;
+    if (_timeLimitMinutes > 0 && _scheduleEndDate != null) {
+      final secsUntilEnd =
+          _scheduleEndDate!.difference(PhilippineTimeHelper.now()).inSeconds;
+      if (secsUntilEnd > 0 && secsUntilEnd < _remainingSeconds) {
+        _remainingSeconds = secsUntilEnd;
+      }
+    }
     _countdownTimer?.cancel();
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {
@@ -340,11 +351,13 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
         _submitQuiz(isTimeout: true);
         return;
       }
-      if (_remainingSeconds > 0) {
-        setState(() => _remainingSeconds--);
-      } else {
-        timer.cancel();
-        _submitQuiz(isTimeout: true);
+      if (_timeLimitMinutes > 0) {
+        if (_remainingSeconds > 0) {
+          setState(() => _remainingSeconds--);
+        } else {
+          timer.cancel();
+          _submitQuiz(isTimeout: true);
+        }
       }
     });
   }
@@ -369,7 +382,11 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
     return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
+  bool _isSubmitting = false;
+
   Future<void> _submitQuiz({bool isTimeout = false}) async {
+    if (_isSubmitting || _state == 2) return;
+    _isSubmitting = true;
     try {
       _countdownTimer?.cancel();
 
@@ -432,6 +449,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
           ),
         );
       }
+    } finally {
+      _isSubmitting = false;
     }
   }
 
@@ -466,8 +485,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
       );
     }
 
-    if (_quizData == null || _questions.isEmpty) {
-      final isActuallyTaken = _hasAlreadyTaken && _questions.isNotEmpty;
+    if (_hasAlreadyTaken || _quizData == null || _questions.isEmpty) {
+      final isActuallyTaken = _hasAlreadyTaken;
       return Scaffold(
         backgroundColor: AppTheme.background,
         appBar: AppBar(
@@ -480,7 +499,11 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.assignment_outlined, size: 64, color: AppTheme.textMuted),
+                Icon(
+                  isActuallyTaken ? Icons.task_alt_rounded : Icons.assignment_outlined,
+                  size: 64,
+                  color: isActuallyTaken ? AppTheme.primary : AppTheme.textMuted,
+                ),
                 const SizedBox(height: 16),
                 Text(
                   isActuallyTaken ? 'Quiz Already Completed' : 'No Assessment Questions',
@@ -496,7 +519,13 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                 ),
                 const SizedBox(height: 24),
                 ElevatedButton(
-                  onPressed: () => context.pop(),
+                  onPressed: () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/student/courses');
+                    }
+                  },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.primary,
                     foregroundColor: Colors.white,
@@ -547,10 +576,16 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                 ),
                 const SizedBox(height: 28),
                 ElevatedButton(
-                  onPressed: () => context.pop(),
+                  onPressed: () {
+                    if (context.canPop()) {
+                      context.pop();
+                    } else {
+                      context.go('/student/courses');
+                    }
+                  },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.primary,
-                    foregroundColor: Colors.black,
+                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),

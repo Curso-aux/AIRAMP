@@ -17,6 +17,7 @@ class _StudentFourTierAnalyticsWidgetState
     extends ConsumerState<StudentFourTierAnalyticsWidget> {
   int _diagnosticView =
       0; // 0: Subject Attainment Lollipop Bars, 1: Cognitive Bloom Radar
+  bool _showAllSubjects = false;
 
   @override
   Widget build(BuildContext context) {
@@ -478,12 +479,50 @@ class _StudentFourTierAnalyticsWidgetState
                   ),
                 ),
                 child: _diagnosticView == 0
-                    ? AnalyticsLollipopChart(
-                        items: lollipopItems.take(isWide ? 5 : 3).toList(),
-                        maxValue: 100.0,
-                        baselineValue: 75.0,
-                        baselineLabel: 'Passing Mark (75%)',
-                        isDark: isDark,
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          AnalyticsLollipopChart(
+                            items: _showAllSubjects
+                                ? lollipopItems
+                                : lollipopItems.take(isWide ? 5 : 3).toList(),
+                            maxValue: 100.0,
+                            baselineValue: 75.0,
+                            baselineLabel: 'Passing Mark (75%)',
+                            isDark: isDark,
+                          ),
+                          if (lollipopItems.length > (isWide ? 5 : 3))
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton.icon(
+                                onPressed: () => setState(
+                                  () => _showAllSubjects = !_showAllSubjects,
+                                ),
+                                icon: Icon(
+                                  _showAllSubjects
+                                      ? Icons.expand_less_rounded
+                                      : Icons.expand_more_rounded,
+                                  size: 16,
+                                ),
+                                label: Text(
+                                  _showAllSubjects
+                                      ? 'Show top ${isWide ? 5 : 3}'
+                                      : 'All ${lollipopItems.length} subjects',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  minimumSize: const Size(0, 28),
+                                ),
+                              ),
+                            ),
+                        ],
                       )
                     : AnalyticsRadarChart(
                         dimensions: radarDims,
@@ -840,7 +879,7 @@ class _StudentFourTierAnalyticsWidgetState
                           } else if (type == 'open_course') {
                             final sId = rec['subjectId'];
                             if (sId != null) {
-                              context.go('/student/courses/$sId');
+                              context.go('/student/course/$sId');
                             } else {
                               context.go('/student/courses');
                             }
@@ -1061,7 +1100,10 @@ class _StudentFourTierAnalyticsWidgetState
       );
     }
     final diff = projectedScore - 75;
-    final diffStr = diff >= 0 ? '+${diff.toStringAsFixed(1)}%' : '${diff.toStringAsFixed(1)}%';
+    final isPassing = diff >= 0;
+    final diffStr = isPassing
+        ? '+${diff.toStringAsFixed(1)}%'
+        : '${diff.abs().toStringAsFixed(1)}%';
     return Container(
       padding: EdgeInsets.symmetric(horizontal: isCompact ? 10 : 12, vertical: isCompact ? 7 : 8),
       decoration: BoxDecoration(
@@ -1071,13 +1113,23 @@ class _StudentFourTierAnalyticsWidgetState
       ),
       child: Row(
         children: [
-          Icon(Icons.auto_graph_rounded, size: isCompact ? 15 : 16, color: accentColor),
+          Icon(
+            isPassing
+                ? Icons.trending_up_rounded
+                : Icons.warning_amber_rounded,
+            size: isCompact ? 15 : 16,
+            color: accentColor,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              isCompact
-                  ? 'Great job! You are $diffStr relative to passing. Keep answering quizzes to stay ahead!'
-                  : 'Great job! You are $diffStr relative to the 75% passing mark. Consistent quiz completion keeps you safe to pass.',
+              isPassing
+                  ? (isCompact
+                        ? 'On track ($diffStr above 75% passing)'
+                        : 'On track — $diffStr above the 75% passing mark.')
+                  : (isCompact
+                        ? '$diffStr below 75% — review key topics'
+                        : '$diffStr below the 75% passing mark — focus on weak subjects next.'),
               style: TextStyle(
                 fontSize: isCompact ? 10.5 : 11,
                 fontWeight: FontWeight.w500,

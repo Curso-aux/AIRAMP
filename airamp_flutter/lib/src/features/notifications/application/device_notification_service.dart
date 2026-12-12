@@ -21,7 +21,7 @@ class DeviceNotificationService {
 
   /// Initializes local notifications plugin, sets up heads-up channels, and requests permissions.
   Future<void> init() async {
-    if (_isInitialized) return;
+    if (kIsWeb || _isInitialized) return;
     try {
       const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
       const darwinInit = DarwinInitializationSettings(
@@ -75,6 +75,7 @@ class DeviceNotificationService {
     String? payload,
     String? type,
   }) async {
+    if (kIsWeb) return;
     try {
       if (!_isInitialized) {
         await init();

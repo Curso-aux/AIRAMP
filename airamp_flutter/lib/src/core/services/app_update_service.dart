@@ -33,13 +33,13 @@ class AppUpdateService {
   factory AppUpdateService() => _instance;
   AppUpdateService._internal();
 
-  // Current client build information (kept aligned with pubspec.yaml version: 1.0.0+1)
+  // Current client build information (kept aligned with pubspec.yaml version: 1.0.0+2)
   static const String currentVersion = '1.0.0';
-  static const int currentBuildNumber = 1;
+  static const int currentBuildNumber = 2;
 
-  static const String updateMetadataUrl = 'https://aira-app-database.web.app/downloads/version.json';
-  static const String hostedWebUrl = 'https://aira-app-database.web.app';
-  static const String defaultApkUrl = 'https://aira-app-database.web.app/downloads/aira-latest.apk';
+  static const String updateMetadataUrl = 'https://aira-demo-live.web.app/downloads/version.json';
+  static const String hostedWebUrl = 'https://aira-demo-live.web.app';
+  static const String defaultApkUrl = 'https://aira-demo-live.web.app/downloads/aira-latest.apk';
 
   final Dio _dio = Dio(BaseOptions(
     connectTimeout: const Duration(seconds: 4),

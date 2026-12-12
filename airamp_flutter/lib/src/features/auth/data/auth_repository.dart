@@ -632,6 +632,7 @@ class AuthRepository {
     // If student and section code provided, validate and bind
     String? assignedSection;
     String? assignedGrade;
+    String assignedSchoolId = 'sch_main';
     if (role == 'student' &&
         sectionCode != null &&
         sectionCode.trim().isNotEmpty) {
@@ -643,6 +644,10 @@ class AuthRepository {
         final sec = verified['section'] as Map<String, dynamic>;
         assignedSection = sec['name']?.toString();
         assignedGrade = sec['grade']?.toString();
+        final secSchool = sec['school_id']?.toString().trim();
+        if (secSchool != null && secSchool.isNotEmpty) {
+          assignedSchoolId = secSchool;
+        }
       } else {
         // 2. Fallback to reg_links table
         final linkRow = await db.query(
@@ -660,12 +665,17 @@ class AuthRepository {
             );
             if (secRow.isNotEmpty) {
               assignedGrade = secRow.first['grade'] as String?;
+              final secSchool = secRow.first['school_id']?.toString().trim();
+              if (secSchool != null && secSchool.isNotEmpty) {
+                assignedSchoolId = secSchool;
+              }
             }
           }
         }
       }
     }
 
+    userData['school_id'] = assignedSchoolId;
     if (assignedSection != null) {
       userData['section'] = assignedSection;
     }
@@ -726,7 +736,7 @@ class AuthRepository {
         'fullName': fullName.trim(),
         'section': assignedSection,
         'grade': assignedGrade,
-        'schoolId': 'sch_main',
+        'schoolId': assignedSchoolId,
       },
       'session': token,
     };
@@ -890,14 +900,6 @@ class AuthRepository {
           if (cleanEmail.isNotEmpty) 'email': cleanEmail,
           ...cloudUpdates,
         });
-        if (cleanEmail.isNotEmpty && cleanEmail != userId.toLowerCase()) {
-          try {
-            await FirestoreService().saveUser({
-              'id': cleanEmail,
-              ...cloudUpdates,
-            });
-          } catch (_) {}
-        }
       } catch (_) {}
     }
 

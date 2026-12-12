@@ -55,6 +55,7 @@ class OfflineSyncNotifier extends Notifier<OfflineSyncState> {
 
     // Wire up real-time user sync callback to immediately notify Riverpod UI
     void handleSync() {
+      if (!ref.mounted) return;
       try {
         ref.read(schoolAdminsProvider.notifier).loadAdmins();
         ref.read(archivedSchoolAdminsProvider.notifier).loadArchivedAdmins();
@@ -97,6 +98,7 @@ class OfflineSyncNotifier extends Notifier<OfflineSyncState> {
     try {
       // Perform bidirectional Cloud Firestore to local SQLite sync roundtrip
       await DatabaseHelper().syncAllCloudData(force: force);
+      if (!ref.mounted) return;
 
       state = state.copyWith(
         status: SyncConnectivityStatus.onlineSynced,
@@ -105,12 +107,13 @@ class OfflineSyncNotifier extends Notifier<OfflineSyncState> {
         syncMessage: 'Cloud sync complete · All changes up to date',
       );
 
-      // Trigger UI reload of all directories immediately
+      // Trigger UI reload of all registered listeners immediately
       try {
-        FirestoreService.onUserSynced?.call();
+        FirestoreService.notifySyncListeners();
       } catch (_) {}
     } catch (e) {
       debugPrint('[OfflineSync] Sync failed: $e');
+      if (!ref.mounted) return;
       state = state.copyWith(
         status: SyncConnectivityStatus.offlineQueued,
         pendingQueueCount: state.pendingQueueCount + 1,

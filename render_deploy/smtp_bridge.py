@@ -33,12 +33,13 @@ except Exception:
 # ── Configuration (Environment Variables with Fallbacks) ───────
 PORT = int(os.environ.get("PORT", 10000))
 BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
-BREVO_SENDER_EMAIL = os.environ.get("BREVO_SENDER_EMAIL", "luyahan007@gmail.com").strip()
+BREVO_SENDER_EMAIL = os.environ.get("BREVO_SENDER_EMAIL", "evangelistachristian88@gmail.com").strip()
 DEFAULT_SENDER = os.environ.get("SMTP_SENDER_EMAIL", "evangelistachristian88@gmail.com").strip()
-DEFAULT_PASSWORD = os.environ.get("SMTP_APP_PASSWORD", "ljvh jvre qasx serr").strip()
+DEFAULT_PASSWORD = os.environ.get("SMTP_APP_PASSWORD", "").strip()
 SMTP_HOST = os.environ.get("SMTP_HOST", "smtp.gmail.com").strip()
 SMTP_PORT = int(os.environ.get("SMTP_PORT", 587))
-FIREBASE_PROJECT_ID = os.environ.get("FIREBASE_PROJECT_ID", "aira-app-database").strip()
+FIREBASE_PROJECT_ID = os.environ.get("FIREBASE_PROJECT_ID", "aira-demo-live").strip()
+BRIDGE_API_SECRET = os.environ.get("BRIDGE_API_SECRET", "").strip()
 POLL_INTERVAL = int(os.environ.get("POLL_INTERVAL", 5))
 
 # ── Rate Limiting ───────────────────────────────────────────────
@@ -194,7 +195,7 @@ class SmtpBridgeHandler(BaseHTTPRequestHandler):
     def _send_cors_headers(self):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, X-Bridge-Secret")
 
     def do_OPTIONS(self):
         self.send_response(200)
@@ -232,6 +233,16 @@ class SmtpBridgeHandler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(json.dumps({"error": "Endpoint not found"}).encode("utf-8"))
             return
+
+        if BRIDGE_API_SECRET:
+            provided = (self.headers.get("X-Bridge-Secret") or "").strip()
+            if provided != BRIDGE_API_SECRET:
+                self.send_response(401)
+                self._send_cors_headers()
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps({"success": False, "error": "Unauthorized bridge request"}).encode("utf-8"))
+                return
 
         client_ip = self.client_address[0]
         content_length = int(self.headers.get("Content-Length", 0))

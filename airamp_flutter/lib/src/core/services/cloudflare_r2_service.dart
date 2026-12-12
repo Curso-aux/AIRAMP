@@ -45,14 +45,22 @@ class CloudflareR2Service {
       final payloadHash = sha256.convert(bytes).toString();
 
       // 3. Headers to sign (alphabetical order)
-      final canonicalHeaders =
-          'content-length:${bytes.length}\n'
-          'content-type:$contentType\n'
-          'host:$host\n'
-          'x-amz-content-sha256:$payloadHash\n'
-          'x-amz-date:$amzDate\n';
+      // Omit `content-length` on Web since browsers forbid manually setting
+      // `Host` and `Content-Length` headers in Fetch/XHR requests.
+      final canonicalHeaders = kIsWeb
+          ? 'content-type:$contentType\n'
+              'host:$host\n'
+              'x-amz-content-sha256:$payloadHash\n'
+              'x-amz-date:$amzDate\n'
+          : 'content-length:${bytes.length}\n'
+              'content-type:$contentType\n'
+              'host:$host\n'
+              'x-amz-content-sha256:$payloadHash\n'
+              'x-amz-date:$amzDate\n';
 
-      const signedHeaders = 'content-length;content-type;host;x-amz-content-sha256;x-amz-date';
+      final signedHeaders = kIsWeb
+          ? 'content-type;host;x-amz-content-sha256;x-amz-date'
+          : 'content-length;content-type;host;x-amz-content-sha256;x-amz-date';
 
       // 4. Create Canonical Request
       final canonicalRequest = [
@@ -86,20 +94,22 @@ class CloudflareR2Service {
           'AWS4-HMAC-SHA256 Credential=$accessKeyId/$credentialScope, '
           'SignedHeaders=$signedHeaders, Signature=$signature';
 
-      // 8. Execute HTTP PUT request
+      // 8. Execute HTTP PUT request (omit forbidden browser headers on Web)
+      final requestHeaders = <String, dynamic>{
+        'Content-Type': contentType,
+        'x-amz-date': amzDate,
+        'x-amz-content-sha256': payloadHash,
+        'Authorization': authHeader,
+        if (!kIsWeb) ...{
+          'Host': host,
+          'Content-Length': bytes.length.toString(),
+        },
+      };
+
       final response = await _dio.put(
         endpoint,
         data: bytes,
-        options: Options(
-          headers: {
-            'Host': host,
-            'Content-Type': contentType,
-            'Content-Length': bytes.length.toString(),
-            'x-amz-date': amzDate,
-            'x-amz-content-sha256': payloadHash,
-            'Authorization': authHeader,
-          },
-        ),
+        options: Options(headers: requestHeaders),
         onSendProgress: (sent, total) {
           if (total > 0 && onProgress != null) {
             onProgress(sent / total);
@@ -108,9 +118,11 @@ class CloudflareR2Service {
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        final finalUrl = generatePresignedGetUrl(cleanPath, expiresInSeconds: 604800);
-        debugPrint('[CloudflareR2] Upload success: $finalUrl');
-        return finalUrl;
+        // Persist permanent canonical URL (never a 7-day expiring presigned URL);
+        // callers resolve fresh signed URLs on demand via getAccessibleUrl().
+        final permanentUrl = '$publicDevUrl/$cleanPath';
+        debugPrint('[CloudflareR2] Upload success: $permanentUrl');
+        return permanentUrl;
       } else {
         debugPrint('[CloudflareR2] Upload failed: HTTP ${response.statusCode}');
         return null;

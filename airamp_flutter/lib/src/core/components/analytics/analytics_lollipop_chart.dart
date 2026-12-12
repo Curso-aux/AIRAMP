@@ -90,8 +90,10 @@ class AnalyticsLollipopChart extends StatelessWidget {
             ),
           ),
         ...items.map((item) {
-          final clamped = item.value.clamp(0.0, maxValue);
-          final pct = maxValue > 0 ? (clamped / maxValue) : 0.0;
+          final safeMax = (maxValue.isFinite && maxValue > 0) ? maxValue : 100.0;
+          final safeVal = item.value.isFinite ? item.value : 0.0;
+          final clamped = safeVal.clamp(0.0, safeMax);
+          final pct = (clamped / safeMax).clamp(0.0, 1.0);
 
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -165,7 +167,7 @@ class AnalyticsLollipopChart extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${item.value.round()}%',
+                      '${safeVal.round()}%',
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.bold,
@@ -192,8 +194,8 @@ class AnalyticsLollipopChart extends StatelessWidget {
                     builder: (context, constraints) {
                       final totalW = constraints.maxWidth;
                       final barW = (totalW * pct).clamp(0.0, totalW);
-                      final baselineX = baselineValue != null
-                          ? (totalW * (baselineValue! / maxValue)).clamp(0.0, totalW)
+                      final baselineX = (baselineValue != null && baselineValue!.isFinite)
+                          ? (totalW * (baselineValue! / safeMax)).clamp(0.0, totalW)
                           : null;
 
                       return Stack(

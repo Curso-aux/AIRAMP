@@ -203,9 +203,15 @@ class AuthNotifier extends Notifier<User?> {
     }
   }
 
-  /// Switch the active role between student and teacher (Multi-Role support)
+  /// Switch the active role strictly within this account's permitted roles
   Future<void> switchRole(String newRole) async {
     if (state == null) return;
+    if (!state!.availableRoles.contains(newRole)) {
+      debugPrint(
+        '[AuthProvider] Blocked unauthorized role switch to $newRole (allowed: ${state!.availableRoles})',
+      );
+      return;
+    }
     state = state!.copyWith(role: newRole);
     if (kIsWeb) {
       WebSessionHelper.saveUserProfile(_userToMap(state!));
@@ -586,11 +592,13 @@ class AuthNotifier extends Notifier<User?> {
             type: 'security',
             title: 'Security Alert 🔐',
             message: 'Your account password was updated successfully.',
-            targetRoute: state!.role == 'teacher'
-                ? '/teacher/profile'
-                : (state!.role == 'student'
-                      ? '/student/profile'
-                      : '/admin/profile'),
+            targetRoute: state!.role == 'super_admin'
+                ? '/super-admin/profile'
+                : (state!.role == 'teacher'
+                    ? '/teacher/profile'
+                    : (state!.role == 'student'
+                        ? '/student/profile'
+                        : '/admin/profile')),
           )
           .catchError((_) => '');
     }
@@ -605,6 +613,17 @@ class AuthNotifier extends Notifier<User?> {
     );
     if (kIsWeb) {
       WebSessionHelper.saveUserProfile(_userToMap(state!));
+      if (isPasswordChanged) {
+        final savedSession = WebSessionHelper.getSavedSession();
+        if (savedSession != null) {
+          WebSessionHelper.saveSession(
+            userId: savedSession['userId'] ?? state!.id,
+            role: savedSession['role'] ?? state!.role,
+            token: savedSession['token'] ?? '',
+            mustChangePassword: false,
+          );
+        }
+      }
     }
 
     // Persist changes to local SQLite and cloud backend
@@ -660,7 +679,7 @@ class AuthNotifier extends Notifier<User?> {
     }
   }
 
-  /// Clear student's current section and grade
+  /// Clear student's current section and grade while preserving campus & auth flags
   void clearUserSection() {
     if (state == null) return;
     state = User(
@@ -672,6 +691,9 @@ class AuthNotifier extends Notifier<User?> {
       profileImage: state!.profileImage,
       section: null,
       grade: null,
+      schoolId: state!.schoolId,
+      availableRoles: state!.availableRoles,
+      mustChangePassword: state!.mustChangePassword,
     );
     if (kIsWeb) {
       WebSessionHelper.saveUserProfile(_userToMap(state!));

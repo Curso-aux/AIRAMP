@@ -35,7 +35,7 @@ class TeacherScheduleNotifier extends Notifier<List<Map<String, dynamic>>> {
   }
 
   String? _getTeacherId() {
-    final user = ref.watch(authProvider);
+    final user = ref.read(authProvider);
     return user?.id;
   }
 
@@ -56,7 +56,11 @@ class TeacherScheduleNotifier extends Notifier<List<Map<String, dynamic>>> {
       dayOfWeek: _filterDay,
       sectionName: _filterSection,
     );
-    if (results.isEmpty && (teacherId == 'teacher_1' || teacherId.contains('reyes') || (teacherName != null && teacherName.toLowerCase().contains('reyes')) || user?.role == 'teacher')) {
+    if (results.isEmpty &&
+        (teacherId == 'teacher_1' ||
+            teacherId.contains('reyes') ||
+            (teacherName != null &&
+                teacherName.toLowerCase().contains('reyes')))) {
       final fallbackResults = await DatabaseHelper().getClassSchedules(
         teacherId: 'teacher_1',
         dayOfWeek: _filterDay,

@@ -93,24 +93,33 @@ class _RequiredChangePasswordDialogState
 
   void _handleProceed() {
     HapticFeedback.mediumImpact();
+
+    GoRouter? router;
+    String? currentLoc;
+    try {
+      router = GoRouter.of(context);
+      currentLoc = GoRouterState.of(context).matchedLocation;
+    } catch (_) {
+      // In unit/widget tests without GoRouter, Navigator.pop below is sufficient
+    }
+
     Navigator.of(context).pop();
 
-    try {
-      final currentLoc = GoRouterState.of(context).matchedLocation;
+    if (router != null) {
       String targetRoute =
           widget.isTeacher ? '/teacher/profile' : '/student/profile';
 
-      if (currentLoc.contains('/admin') ||
-          widget.role == 'admin' ||
-          widget.role == 'super_admin') {
+      if (widget.role == 'super_admin' ||
+          (currentLoc != null && currentLoc.startsWith('/super-admin'))) {
+        targetRoute = '/super-admin/profile';
+      } else if ((currentLoc != null && currentLoc.startsWith('/admin')) ||
+          widget.role == 'admin') {
         targetRoute = '/admin/profile';
       }
 
       if (currentLoc != targetRoute) {
-        context.go(targetRoute);
+        router.go(targetRoute);
       }
-    } catch (_) {
-      // In unit/widget tests without GoRouter, Navigator.pop above is sufficient
     }
   }
 

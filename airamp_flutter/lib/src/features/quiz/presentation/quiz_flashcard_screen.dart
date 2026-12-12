@@ -134,7 +134,7 @@ class _QuizFlashcardScreenState extends ConsumerState<QuizFlashcardScreen>
       final q = _allQuestions[i];
       final correct = (q['correct_option']?.toString() ?? 'A').toUpperCase().trim();
       final selected = _selectedAnswers[i]?.toUpperCase().trim();
-      if (selected != null && selected != correct) {
+      if (selected == null || selected.isEmpty || selected != correct) {
         missed++;
       }
     }
@@ -150,7 +150,7 @@ class _QuizFlashcardScreenState extends ConsumerState<QuizFlashcardScreen>
       final selected = _selectedAnswers[i]?.toUpperCase().trim();
 
       if (_scope == 'missed') {
-        if (selected != null && selected != correct) {
+        if (selected == null || selected.isEmpty || selected != correct) {
           list.add(MapEntry(i, q));
         }
       } else {

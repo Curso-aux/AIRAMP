@@ -280,9 +280,11 @@ class _RadarPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (dimensions.isEmpty) return;
+    final safeMax = (maxValue.isFinite && maxValue > 0) ? maxValue : 100.0;
     final center = Offset(size.width / 2, size.height / 2);
-    // Reserve margin for text labels around vertices
-    final radius = (math.min(size.width, size.height) / 2) - 26.0;
+    // Reserve generous margin so vertex labels never clip horizontally or vertically
+    final radius = (math.min(size.width, size.height) / 2) - 34.0;
     if (radius <= 0) return;
 
     final count = dimensions.length;
@@ -337,7 +339,7 @@ class _RadarPainter extends CustomPainter {
       canvas.drawLine(center, spokeEnd, spokePaint);
 
       // Vertex label
-      final labelRadius = radius + 14.0;
+      final labelRadius = radius + 16.0;
       final labelX = center.dx + labelRadius * math.cos(angle);
       final labelY = center.dy + labelRadius * math.sin(angle);
 
@@ -350,11 +352,11 @@ class _RadarPainter extends CustomPainter {
           color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
         ),
       );
-      textPainter.layout(maxWidth: 60);
+      textPainter.layout(maxWidth: 72);
 
       final textOffset = Offset(
-        labelX - (textPainter.width / 2),
-        labelY - (textPainter.height / 2),
+        (labelX - (textPainter.width / 2)).clamp(2.0, math.max(2.0, size.width - textPainter.width - 2.0)),
+        (labelY - (textPainter.height / 2)).clamp(2.0, math.max(2.0, size.height - textPainter.height - 2.0)),
       );
       textPainter.paint(canvas, textOffset);
     }
@@ -366,7 +368,9 @@ class _RadarPainter extends CustomPainter {
 
       for (int i = 0; i < count; i++) {
         final angle = startAngle + (i * angleStep);
-        final valPct = (secondaryDimensions![i].value / maxValue).clamp(0.05, 1.0);
+        final rawSec = secondaryDimensions![i].value;
+        final safeSec = rawSec.isFinite ? rawSec : 0.0;
+        final valPct = (safeSec / safeMax).clamp(0.05, 1.0);
         final r = radius * valPct;
         final pt = Offset(
           center.dx + r * math.cos(angle),
@@ -402,7 +406,9 @@ class _RadarPainter extends CustomPainter {
 
     for (int i = 0; i < count; i++) {
       final angle = startAngle + (i * angleStep);
-      final valPct = (dimensions[i].value / maxValue).clamp(0.05, 1.0);
+      final rawVal = dimensions[i].value;
+      final safeVal = rawVal.isFinite ? rawVal : 0.0;
+      final valPct = (safeVal / safeMax).clamp(0.05, 1.0);
       final r = radius * valPct;
       final pt = Offset(
         center.dx + r * math.cos(angle),
@@ -452,5 +458,12 @@ class _RadarPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _RadarPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _RadarPainter oldDelegate) =>
+      oldDelegate.dimensions != dimensions ||
+      oldDelegate.secondaryDimensions != secondaryDimensions ||
+      oldDelegate.maxValue != maxValue ||
+      oldDelegate.color != color ||
+      oldDelegate.secondaryColor != secondaryColor ||
+      oldDelegate.isDark != isDark ||
+      oldDelegate.webLevels != webLevels;
 }
