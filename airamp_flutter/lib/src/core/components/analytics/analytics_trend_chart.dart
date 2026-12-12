@@ -206,18 +206,27 @@ class _AnalyticsTrendChartState extends State<AnalyticsTrendChart> {
                         final x = widget.points.length == 1
                             ? paddingX + (usableWidth / 2)
                             : paddingX +
-                                  (i * (usableWidth / (widget.points.length - 1)));
+                                  (i *
+                                      (usableWidth /
+                                          (widget.points.length - 1)));
                         final normY = ((safeVal - minVal) / range).clamp(
                           0.0,
                           1.0,
                         );
-                        final y = paddingY + usableHeight - (normY * usableHeight);
+                        final y =
+                            paddingY + usableHeight - (normY * usableHeight);
 
                         final isHovered = _hoveredIndex == i;
 
                         return Positioned(
-                          left: (x - 14).clamp(0.0, math.max(0.0, size.width - 28)),
-                          top: (y - 14).clamp(0.0, math.max(0.0, size.height - 28)),
+                          left: (x - 14).clamp(
+                            0.0,
+                            math.max(0.0, size.width - 28),
+                          ),
+                          top: (y - 14).clamp(
+                            0.0,
+                            math.max(0.0, size.height - 28),
+                          ),
                           child: GestureDetector(
                             onTap: () => setState(() {
                               _hoveredIndex = _hoveredIndex == i ? null : i;
@@ -301,7 +310,8 @@ class _AnalyticsTrendChartState extends State<AnalyticsTrendChart> {
                         if (showMiddle)
                           Flexible(
                             child: Text(
-                              widget.points[(widget.points.length / 2).floor()]
+                              widget
+                                  .points[(widget.points.length / 2).floor()]
                                   .label,
                               textAlign: TextAlign.center,
                               style: TextStyle(fontSize: 10, color: textMuted),

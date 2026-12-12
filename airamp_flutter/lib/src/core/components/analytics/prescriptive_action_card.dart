@@ -1,12 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 
-enum PrescriptionPriority {
-  critical,
-  warning,
-  recommended,
-  routine,
-}
+enum PrescriptionPriority { critical, warning, recommended, routine }
 
 class PrescriptiveActionCard extends StatefulWidget {
   final String title;

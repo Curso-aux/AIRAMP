@@ -20,9 +20,10 @@ String getCurrentDayOfWeek() {
 }
 
 /// All schedules for the logged in teacher
-final teacherSchedulesProvider = NotifierProvider<TeacherScheduleNotifier, List<Map<String, dynamic>>>(() {
-  return TeacherScheduleNotifier();
-});
+final teacherSchedulesProvider =
+    NotifierProvider<TeacherScheduleNotifier, List<Map<String, dynamic>>>(() {
+      return TeacherScheduleNotifier();
+    });
 
 class TeacherScheduleNotifier extends Notifier<List<Map<String, dynamic>>> {
   String? _filterDay;
@@ -48,7 +49,9 @@ class TeacherScheduleNotifier extends Notifier<List<Map<String, dynamic>>> {
       return;
     }
     try {
-      await FirestoreService().syncCloudSchedulesToLocal(force: syncCloud || kIsWeb);
+      await FirestoreService().syncCloudSchedulesToLocal(
+        force: syncCloud || kIsWeb,
+      );
     } catch (_) {}
     var results = await DatabaseHelper().getClassSchedules(
       teacherId: teacherId,
@@ -215,48 +218,62 @@ class TeacherScheduleNotifier extends Notifier<List<Map<String, dynamic>>> {
 }
 
 /// Today's schedules for current teacher
-final todayTeacherSchedulesProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  final user = ref.watch(authProvider);
-  final teacherId = user?.id;
-  final teacherName = user?.fullName;
-  if (teacherId == null) return [];
+final todayTeacherSchedulesProvider =
+    FutureProvider<List<Map<String, dynamic>>>((ref) async {
+      final user = ref.watch(authProvider);
+      final teacherId = user?.id;
+      final teacherName = user?.fullName;
+      if (teacherId == null) return [];
 
-  try {
-    await FirestoreService().syncCloudSchedulesToLocal(force: kIsWeb);
-  } catch (_) {}
+      try {
+        await FirestoreService().syncCloudSchedulesToLocal(force: kIsWeb);
+      } catch (_) {}
 
-  final today = getCurrentDayOfWeek();
-  var list = await DatabaseHelper().getClassSchedules(
-    teacherId: teacherId,
-    teacherName: teacherName,
-    dayOfWeek: today,
-  );
-  if (list.isEmpty && (teacherId == 'teacher_1' || teacherId.contains('reyes') || (teacherName != null && teacherName.toLowerCase().contains('reyes')) || user?.role == 'teacher')) {
-    final fallbackList = await DatabaseHelper().getClassSchedules(
-      teacherId: 'teacher_1',
-      dayOfWeek: today,
-    );
-    if (fallbackList.isNotEmpty) {
-      list = fallbackList;
-    }
-  }
-  return list;
-});
+      final today = getCurrentDayOfWeek();
+      var list = await DatabaseHelper().getClassSchedules(
+        teacherId: teacherId,
+        teacherName: teacherName,
+        dayOfWeek: today,
+      );
+      if (list.isEmpty &&
+          (teacherId == 'teacher_1' ||
+              teacherId.contains('reyes') ||
+              (teacherName != null &&
+                  teacherName.toLowerCase().contains('reyes')) ||
+              user?.role == 'teacher')) {
+        final fallbackList = await DatabaseHelper().getClassSchedules(
+          teacherId: 'teacher_1',
+          dayOfWeek: today,
+        );
+        if (fallbackList.isNotEmpty) {
+          list = fallbackList;
+        }
+      }
+      return list;
+    });
 
 /// Schedules for a specific section (Used by student view and timetable)
-final sectionSchedulesProvider = FutureProvider.family<List<Map<String, dynamic>>, String>((ref, sectionName) async {
-  if (sectionName.trim().isEmpty) return [];
-  try {
-    await FirestoreService().syncCloudSchedulesToLocal(force: kIsWeb);
-  } catch (_) {}
-  if (sectionName == 'All Sections') {
-    return await DatabaseHelper().getClassSchedules();
-  }
-  return await DatabaseHelper().getClassSchedules(sectionName: sectionName.trim());
-});
+final sectionSchedulesProvider =
+    FutureProvider.family<List<Map<String, dynamic>>, String>((
+      ref,
+      sectionName,
+    ) async {
+      if (sectionName.trim().isEmpty) return [];
+      try {
+        await FirestoreService().syncCloudSchedulesToLocal(force: kIsWeb);
+      } catch (_) {}
+      if (sectionName == 'All Sections') {
+        return await DatabaseHelper().getClassSchedules();
+      }
+      return await DatabaseHelper().getClassSchedules(
+        sectionName: sectionName.trim(),
+      );
+    });
 
 /// All class schedules across school (Used by student timetable and calendar view)
-final allClassSchedulesProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+final allClassSchedulesProvider = FutureProvider<List<Map<String, dynamic>>>((
+  ref,
+) async {
   try {
     await FirestoreService().syncCloudSchedulesToLocal(force: kIsWeb);
   } catch (_) {}
