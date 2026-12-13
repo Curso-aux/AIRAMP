@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AIRA / AIRAMP — Client System Handover Guide</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --ink: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --border: #e2e8f0;
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --primary-soft: #e0f2fe;
+      --teal: #0d9488;
+      --teal-soft: #ccfbf1;
+      --indigo: #4f46e5;
+      --indigo-soft: #e0e7ff;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --emerald: #059669;
+      --emerald-soft: #d1fae5;
+      --rose: #e11d48;
+      --rose-soft: #ffe4e6;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+    }
+
+    .topbar-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 16px;
+      color: var(--ink);
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, var(--primary), var(--teal));
+      color: #fff;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      letter-spacing: 0.6px;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav-links a:hover {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+    }
+
+    .print-btn {
+      border: none;
+      background: var(--ink);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .print-btn:hover {
+      background: #1e293b;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1120px;
+      margin: 28px auto 64px;
+      padding: 0 20px;
+    }
+
+    /* Hero Cover Card */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #0369a1 58%, #0d9488 100%);
+      color: #ffffff;
+      border-radius: 20px;
+      padding: 40px 36px;
+      box-shadow: 0 14px 36px rgba(2, 132, 199, 0.22);
+      margin-bottom: 28px;
+    }
+
+    .hero-eyebrow {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: 32px;
+      line-height: 1.2;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+    }
+
+    .hero p {
+      margin: 0 0 24px;
+      font-size: 16px;
+      color: #e0f2fe;
+      max-width: 780px;
+    }
+
+    .meta-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .meta-box {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .meta-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #bae6fd;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .meta-value {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+      word-break: break-word;
+    }
+
+    /* Section Headings */
+    .section {
+      margin-top: 34px;
+    }
+
+    .section-header {
+      margin-bottom: 16px;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    .section-num {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--primary-dark);
+      background: var(--primary-soft);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .section-header h2 {
+      margin: 0 0 4px;
+      font-size: 23px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .section-header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14.5px;
+    }
+
+    /* Cards & Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      break-inside: avoid;
+    }
+
+    .card h3 {
+      margin: 0 0 6px;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .card p {
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .card p:last-child {
+      margin-bottom: 0;
+    }
+
+    .pill {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .pill-blue { background: var(--primary-soft); color: var(--primary-dark); }
+    .pill-teal { background: var(--teal-soft); color: #0f766e; }
+    .pill-indigo { background: var(--indigo-soft); color: #3730a3; }
+    .pill-amber { background: var(--amber-soft); color: #92400e; }
+    .pill-emerald { background: var(--emerald-soft); color: #065f46; }
+    .pill-rose { background: var(--rose-soft); color: #9f1239; }
+
+    .detail-list {
+      margin: 10px 0 0;
+      padding-left: 18px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .detail-list li {
+      margin-bottom: 5px;
+    }
+
+    .kv {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      font-size: 12.5px;
+      color: var(--subtle);
+    }
+
+    .kv strong {
+      color: var(--ink);
+    }
+
+    code {
+      font-family: Consolas, "SFMono-Regular", Menlo, monospace;
+      font-size: 12.5px;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid #e2e8f0;
+    }
+
+    /* Architecture Flow Diagram */
+    .arch-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      break-inside: avoid;
+    }
+
+    .arch-top {
+      background: linear-gradient(135deg, #0284c7, #0d9488);
+      color: #fff;
+      text-align: center;
+      padding: 16px 20px;
+      border-radius: 12px;
+      font-weight: 700;
+      max-width: 580px;
+      margin: 0 auto 14px;
+    }
+
+    .arch-top small {
+      display: block;
+      font-weight: 400;
+      color: #e0f2fe;
+      margin-top: 3px;
+    }
+
+    .arch-arrows {
+      text-align: center;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .arch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px;
+    }
+
+    .arch-node {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 13px;
+      text-align: center;
+    }
+
+    .arch-node strong {
+      display: block;
+      font-size: 14px;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .arch-node span {
+      font-size: 12.5px;
+      color: var(--muted);
+      display: block;
+    }
+
+    /* Callout */
+    .callout {
+      border-radius: 12px;
+      padding: 15px 18px;
+      margin-top: 16px;
+      font-size: 13.5px;
+      border: 1px solid;
+      break-inside: avoid;
+    }
+
+    .callout-amber {
+      background: #fffbeb;
+      border-color: #fde68a;
+      color: #78350f;
+    }
+
+    .callout-blue {
+      background: #f0f9ff;
+      border-color: #bae6fd;
+      color: #0c4a6e;
+    }
+
+    /* Workflow Steps */
+    .flow-list {
+      display: grid;
+      gap: 14px;
+    }
+
+    .flow-item {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      break-inside: avoid;
+    }
+
+    .flow-step {
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-weight: 800;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .flow-body h3 {
+      margin: 0 0 4px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .flow-body p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    /* Role Cards */
+    .role-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--primary);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      break-inside: avoid;
+    }
+
+    .role-card.super { border-top-color: var(--indigo); }
+    .role-card.admin { border-top-color: var(--primary); }
+    .role-card.teacher { border-top-color: var(--teal); }
+    .role-card.student { border-top-color: var(--emerald); }
+
+    .role-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .role-head h3 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .id-tag {
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    /* Table */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      break-inside: avoid;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--subtle);
+      font-weight: 700;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 38px;
+      color: var(--subtle);
+      font-size: 12.5px;
+    }
+
+    /* Print / PDF Styles */
+    @media print {
+      @page {
+        size: A4;
+        margin: 14mm 12mm;
+      }
+      body {
+        background: #ffffff;
+      }
+      .topbar {
+        display: none;
+      }
+      .container {
+        margin: 0 auto;
+        padding: 0;
+        max-width: 100%;
+      }
+      .hero {
+        box-shadow: none;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .card, .role-card, .flow-item, .arch-box, .table-wrap {
+        box-shadow: none;
+      }
+      .pill, .flow-step, .arch-top, .section-num {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .section {
+        margin-top: 22px;
+      }
+      .print-break {
+        break-before: page;
+        page-break-before: always;
+        margin-top: 0;
+      }
+      .card, .role-card {
+        padding: 15px 16px;
+      }
+      .detail-list {
+        margin-top: 6px;
+        font-size: 12.8px;
+      }
+      .detail-list li {
+        margin-bottom: 3px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">AIRA / AIRAMP</span>
+        <span>Client Handover Guide</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#services">Services</a>
+        <a href="#process">How It Works</a>
+        <a href="#roles">User Roles</a>
+        <a href="#data">Information & Security</a>
+        <a href="#care">Owner Checklist</a>
+      </nav>
+      <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- COVER -->
+    <section class="hero">
+      <div class="hero-eyebrow">Official System Handover Documentation</div>
+      <h1>AIRA / AIRAMP Learning & Governance Platform</h1>
+      <p>
+        A plain-English guide to every cloud service powering your system, how information moves from sign-up to grading,
+        what each user role can do, and how to manage your transferred accounts.
+      </p>
+      <div class="meta-strip">
+        <div class="meta-box">
+          <div class="meta-label">Client Owner</div>
+          <div class="meta-value">Christian Evangelista</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-label">Registered Service Email</div>
+          <div class="meta-value">evangelistachristian88@gmail.com</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-label">Platforms Supported</div>
+          <div class="meta-value">Web Browser & Android Mobile App</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-label">Root Super Admin ID</div>
+          <div class="meta-value">SA-000-0001</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. SERVICES -->
+    <section id="services" class="section">
+      <div class="section-header">
+        <div class="section-num">Section 1</div>
+        <h2>Services We Use & Why Each One Matters</h2>
+        <p>Your platform combines five dedicated cloud services under your email, alongside Firebase for app hosting/sync and local on-device storage for speed.</p>
+      </div>
+
+      <div class="arch-box" style="margin-bottom: 18px;">
+        <div class="arch-top">
+          AIRAMP Web App & Android Mobile App
+          <small>Used by Super Admins, Campus Admins, Teachers, and Students</small>
+        </div>
+        <div class="arch-arrows">Each part of the app connects automatically to the right service below:</div>
+        <div class="arch-grid">
+          <div class="arch-node">
+            <strong>Supabase</strong>
+            <span>Live database & instant real-time chat/updates</span>
+          </div>
+          <div class="arch-node">
+            <strong>Cloudflare R2</strong>
+            <span>PDFs, student file uploads & images ($0 bandwidth fee)</span>
+          </div>
+          <div class="arch-node">
+            <strong>Render + Brevo</strong>
+            <span>Sends welcome credentials & 6-digit OTP emails</span>
+          </div>
+          <div class="arch-node">
+            <strong>UptimeRobot</strong>
+            <span>Checks Render every 5 mins so email stays awake 24/7</span>
+          </div>
+          <div class="arch-node">
+            <strong>Google Firebase</strong>
+            <span>Web hosting, quick device sync & backup queues</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <span class="pill pill-emerald">Database & Live Sync</span>
+          <h3>1. Supabase</h3>
+          <p><strong>What it does:</strong> Acts as your main cloud database and real-time messaging engine. Whenever a teacher posts an announcement, grades a quiz, or sends a chat message, Supabase updates connected users live.</p>
+          <p><strong>Why we use it:</strong> Removes daily read-quota limits that previously slowed down chat and live classroom updates.</p>
+          <div class="kv">
+            <strong>Project:</strong> <code>AIRA</code> (<code>fgxmlymdrmyygaxnmdjn</code>) &bull; Region: Singapore
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="pill pill-amber">File & Media Locker</span>
+          <h3>2. Cloudflare R2</h3>
+          <p><strong>What it does:</strong> Stores every uploaded file—teacher PDF modules, assignment attachments, student homework photos/documents, and chat file attachments.</p>
+          <p><strong>Why we use it:</strong> Gives 10 GB of free monthly storage with <strong>$0 download bandwidth fees</strong>, keeping downloads fast for whole classrooms.</p>
+          <div class="kv">
+            <strong>Bucket:</strong> <code>aira-storage</code> &bull; Account ID: <code>feabb30d0c186b5fb50f35b02999e536</code>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="pill pill-blue">Email Delivery</span>
+          <h3>3. Brevo</h3>
+          <p><strong>What it does:</strong> Sends all automated emails on behalf of the platform—new account login cards, 6-digit signup verification codes (OTPs), password resets, and inquiry replies.</p>
+          <p><strong>Why we use it:</strong> Sends securely over HTTPS (Port 443), so emails are never blocked by cloud server firewalls.</p>
+          <div class="kv">
+            <strong>Verified Sender:</strong> <code>evangelistachristian88@gmail.com</code>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="pill pill-indigo">Cloud Email Relay</span>
+          <h3>4. Render</h3>
+          <p><strong>What it does:</strong> Runs a lightweight Python relay service (<code>aira-smtp-bridge-client</code>) that receives email requests from the Web/Mobile app and forwards them safely to Brevo.</p>
+          <p><strong>Why we use it:</strong> Web browsers cannot directly talk to email servers with secret API keys—Render protects your Brevo key safely on the server.</p>
+          <div class="kv">
+            <strong>Live URL:</strong> <code>https://aira-smtp-bridge-client.onrender.com</code>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="pill pill-teal">24/7 Watchdog</span>
+          <h3>5. UptimeRobot</h3>
+          <p><strong>What it does:</strong> Checks your Render email relay every 5 minutes and alerts <code>evangelistachristian88@gmail.com</code> if the service ever goes offline.</p>
+          <p><strong>Why we use it:</strong> Render's free plan goes to sleep after 15 minutes of inactivity; UptimeRobot's 5-minute ping keeps it awake so OTP emails arrive immediately.</p>
+          <div class="kv">
+            <strong>Monitored URL:</strong> <code>https://aira-smtp-bridge-client.onrender.com/</code>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="pill pill-rose">Hosting & Local Cache</span>
+          <h3>6. Google Firebase & Local SQLite</h3>
+          <p><strong>Firebase:</strong> Hosts the compiled Web app, manages anonymous cloud security sessions, stores cross-device backup records/email audit logs, and supports file storage fallback.</p>
+          <p><strong>Local SQLite:</strong> Saves a fast copy of records on the user's device so pages open immediately and work smoothly even on slow connections.</p>
+          <div class="kv">
+            <strong>Active App Project:</strong> <code>aira-demo-live</code> (<code>.firebaserc</code> also lists <code>aira-app-database</code>)
+          </div>
+        </div>
+      </div>
+
+      <div class="callout callout-amber">
+        <strong>Important Handover Note (Firebase Alignment):</strong> Your Web/Mobile app configuration currently points to Firebase project <code>aira-demo-live</code>, while Render's <code>FIREBASE_PROJECT_ID</code> variable is set to <code>aira-app-database</code>. Normal email delivery through Render + Brevo works immediately either way, but make sure your client account owns the active Firebase project too (and align <code>FIREBASE_PROJECT_ID</code> if the Firestore backup mail queue is used).
+      </div>
+    </section>
+
+    <!-- 2. HOW THE SYSTEM WORKS -->
+    <section id="process" class="section">
+      <div class="section-header">
+        <div class="section-num">Section 2</div>
+        <h2>How the System Works (Step-by-Step Process)</h2>
+        <p>From opening the app to grading quizzes and archiving a semester, here is what happens behind the scenes.</p>
+      </div>
+
+      <div class="flow-list">
+        <div class="flow-item">
+          <div class="flow-step">1</div>
+          <div class="flow-body">
+            <h3>Startup & Institutional ID Login</h3>
+            <p>
+              Users sign in using their <strong>Institutional ID</strong> (such as <code>SA-000-0001</code>, <code>A-100-0001</code>, <code>T-100-0001</code>, or <code>S-100-0001</code>)—email login is intentionally blocked for school ID security.
+              The app checks the local password hash first for instant login, and automatically checks the cloud if the account was created or updated on another device. First-time accounts are locked to their Profile screen until they set a new private password.
+            </p>
+          </div>
+        </div>
+
+        <div class="flow-item">
+          <div class="flow-step">2</div>
+          <div class="flow-body">
+            <h3>Curriculum & Smart PDF Module Import</h3>
+            <p>
+              Academic content is organized cleanly as <strong>Subject &rarr; Topic &rarr; Learning Outcome &rarr; Materials / Questions / Flashcards</strong>.
+              Teachers can upload a DepEd/CHED PDF module and let the built-in module parser automatically extract lessons, learning outcomes, reading notes, quiz questions, and interactive Gizmo study flashcards.
+            </p>
+          </div>
+        </div>
+
+        <div class="flow-item">
+          <div class="flow-step">3</div>
+          <div class="flow-body">
+            <h3>File Uploads & Classroom Submissions</h3>
+            <p>
+              When a teacher attaches a handout or a student submits an assignment file/photo, the app uploads the file directly to <strong>Cloudflare R2</strong> (<code>aira-storage</code>) and saves only the secure link inside the database—keeping the database fast and lightweight.
+            </p>
+          </div>
+        </div>
+
+        <div class="flow-item">
+          <div class="flow-step">4</div>
+          <div class="flow-body">
+            <h3>Quizzes, Analytics & Permanent Deletions</h3>
+            <p>
+              Students take timed or scheduled quizzes and see instant feedback, while teachers get item-by-item question analysis and class rosters. When a teacher deletes a quiz or assignment, the system records a deletion marker ("tombstone") and clears both local and cloud copies so old items never reappear on refresh.
+            </p>
+          </div>
+        </div>
+
+        <div class="flow-item">
+          <div class="flow-step">5</div>
+          <div class="flow-body">
+            <h3>Real-Time Chat & AIRA Voice Assistant</h3>
+            <p>
+              Classrooms and direct messages sync in real time via <strong>Supabase WebSockets</strong> (with unread badges, replies, edits, reactions, and file attachments).
+              Users can also hold the floating <strong>AIRA Assistant</strong> button to scan on-screen lesson text and have it read aloud for accessible learning.
+            </p>
+          </div>
+        </div>
+
+        <div class="flow-item">
+          <div class="flow-step">6</div>
+          <div class="flow-body">
+            <h3>Automated Email & OTP Delivery</h3>
+            <p>
+              Whenever an account is created or a user verifies an email / resets a password, the app sends the request to <strong>Render</strong> (<code>aira-smtp-bridge-client</code>), which delivers the email immediately via <strong>Brevo</strong>. If the direct call fails, the email is queued in Firestore and picked up automatically every 5 seconds.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. ROLES -->
+    <section id="roles" class="section print-break">
+      <div class="section-header">
+        <div class="section-num">Section 3</div>
+        <h2>User Roles & Permissions</h2>
+        <p>Every user's access level is strictly controlled by their role and Institutional ID prefix.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="role-card super">
+          <div class="role-head">
+            <h3>Super Administrator</h3>
+            <span class="id-tag">ID: SA-000-XXXX</span>
+          </div>
+          <p>Global system owner with full visibility across all campuses.</p>
+          <ul class="detail-list">
+            <li>Register and manage <strong>Campuses / Schools</strong> (auto-generates codes like <code>QCS-01</code>).</li>
+            <li>Create, assign, edit, and archive <strong>Campus Admins</strong> and additional Super Admins.</li>
+            <li>Inspect global enrollment trends and campus-by-campus performance analytics.</li>
+            <li>Audit all sensitive system actions in the tamper-checked <strong>Security &amp; Audit Logs</strong> tab.</li>
+            <li><em>Safety Lock:</em> Root account <code>SA-000-0001</code> (<code>evangelistachristian88@gmail.com</code>) cannot be deleted or deactivated.</li>
+          </ul>
+        </div>
+
+        <div class="role-card admin">
+          <div class="role-head">
+            <h3>Campus Administrator</h3>
+            <span class="id-tag">ID: A-100-XXXX</span>
+          </div>
+          <p>Manages day-to-day operations for one assigned campus (cannot log in until assigned to a campus).</p>
+          <ul class="detail-list">
+            <li>Create &amp; manage <strong>Students</strong> and <strong>Teachers</strong> (one-by-one or via CSV Bulk Import).</li>
+            <li>Set up <strong>Class Sections</strong>, <strong>Subjects</strong>, and <strong>Class Schedules</strong>.</li>
+            <li>Generate <strong>Enrollment Keys</strong> &amp; <strong>Teacher Invitation Codes</strong> (with QR codes).</li>
+            <li>Post campus announcements, answer helpdesk inquiries, and review analytics &amp; quiz scores.</li>
+            <li>Run end-of-term <strong>Semester Record Archiving</strong> (PDF + Excel ZIP) and selective term resets.</li>
+          </ul>
+        </div>
+
+        <div class="role-card teacher">
+          <div class="role-head">
+            <h3>Faculty / Teacher</h3>
+            <span class="id-tag">ID: T-100-XXXX</span>
+          </div>
+          <p>Manages classroom instruction, assessments, and student progress.</p>
+          <ul class="detail-list">
+            <li>Build subject topics &amp; learning outcomes or auto-import curriculum from PDF modules.</li>
+            <li>Upload handouts/resources (stored on Cloudflare R2) and post section announcements.</li>
+            <li>Create &amp; schedule <strong>Quizzes</strong> and <strong>Assignments</strong>.</li>
+            <li>Grade student submissions, inspect quiz item analysis, manage schedules, and message students.</li>
+          </ul>
+        </div>
+
+        <div class="role-card student">
+          <div class="role-head">
+            <h3>Student</h3>
+            <span class="id-tag">ID: S-100-XXXX</span>
+          </div>
+          <p>Learns, submits work, tracks mastery, and communicates with teachers.</p>
+          <ul class="detail-list">
+            <li>Browse enrolled subjects, lecture notes, downloaded handouts, and <strong>Gizmo Flashcards</strong>.</li>
+            <li>Take assigned quizzes and review score history &amp; learning outcome mastery.</li>
+            <li>Submit assignments (text, documents, or compressed photos).</li>
+            <li>Check class schedule, announcements, real-time chat, and use the <strong>AIRA Voice Assistant</strong>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. CREATION & HANDLING OF INFORMATION -->
+    <section id="data" class="section print-break">
+      <div class="section-header">
+        <div class="section-num">Section 4</div>
+        <h2>Creation & Handling of Information</h2>
+        <p>How accounts are created, how personal data and passwords are protected, and how academic records are retained.</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <span class="pill pill-blue">Account Creation #1</span>
+          <h3>Admin &amp; CSV Bulk Creation</h3>
+          <p>Super Admins create Campus Admins; Campus Admins create Teachers and Students individually or in batches via CSV spreadsheet import.</p>
+          <ul class="detail-list">
+            <li>Auto-generates sequential IDs (<code>A-100-...</code>, <code>T-100-...</code>, <code>S-100-...</code>).</li>
+            <li>Generates a temporary password and forces a password change on first login.</li>
+            <li>Automatically emails the formatted login card to the user's inbox.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <span class="pill pill-emerald">Account Creation #2</span>
+          <h3>Student Self-Signup</h3>
+          <p>Students can register on the Sign Up screen with their name, email, password, and an optional Section Enrollment Key (typed or scanned via QR code).</p>
+          <ul class="detail-list">
+            <li>Requires a <strong>6-digit Email OTP</strong> sent to their email before the account is created.</li>
+            <li>Automatically assigns the student's section and Institutional ID.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <span class="pill pill-teal">Account Creation #3</span>
+          <h3>Teacher Invitation Signup</h3>
+          <p>Teachers registering via the Teacher Signup screen must provide a valid Campus Admin invitation code.</p>
+          <ul class="detail-list">
+            <li>Enforces an official <code>@deped.gov.ph</code> email address.</li>
+            <li>Requires at least an 8-character password and active invitation code validation.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top: 16px;">
+        <div class="card">
+          <span class="pill pill-indigo">Security &amp; Privacy Controls</span>
+          <h3>How Sensitive Data Is Protected</h3>
+          <ul class="detail-list">
+            <li><strong>Salted Password Hashing:</strong> Every password is encrypted with a unique random 16-byte salt and SHA-256 hash—plain passwords are never stored in the database.</li>
+            <li><strong>OTP Abuse Protection:</strong> Verification emails enforce a 60-second cooldown, a maximum of 5 requests per 15 minutes, and automatic temporary lockout after repeated wrong codes.</li>
+            <li><strong>Masked Recovery Emails:</strong> Forgot-password screens mask email addresses (e.g., <code>e***8@gmail.com</code>) to protect user privacy.</li>
+            <li><strong>Tamper-Checked Audit Trail:</strong> Admin actions, password updates, exports, and archives are logged with actor ID, timestamp, and a SHA-256 verification hash.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <span class="pill pill-amber">Data Retention &amp; Archiving</span>
+          <h3>What Happens to Old Records</h3>
+          <ul class="detail-list">
+            <li><strong>Soft Archiving of Users:</strong> Admins, teachers, and students can be archived instead of permanently erased, keeping historical grades and submissions intact.</li>
+            <li><strong>Verified End-of-Term Exports:</strong> At semester end, Campus Admins export complete student grade &amp; submission archives as both <strong>PDF</strong> and <strong>Excel ZIP</strong> bundles with a verification checksum.</li>
+            <li><strong>Selective Term Reset:</strong> Only after confirming the archive can Admins reset term-bound records for the new semester while preserving accounts and campus structure.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. CLIENT OWNER CHECKLIST -->
+    <section id="care" class="section print-break">
+      <div class="section-header">
+        <div class="section-num">Section 5</div>
+        <h2>Owner's Quick Account &amp; Maintenance Reference</h2>
+        <p>All transferred cloud accounts are registered under <code>evangelistachristian88@gmail.com</code>. Keep these simple rules in mind.</p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Service</th>
+              <th>What to Check Occasionally</th>
+              <th>Free Tier Limit / Rule of Thumb</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Supabase</strong></td>
+              <td>Ensure project <code>AIRA</code> stays active (Supabase may pause inactive free projects after long periods without traffic).</td>
+              <td>Free tier includes 500 MB database &amp; Realtime WebSockets.</td>
+            </tr>
+            <tr>
+              <td><strong>Cloudflare R2</strong></td>
+              <td>Keep the <code>aira-storage</code> bucket, CORS policy, and R2 API token active.</td>
+              <td>10 GB storage/month free with $0 download/egress charges.</td>
+            </tr>
+            <tr>
+              <td><strong>Brevo</strong></td>
+              <td>Keep IP blocking turned <strong>OFF</strong> (Render uses changing cloud IPs) and keep sender email verified.</td>
+              <td>Free plan supports transactional emails; monitor daily send quota.</td>
+            </tr>
+            <tr>
+              <td><strong>Render</strong></td>
+              <td>Keep <code>aira-smtp-bridge-client</code> as the <strong>only</strong> Free Web Service in this workspace.</td>
+              <td>750 free hours/month per workspace (1 service = 744 hrs/month, 24/7).</td>
+            </tr>
+            <tr>
+              <td><strong>UptimeRobot</strong></td>
+              <td>Confirm the 5-minute monitor for <code>https://aira-smtp-bridge-client.onrender.com/</code> shows <strong>Up</strong>.</td>
+              <td>50 free monitors included; prevents Render from sleeping.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout callout-blue">
+        <strong>Immediate Post-Handover Checklist:</strong><br />
+        1. Log in as Root Super Admin (<code>SA-000-0001</code>) and confirm or update your personal password in Profile settings.<br />
+        2. Run <code>deploy_hosting.bat</code> whenever code changes are ready to publish a new Web &amp; Android release.<br />
+        3. Once verified live, have the previous developer delete their old Supabase, R2, Render, UptimeRobot, and temporary SQL backup files.
+      </div>
+    </section>
+
+    <div class="footer">
+      AIRA / AIRAMP Client Handover Guide &bull; Prepared for evangelistachristian88@gmail.com &bull; December 2026
+    </div>
+
+  </main>
+
+</body>
+</html>

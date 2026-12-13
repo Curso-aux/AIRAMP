@@ -477,22 +477,7 @@ class DatabaseHelper {
       ''');
     } catch (_) {}
     try {
-      await db.execute('''
-        CREATE TABLE IF NOT EXISTS offline_hubs (
-          id TEXT PRIMARY KEY,
-          hub_id TEXT NOT NULL,
-          hub_name TEXT NOT NULL,
-          school_id TEXT DEFAULT 'sch_main',
-          ip_address TEXT DEFAULT '192.168.4.1',
-          mac_address TEXT,
-          firmware_version TEXT DEFAULT 'v2.4.1-GZIP',
-          status TEXT DEFAULT 'online',
-          section_name TEXT,
-          last_ping_at TEXT,
-          last_sync_at TEXT,
-          created_at TEXT NOT NULL
-        )
-      ''');
+      await db.execute('DROP TABLE IF EXISTS offline_hubs');
     } catch (_) {}
     try {
       await db.execute('''
@@ -16567,74 +16552,6 @@ class DatabaseHelper {
     );
   }
 
-  // ── ESP32 Offline Learning Hubs Management (Super Admin & Fleet) ────
-  Future<List<Map<String, dynamic>>> getOfflineHubs({String? schoolId}) async {
-    final db = await database;
-    try {
-      if (schoolId != null && schoolId.isNotEmpty && schoolId != 'all') {
-        return await db.query(
-          'offline_hubs',
-          where: 'school_id = ?',
-          whereArgs: [schoolId],
-          orderBy: 'created_at ASC',
-        );
-      }
-      return await db.query('offline_hubs', orderBy: 'created_at ASC');
-    } catch (_) {
-      return [];
-    }
-  }
-
-  Future<String> createOfflineHub({
-    required String hubId,
-    required String hubName,
-    String? schoolId = 'sch_main',
-    String ipAddress = '192.168.4.1',
-    String? macAddress,
-    String firmwareVersion = 'v2.4.1-GZIP',
-    String? sectionName,
-    String status = 'online',
-  }) async {
-    final db = await database;
-    final id = 'hub_${DateTime.now().millisecondsSinceEpoch}';
-    final now = DateTime.now().toIso8601String();
-    await db.insert('offline_hubs', {
-      'id': id,
-      'hub_id': hubId.trim().toUpperCase(),
-      'hub_name': hubName.trim(),
-      'school_id': schoolId ?? 'sch_main',
-      'ip_address': ipAddress.trim(),
-      'mac_address': macAddress?.trim(),
-      'firmware_version': firmwareVersion.trim(),
-      'status': status,
-      'section_name': sectionName?.trim(),
-      'last_ping_at': now,
-      'last_sync_at': now,
-      'created_at': now,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
-
-    await logAuditEvent(
-      action: 'REGISTER_OFFLINE_HUB',
-      details:
-          'Registered ESP32 offline learning hub "$hubName" ($hubId) at IP $ipAddress',
-      schoolId: schoolId,
-    );
-
-    return id;
-  }
-
-  Future<void> updateOfflineHub(String id, Map<String, dynamic> data) async {
-    final db = await database;
-    final row = Map<String, dynamic>.from(data);
-    row.remove('id');
-    await db.update('offline_hubs', row, where: 'id = ?', whereArgs: [id]);
-  }
-
-  Future<void> deleteOfflineHub(String id) async {
-    final db = await database;
-    await db.delete('offline_hubs', where: 'id = ?', whereArgs: [id]);
-  }
-
   // ── System Governance Audit Logs ────────────────────────────
   Future<List<Map<String, dynamic>>> getAuditLogs({int limit = 50}) async {
     final db = await database;
@@ -16807,11 +16724,6 @@ class DatabaseHelper {
           await db.rawQuery('SELECT COUNT(*) FROM sections'),
         ) ??
         0;
-    final totalHubs =
-        Sqflite.firstIntValue(
-          await db.rawQuery('SELECT COUNT(*) FROM offline_hubs'),
-        ) ??
-        0;
     final totalSchedules =
         Sqflite.firstIntValue(
           await db.rawQuery('SELECT COUNT(*) FROM class_schedules'),
@@ -16847,7 +16759,6 @@ class DatabaseHelper {
       'total_students': totalStudents,
       'total_subjects': totalSubjects,
       'total_sections': totalSections,
-      'total_hubs': totalHubs,
       'total_schedules': totalSchedules,
       'total_users': totalAdmins + totalTeachers + totalStudents,
       'overall_pass_rate': divisionPassRate,

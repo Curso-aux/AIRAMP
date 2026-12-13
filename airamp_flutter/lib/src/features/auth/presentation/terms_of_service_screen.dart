@@ -240,7 +240,7 @@ class _TermsOfServiceScreenState extends State<TermsOfServiceScreen> {
                         subtitle: 'Official User Agreement, Eligibility, and DepEd Senior High School Alignment',
                         content:
                             'Welcome to AIRAMP (Academic Integrated Review & Assessment Management Platform, also operating as AIRA). '
-                            'By logging into, accessing, downloading, or utilizing this platform on Android, Web, or authorized local offline hubs, '
+                            'By logging into, accessing, downloading, or utilizing this platform on Android or Web, '
                             'you agree to be legally bound by these Terms of Service and Privacy Policy.\n\n'
                             'AIRAMP is engineered strictly for institutional educational use across DepEd Senior High School (SHS) curriculum competencies. '
                             'The platform coordinates classroom learning, modular reviews, quizzes, and assessment analytics between students, teachers, '

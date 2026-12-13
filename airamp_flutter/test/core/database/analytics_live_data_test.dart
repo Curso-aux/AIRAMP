@@ -113,7 +113,6 @@ void main() {
       await db.delete('assignments');
       await db.delete('enrollments');
       await db.delete('class_schedules');
-      await db.delete('offline_hubs');
       await db.delete('sections');
       await db.delete('subjects');
       await db.delete('users');
@@ -144,12 +143,11 @@ void main() {
         expect(stats['total_students'], 0);
         expect(stats['total_subjects'], 0);
         expect(stats['total_sections'], 0);
-        expect(stats['total_hubs'], 0);
         expect(stats['total_schedules'], 0);
         expect(stats['total_users'], 0);
       });
 
-      test('Aggregates live counts across multi-campus users, roles, subjects, and hubs', () async {
+      test('Aggregates live counts across multi-campus users, roles, and subjects', () async {
         await db.insert('schools', {
           'id': 'sch_north',
           'name': 'North Campus Academy',
@@ -237,15 +235,6 @@ void main() {
           grade: 'Grade 10',
         );
 
-        await db.insert('offline_hubs', {
-          'id': 'hub_north_01',
-          'hub_id': 'HUB-001',
-          'hub_name': 'North Offline Sync Pod',
-          'ip_address': '192.168.1.50',
-          'school_id': 'sch_north',
-          'created_at': DateTime.now().toIso8601String(),
-        });
-
         await db.insert('class_schedules', {
           'id': 'sched_01',
           'school_id': 'sch_north',
@@ -271,7 +260,6 @@ void main() {
         expect(stats['total_users'], 11);
         expect(stats['total_subjects'], 2);
         expect(stats['total_sections'], 2);
-        expect(stats['total_hubs'], 1);
         expect(stats['total_schedules'], 1);
       });
 
